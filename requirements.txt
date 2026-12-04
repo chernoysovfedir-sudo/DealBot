@@ -1,7 +1,0 @@
-fastapi
-uvicorn[standard]
-pandas
-pandas-ta
-websockets
-aiogram>=3.0.0
-google-genai
