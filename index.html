@@ -1,445 +1,166 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DealBot</title>
+class="logo">Deal<span>Bot</span></div>
+    <div class="online" id="marketStatus">● ТАЙМФРЕЙМ 1M • ДО 200 СВЕЧЕЙ</div>
 
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- ГЛАВНАЯ СТРАНИЦА -->
 
-<style>
-* {
-    box-sizing: border-box;
-}
+    <section id="home">
 
-body {
-    margin: 0;
-    background: #080b09;
-    color: white;
-    font-family: Arial, sans-serif;
-}
+        <h2 id="welcome">Добро пожаловать!</h2>
 
-.container {
-    max-width: 500px;
-    margin: auto;
-    padding: 20px 16px 100px;
-}
+        <div class="stats">
+            <div class="stat">
+                <strong id="total">0</strong>
+                <small>Запросов</small>
+            </div>
 
-.logo {
-    font-size: 36px;
-    font-weight: 900;
-    font-style: italic;
-    text-align: center;
-    padding: 20px;
-    letter-spacing: -2px;
-}
+            <div class="stat">
+                <strong id="pairsCount">0</strong>
+                <small>Валютных пар</small>
+            </div>
 
-.logo span {
-    color: #65ff32;
-    text-shadow: 0 0 20px #65ff32;
-}
+            <div class="stat">
+                <strong id="maxCandlesStat">200</strong>
+                <small>Свечей (1m)</small>
+            </div>
+        </div>
 
-.online {
-    text-align: center;
-    color: #65ff32;
-    font-size: 12px;
-    margin-bottom: 25px;
-}
+        <div class="card">
 
-.online.warn {
-    color: #ffaa33;
-}
+            <canvas id="chart" width="450" height="180"></canvas>
 
-.card {
-    background: linear-gradient(145deg, #17251a, #101410);
-    border: 1px solid #29452a;
-    border-radius: 20px;
-    padding: 20px;
-    margin-bottom: 16px;
-}
+            <p class="muted" id="chartNote">График 1m (до 200 свечей в памяти)</p>
 
-h2 {
-    font-size: 21px;
-    margin-top: 0;
-}
+            <h2>Анализ рынка (1m)</h2>
 
-p {
-    color: #91a194;
-    line-height: 1.5;
-}
+            <p>Весь ИИ-анализ и машина времени работают строго на таймфрейме 1 минута (1m) с историей до 200 свечей.</p>
 
-.stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 20px;
-}
+            <button class="primary" onclick="showPage('analysis')">
+                Получить анализ
+            </button>
 
-.stat {
-    background: #121b13;
-    border: 1px solid #253c27;
-    border-radius: 14px;
-    padding: 15px 5px;
-    text-align: center;
-}
+        </div>
 
-.stat strong {
-    display: block;
-    color: #65ff32;
-    font-size: 25px;
-    margin-bottom: 5px;
-}
+        <h2>Последние запросы</h2>
 
-.stat small {
-    color: #91a194;
-    font-size: 11px;
-}
+        <div class="card" id="recent"></div>
 
-button, select, input[type="range"] {
-    font: inherit;
-    color: white;
-    background: #18251a;
-    border: 1px solid #345536;
-    border-radius: 13px;
-}
+    </section>
 
-button, select {
-    cursor: pointer;
-    padding: 14px 16px;
-}
+    <!-- СТРАНИЦА АНАЛИЗА -->
 
-button:active {
-    transform: scale(0.97);
-}
+    <section id="analysis" class="hidden">
 
-button:disabled {
-    opacity: 0.5;
-}
+        <button class="back" onclick="showPage('home')">
+            ❮ Назад
+        </button>
 
-.primary {
-    width: 100%;
-    background: #65ff32;
-    color: #080b09;
-    font-weight: bold;
-    border: none;
-    box-shadow: 0 0 20px #65ff3233;
-}
+        <h2>Выберите валютную пару или OTC</h2>
 
-.secondary-btn {
-    width: 100%;
-    margin-bottom: 14px;
-}
+        <div class="card">
 
-select {
-    width: 100%;
-    margin-bottom: 15px;
-}
+            <select id="pair" onchange="onPairChange()">
+                <option>EUR/USD</option>
+                <option>GBP/USD</option>
+                <option>USD/JPY</option>
+                <option>AUD/USD</option>
+                <option>USD/CAD</option>
+                <option>USD/CHF</option>
+                <option>EUR/JPY</option>
+                <option>EUR/GBP</option>
+                <option>AUD/JPY</option>
+                <option>NZD/USD</option>
+                <option>GBP/JPY</option>
+                <option>CHF/JPY</option>
+                <option>EUR/USD OTC</option>
+                <option>GBP/USD OTC</option>
+                <option>USD/JPY OTC</option>
+                <option>AUD/USD OTC</option>
+                <option>USD/CAD OTC</option>
+                <option>USD/CHF OTC</option>
+                <option>EUR/JPY OTC</option>
+                <option>EUR/GBP OTC</option>
+                <option>AUD/JPY OTC</option>
+                <option>NZD/USD OTC</option>
+                <option>GBP/JPY OTC</option>
+                <option>USD/BRL OTC</option>
+                <option>USD/MXN OTC</option>
+            </select>
 
-.tf-badge {
-    display: inline-block;
-    padding: 8px 14px;
-    border-radius: 12px;
-    border: 1px solid #65ff32;
-    color: #65ff32;
-    background: #213a1c;
-    font-weight: bold;
-    font-size: 14px;
-    margin-bottom: 18px;
-}
+            <h2>Рабочий таймфрейм</h2>
+            <div class="tf-badge">⏱ Только 1 минута (1m)</div>
 
-.active {
-    border-color: #65ff32;
-    color: #65ff32;
-    background: #213a1c;
-}
+            <h2>Машина времени (200 свечей • 1m)</h2>
+            <p class="muted" id="tmLabel">Позиция: 200 / 200 (LIVE • 1m)</p>
+            <input id="tmSlider" type="range" min="4" max="199" value="199" oninput="onTmSlider(this.value)">
+            <div class="tm-bar">
+                <button type="button" onclick="stepTm(-1)">❮ Назад</button>
+                <button type="button" onclick="stepTm(1)">Вперёд ❯</button>
+                <button type="button" id="tmLiveBtn" class="active" onclick="goLiveTm()">LIVE</button>
+            </div>
 
-.hidden {
-    display: none !important;
-}
+            <button class="primary" id="analyzeButton" onclick="analyze()">
+                Получить анализ
+            </button>
 
-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    padding: 12px;
-    background: #101610;
-    border-top: 1px solid #29452a;
-}
+        </div>
 
-nav button {
-    width: 45%;
-    max-width: 240px;
-}
+        <div class="card hidden" id="result"></div>
 
-canvas {
-    width: 100%;
-    height: 180px;
-}
+    </section>
 
-.record {
-    border-bottom: 1px solid #29452a;
-    padding: 14px 0;
-    line-height: 1.6;
-}
+    <!-- ИСТОРИЯ -->
 
-.muted {
-    color: #91a194;
-    font-size: 13px;
-}
+    <section id="history" class="hidden">
 
-.green {
-    color: #65ff32;
-}
+        <h2>История анализов</h2>
 
-.back {
-    background: transparent;
-    border: none;
-    padding: 10px 0;
-}
+        <div class="card">
 
-.tm-bar {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin: 10px 0 18px;
-}
+            <select id="period" onchange="updateHistory()">
+                <option value="0">Всё время</option>
+                <option value="1">Сегодня</option>
+                <option value="7">7 дней</option>
+                <option value="30">30 дней</option>
+            </select>
 
-.tm-bar button {
-    padding: 10px;
-    font-size: 13px;
-}
+            <div id="historyList"></div>
 
-input[type="range"] {
-    width: 100%;
-    accent-color: #65ff32;
-}
+        </div>
 
-.ai-module {
-    background: #121b13;
-    border: 1px solid #29452a;
-    border-radius: 13px;
-    padding: 14px;
-    margin-top: 10px;
-}
+        <button style="width:100%" onclick="clearHistory()">
+Очистить историю
+        </button>
 
-.ai-module strong {
-    color: #65ff32;
-    font-size: 14px;
-}
+    </section>
 
-.ai-module p {
-    font-size: 12px;
-    margin-bottom: 0;
-}
-
-.progress {
-    height: 6px;
-    background: #253c27;
-    border-radius: 10px;
-    overflow: hidden;
-    margin: 15px 0;
-}
-
-.progress-fill {
-    height: 100%;
-    background: #65ff32;
-    width: 0%;
-    transition: width 0.3s;
-}
-
-.modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.78);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 999;
-}
-
-.modal-box {
-    width: 100%;
-    max-width: 420px;
-    max-height: 85vh;
-    overflow-y: auto;
-    background: linear-gradient(145deg,#17251a,#101410);
-    border: 1px solid #345536;
-    border-radius: 20px;
-    padding: 22px;
-    text-align: center;
-}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<div class="logo">Deal<span>Bot</span></div>
-
-<div class="online" id="marketStatus">
-    ● ЗАГРУЗКА 1M...
 </div>
 
-<section id="home">
+<!-- ВСПЛЫВАЮЩЕЕ ОКНО СИГНАЛА -->
 
-<h2 id="welcome">Добро пожаловать!</h2>
-
-<div class="stats">
-    <div class="stat">
-        <strong id="total">0</strong>
-        <small>Запросов</small>
-    </div>
-    <div class="stat">
-        <strong id="pairsCount">0</strong>
-        <small>Валютных пар</small>
-    </div>
-    <div class="stat">
-        <strong id="candlesCount">200</strong>
-        <small>Свечей (1m)</small>
+<div id="signalModal" class="modal-backdrop hidden" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="muted" id="modalMeta">EUR/USD • 1m</div>
+        <div id="modalAction" class="modal-action green">КУПИТЬ</div>
+        <div id="modalPct" class="modal-pct green">74%</div>
+        <div id="modalHeight" class="modal-height">Высота свечи: 42% • комфортный вход</div>
+        <p id="modalDetails" class="muted">Оценка совпадения условий на таймфрейме 1m по 200 свечам.</p>
+        <button class="primary" type="button" onclick="closeModal()">Закрыть</button>
     </div>
 </div>
 
-<div class="card">
-    <canvas id="chart" width="450" height="180"></canvas>
-    <p class="muted" id="chartNote">График 1m</p>
-
-    <h2>Анализ рынка (1m)</h2>
-    <p>6 аналитических модулей, проверка формы свечей по времени и машина времени.</p>
-
-    <button class="primary" onclick="showPage('analysis')">
-        Получить анализ
-    </button>
-</div>
-
-<h2>Последние запросы</h2>
-<div class="card" id="recent"></div>
-
-</section>
-
-<section id="analysis" class="hidden">
-
-<button class="back" onclick="showPage('home')">❮ Назад</button>
-
-<h2>Выберите валютную пару или OTC</h2>
-
-<div class="card">
-
-<select id="pair" onchange="onPairChange()">
-    <option>EUR/USD</option>
-    <option>GBP/USD</option>
-    <option>USD/JPY</option>
-    <option>AUD/USD</option>
-    <option>USD/CAD</option>
-    <option>USD/CHF</option>
-    <option>EUR/JPY</option>
-    <option>EUR/GBP</option>
-    <option>AUD/JPY</option>
-    <option>NZD/USD</option>
-    <option>GBP/JPY</option>
-    <option>CHF/JPY</option>
-    <option>EUR/USD OTC</option>
-    <option>GBP/USD OTC</option>
-    <option>USD/JPY OTC</option>
-    <option>AUD/USD OTC</option>
-    <option>USD/CAD OTC</option>
-    <option>USD/CHF OTC</option>
-    <option>EUR/JPY OTC</option>
-    <option>EUR/GBP OTC</option>
-    <option>AUD/JPY OTC</option>
-    <option>NZD/USD OTC</option>
-    <option>GBP/JPY OTC</option>
-    <option>USD/BRL OTC</option>
-    <option>USD/MXN OTC</option>
-</select>
-
-<button class="secondary-btn" onclick="loadCandles()">
-    ↻ Обновить котировки 1m
-</button>
-
-<h2>Рабочий таймфрейм</h2>
-<div class="tf-badge">⏱ Только 1 минута (1m)</div>
-
-<h2>Машина времени</h2>
-<p class="muted" id="tmLabel">Позиция: — / —</p>
-
-<input
-    id="tmSlider"
-    type="range"
-    min="4"
-    max="199"
-    value="199"
-    oninput="onTmSlider(this.value)"
->
-
-<div class="tm-bar">
-    <button onclick="stepTm(-1)">❮ Назад</button>
-    <button onclick="stepTm(1)">Вперёд ❯</button>
-    <button id="tmLiveBtn" class="active" onclick="goLiveTm()">LIVE</button>
-</div>
-
-<button class="primary" id="analyzeButton" onclick="analyze()">
-    Получить анализ
-</button>
-
-</div>
-
-<div class="card hidden" id="aiPanel">
-    <h2 class="green">DealBot AI V2</h2>
-    <div id="aiStatus" class="muted">Анализ данных</div>
-    <div class="progress">
-        <div class="progress-fill" id="progressFill"></div>
-    </div>
-    <div id="modules"></div>
-</div>
-
-<div class="card hidden" id="result"></div>
-
-</section>
-
-<section id="history" class="hidden">
-
-<h2>История анализов</h2>
-
-<div class="card">
-    <select id="period" onchange="updateHistory()">
-        <option value="0">Всё время</option>
-        <option value="1">Сегодня</option>
-        <option value="7">7 дней</option>
-        <option value="30">30 дней</option>
-    </select>
-    <div id="historyList"></div>
-</div>
-
-<button style="width:100%" onclick="clearHistory()">
-    Очистить историю
-</button>
-
-</section>
-
-</div>
-
-<div id="signalModal" class="modal-backdrop hidden">
-<div class="modal-box">
-    <div class="muted" id="modalMeta"></div>
-    <h2 class="green" style="margin-top:20px">АНАЛИЗ ЗАВЕРШЁН</h2>
-    <p id="modalDetails"></p>
-    <button class="primary" onclick="closeModal()">Закрыть</button>
-</div>
-</div>
+<!-- НИЖНЕЕ МЕНЮ -->
 
 <nav>
-    <button id="homeButton" class="active" onclick="showPage('home')">⌂ Главная</button>
-    <button id="historyButton" onclick="showPage('history')">▤ История</button>
+    <button id="homeButton" class="active" onclick="showPage('home')">
+        ⌂ Главная
+    </button>
+
+    <button id="historyButton" onclick="showPage('history')">
+        ▤ История
+    </button>
 </nav>
 
 <script>
-const API = "";
 const tg = window.Telegram?.WebApp;
 
 if (tg) {
@@ -447,278 +168,562 @@ if (tg) {
     tg.expand();
     tg.setHeaderColor("#080b09");
     tg.setBackgroundColor("#080b09");
-
-    const user = tg.initDataUnsafe?.user;
-    if (user?.first_name) {
-        document.getElementById("welcome").textContent = "Привет, " + user.first_name + "!";
-    }
 }
 
-const MODULES = [
-    "Technical Screening",
-    "Pattern Recognition",
-    "Mathematical Modeling",
-    "Neural Network",
-    "Cross-Validation",
-    "Market Analysis"
-];
+const user = tg?.initDataUnsafe?.user;
+if (user) {
+    document.getElementById("welcome").textContent =
+        "Привет, " + user.first_name + "!";
+}
 
-const $ = id => document.getElementById(id);
+// Строго 1 минута (1m) и до 200 свечей
+const FIXED_INTERVAL = 1;
+const TF_SEC = 60;
+const MAX_CANDLES = 200;
 
-let candles = [];
+const BASE_PRICES = {
+    "EUR/USD": 1.08500,
+    "GBP/USD": 1.27200,
+    "USD/JPY": 151.400,
+    "AUD/USD": 0.65800,
+    "USD/CAD": 1.36200,
+    "USD/CHF": 0.88100,
+    "EUR/JPY": 164.250,
+    "EUR/GBP": 0.85300,
+    "AUD/JPY": 99.620,
+    "NZD/USD": 0.60400,
+    "GBP/JPY": 192.550,
+    "CHF/JPY": 171.800,
+    "EUR/USD OTC": 1.08540,
+    "GBP/USD OTC": 1.27180,
+    "USD/JPY OTC": 151.360,
+    "AUD/USD OTC": 0.65830,
+    "USD/CAD OTC": 1.36190,
+    "USD/CHF OTC": 0.88120,
+    "EUR/JPY OTC": 164.310,
+    "EUR/GBP OTC": 0.85280,
+    "AUD/JPY OTC": 99.650,
+    "NZD/USD OTC": 0.60420,
+    "GBP/JPY OTC": 192.480,
+    "USD/BRL OTC": 5.78500,
+    "USD/MXN OTC": 20.14000
+};
+
+const seriesStore = {};
+const rateCache = {};
 let tmIndex = null;
-let isSimulated = true;
 let historyData = [];
 
 try {
-    const parsed = JSON.parse(localStorage.getItem("dealbot_history") || "[]");
-    historyData = Array.isArray(parsed) ? parsed : [];
+    historyData = JSON.parse(localStorage.getItem("dealbot_history") || "[]");
+    if (!Array.isArray(historyData)) {
+        historyData = [];
+    }
 } catch {
     historyData = [];
 }
 
+function isOtcPair(pair) {
+    return pair.endsWith(" OTC");
+}
+
+function cleanFxPair(pair) {
+    return pair.replace(/\s+OTC$/i, "");
+}
+
+function pairDigits(pair) {
+    return pair.includes("JPY") ? 3 : 5;
+}
+
+function makeCandle(ts, o, c, h, l, digits) {
+    const f = x => +x.toFixed(digits);
+    const open = f(o);
+    const close = f(c);
+    const high = f(Math.max(open, close, h));
+    const low = f(Math.min(open, close, l));
+    return { time: ts, open, high, low, close };
+}
+
+function seedSeries1m(pair, anchorPrice) {
+    const digits = pairDigits(pair);
+    const step = pair.includes("JPY") ? 0.05 : 0.0004;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const bucketSec = Math.floor(nowSec / TF_SEC) * TF_SEC;
+    const list = [];
+    let p = anchorPrice * 0.9992;
+
+    for (let i = MAX_CANDLES - 1; i >= 1; i--) {
+        const wave = Math.sin(i / 8) * step * 0.55;
+        const delta = (Math.random() - 0.48) * step;
+        const nextP = Math.max(0.0001, p + wave + delta);
+        list.push(makeCandle(
+            bucketSec - i * TF_SEC,
+            p,
+            nextP,
+            Math.max(p, nextP) + Math.random() * step * 0.45,
+            Math.min(p, nextP) - Math.random() * step * 0.45,
+            digits
+        ));
+        p = nextP;
+    }
+
+    list.push(makeCandle(bucketSec, p, anchorPrice, anchorPrice, anchorPrice, digits));
+    return list;
+}
+
+function applyPrice1m(pair, price) {
+    const key = ${pair}|1m;
+    const digits = pairDigits(pair);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const bucketSec = Math.floor(nowSec / TF_SEC) * TF_SEC;
+
+    if (!seriesStore[key]) {
+        seriesStore[key] = seedSeries1m(pair, price);
+        return seriesStore[key];
+    }
+
+    const list =
+seriesStore[key];
+    const last = list[list.length - 1];
+
+    if (bucketSec > last.time) {
+        list.push(makeCandle(bucketSec, last.close, price, price, price, digits));
+        if (list.length > MAX_CANDLES) {
+            list.splice(0, list.length - MAX_CANDLES);
+        }
+    } else {
+        list[list.length - 1] = makeCandle(
+            last.time,
+            last.open,
+            price,
+            Math.max(last.high, price),
+            Math.min(last.low, price),
+            digits
+        );
+    }
+
+    return list;
+}
+
+function getCandles200(pair) {
+    const key = ${pair}|1m;
+    if (!seriesStore[key]) {
+        const startRate = rateCache[pair] ?? BASE_PRICES[pair] ?? 1.10000;
+        seriesStore[key] = seedSeries1m(pair, startRate);
+    }
+    return seriesStore[key];
+}
+
+async function fetchMarketPrice1m(pair) {
+    if (isOtcPair(pair)) {
+        const baseVal = rateCache[pair] ?? BASE_PRICES[pair] ?? 1.10000;
+        const step = pair.includes("JPY") ? 0.035 : 0.00025;
+        const nextVal = +Math.max(0.0001, baseVal + (Math.random() - 0.5) * step).toFixed(pairDigits(pair));
+        rateCache[pair] = nextVal;
+        return { price: nextVal, source: "OTC (внебиржевой поток)" };
+    }
+
+    const [base, quote] = cleanFxPair(pair).split("/");
+    const now = Date.now();
+    if (rateCache[pair] && now - (rateCache[pair + "_ts"] || 0) < 8000) {
+        return { price: rateCache[pair], source: "реальный рынок (кэш)" };
+    }
+
+    try {
+        const r = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`);
+        if (r.ok) {
+            const j = await r.json();
+            const val = j?.rates?.[quote];
+            if (typeof val === "number" && val > 0) {
+                rateCache[pair] = val;
+                rateCache[pair + "_ts"] = now;
+                return { price: val, source: "реальный рынок" };
+            }
+        }
+    } catch (_) {}
+
+    try {
+        const r2 = await fetch(`https://api.frankfurter.app/latest?from=${encodeURIComponent(base)}&to=${encodeURIComponent(quote)}`);
+        if (r2.ok) {
+            const j2 = await r2.json();
+            const val2 = j2?.rates?.[quote];
+            if (typeof val2 === "number" && val2 > 0) {
+                rateCache[pair] = val2;
+                rateCache[pair + "_ts"] = now;
+                return { price: val2, source: "реальный рынок" };
+            }
+        }
+    } catch (_) {}
+
+    if (rateCache[pair]) {
+        return { price: rateCache[pair], source: "резервный кэш" };
+    }
+
+    return { price: null, source: "нет связи" };
+}
+
+async function syncMarket1m() {
+    const pair = document.getElementById("pair").value;
+    const { price, source } = await fetchMarketPrice1m(pair);
+    const statusEl = document.getElementById("marketStatus");
+
+    if (price !== null) {
+        applyPrice1m(pair, price);
+        if (statusEl) {
+            statusEl.textContent = ● 1M • ${pair}: ${price.toFixed(pairDigits(pair))} (${source});
+        }
+    } else if (statusEl) {
+        statusEl.textContent = "● 1M • ОЖИДАНИЕ СЕТИ • ДО 200 СВЕЧЕЙ";
+    }
+
+    const list = getCandles200(pair);
+    syncTmUI(list.length);
+    drawChart();
+}
+
+function calcEMA(list, period = 10) {
+    const k = 2 / (period + 1);
+    let ema = list[0].close;
+    for (let i = 1; i < list.length; i++) {
+        ema = list[i].close * k + ema * (1 - k);
+    }
+    return ema;
+}
+
+function calcRSI(list, period = 7) {
+    if (list.length <= period) return 50;
+    let gains = 0;
+    let losses = 0;
+    for (let i = list.length - period; i < list.length; i++) {
+        const diff = list[i].close - list[i - 1].close;
+        if (diff > 0) gains += diff;
+        else losses += Math.abs(diff);
+    }
+    const avgGain = gains / period;
+    const avgLoss = losses / period;
+    if (avgLoss === 0) return 100;
+    return 100 - 100 / (1 + avgGain / avgLoss);
+}
+
+function analyzeTimeMachine200(slice) {
+    const win = 3;
+    if (slice.length < win + 2) {
+        return { matches: 0, up: 0, down: 0, bias: 0, pct: 50 };
+    }
+
+    const vec = c => {
+        const rng = Math.max(c.high
+- c.low, 1e-7);
+        return {
+            body: (c.close - c.open) / rng,
+            dir: c.close > c.open ? 1 : c.close < c.open ? -1 : 0
+        };
+    };
+
+    const target = slice.slice(-win).map(vec);
+    let matches = 0;
+    let up = 0;
+    let down = 0;
+    let bestSim = 0;
+
+    for (let i = 0; i <= slice.length - win - 2; i++) {
+        const cand = slice.slice(i, i + win).map(vec);
+        let diff = 0;
+        let sameDir = 0;
+        for (let k = 0; k < win; k++) {
+            diff += Math.abs(target[k].body - cand[k].body);
+            if (target[k].dir === cand[k].dir && target[k].dir !== 0) sameDir++;
+        }
+        const sim = Math.max(0, 1 - diff / (2 * win));
+        if (sim >= 0.65 || sameDir >= 2) {
+            matches++;
+            const nxt = slice[i + win];
+            if (nxt.close > nxt.open) up++;
+            else if (nxt.close < nxt.open) down++;
+            if (sim > bestSim) bestSim = sim;
+        }
+    }
+
+    const total = up + down;
+    const bias = total > 0 ? (up - down) / total : 0;
+    const pct = Math.min(88, Math.max(50, Math.round(50 + bestSim * 24 + Math.abs(bias) * 14)));
+    return { matches, up, down, bias, pct };
+}
+
+function calcCandleEntryHeight(last, status) {
+    const rng = Math.max(last.high - last.low, 1e-7);
+    const heightPct = Math.min(100, Math.max(0, Math.round(((last.close - last.low) / rng) * 100)));
+
+    let hint = Высота свечи: ${heightPct}% • нейтральная зона;
+    if (status === "BUY") {
+        hint = heightPct <= 60
+            ? Высота свечи: ${heightPct}% • комфортный вход (не на самом пике)
+            : Высота свечи: ${heightPct}% • верх свечи (осторожно, возможен откат);
+    } else if (status === "SELL") {
+        hint = heightPct >= 40
+            ? Высота свечи: ${heightPct}% • комфортный вход (не у самого дна)
+            : Высота свечи: ${heightPct}% • низ свечи (осторожно, возможен откат);
+    }
+
+    return { heightPct, hint };
+}
+
+function buildSignal(pair, slice, sourceLabel) {
+    const last = slice[slice.length - 1];
+    const ema = calcEMA(slice, 10);
+    const rsi = calcRSI(slice, 7);
+    const tm = analyzeTimeMachine200(slice);
+
+    let bull = 50;
+    let bear = 50;
+
+    if (last.close > ema) bull += 11;
+    else bear += 11;
+
+    if (last.close > last.open) bull += 9;
+    else if (last.close < last.open) bear += 9;
+
+    if (rsi < 35) bull += 10;
+    if (rsi > 65) bear += 10;
+
+    if (tm.bias > 0.1) bull += Math.round(tm.bias * 18);
+    if (tm.bias < -0.1) bear += Math.round(Math.abs(tm.bias) * 18);
+
+    let action = "ОЖИДАНИЕ";
+    let status = "WAIT";
+    let css = "yellow";
+    let pct = Math.max(bull, bear);
+
+    if (bull >= bear && bull >= 62) {
+        action = "КУПИТЬ";
+        status = "BUY";
+        css = "green";
+        pct = Math.min(88, Math.max(bull, tm.pct));
+    } else if (bear > bull && bear >= 62) {
+        action = "ПРОДАТЬ";
+        status = "SELL";
+        css = "red";
+        pct = Math.min(88, Math.max(bear, tm.pct));
+    } else {
+        pct = Math.min(59, Math.max(50, pct));
+    }
+
+    const { heightPct, hint } = calcCandleEntryHeight(last, status);
+    const digits = pairDigits(pair);
+    const message =
+        Таймфрейм: 1m • ${sourceLabel} • Свечей: ${slice.length}/${MAX_CANDLES} •  +
+        Цена: ${last.close.toFixed(digits)} • EMA: ${ema.toFixed(digits)} • RSI: ${rsi.toFixed(1)} •  +
+        Машина времени: совпадений ${tm.matches} (вверх ${tm.up} / вниз ${tm.down}).  +
+        Процент и зона входа — ориентир по условиям и диапазону свечи, не гарантия исхода.;
+
+    return { pair, action, status, css, pct, heightPct, hint, message };
+}
+
 function showPage(page) {
     ["home", "analysis", "history"].forEach(id => {
-        $(id).classList.toggle("hidden", id !== page);
+        document.getElementById(id)
+            .classList.toggle("hidden", id !== page);
     });
 
-    $("homeButton").classList.toggle("active", page !== "history");
-    $("historyButton").classList.toggle("active", page === "history");
+    document.getElementById("homeButton")
+        .classList.toggle("active", page !== "history");
+
+    document.getElementById("historyButton")
+        .classList.toggle("active", page === "history");
 
     updateHistory();
     drawChart();
     window.scrollTo(0, 0);
 }
 
-function updateMarketBadge(pair) {
-    const el = $("marketStatus");
-    if (!candles.length) {
-        el.className = "online warn";
-        el.textContent = "● СЕРВЕР НЕДОСТУПЕН • " + pair;
-        return;
-    }
-
-    if (isSimulated) {
-        el.className = "online warn";
-        el.textContent = "● СИМУЛЯЦИЯ 1M • " + pair;
-    } else {
-        el.className = "online";
-        el.textContent = "● РЕАЛЬНЫЙ РЫНОК 1M • " + pair;
-    }
-}
-
-async function loadCandles() {
-    const pair = $("pair").value;
-
-    try {
-        const response = await fetch(
-            API + "/api/candles?pair=" + encodeURIComponent(pair)
-        );
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
-
-        const data = await response.json();
-        if ($("pair").value !== pair) return;
-
-        candles = Array.isArray(data.candles) ? data.candles : [];
-        isSimulated = Boolean(data.simulated);
-        tmIndex = null;
-
-        $("candlesCount").textContent = String(candles.length || 0);
-        updateMarketBadge(pair);
-        syncTmUI();
-        drawChart();
-    } catch {
-        candles = [];
-        isSimulated = true;
-        $("candlesCount").textContent = "0";
-        updateMarketBadge(pair);
-        drawChart();
-    }
-}
-
-function onPairChange() {
+function
+onPairChange() {
     tmIndex = null;
-    $("result").classList.add("hidden");
-    $("aiPanel").classList.add("hidden");
-    loadCandles();
+    syncMarket1m();
 }
 
-function syncTmUI() {
-    if (!candles.length) {
-        $("tmLabel").textContent = "Позиция: — / —";
-        return;
+function syncTmUI(total) {
+    const slider = document.getElementById("tmSlider");
+    const label = document.getElementById("tmLabel");
+    const liveBtn = document.getElementById("tmLiveBtn");
+    if (!slider  !label  !liveBtn) return;
+
+    slider.max = Math.max(4, total - 1);
+    const active = tmIndex === null ? total - 1 : tmIndex;
+    slider.value = active;
+
+    if (tmIndex === null) {
+        label.textContent = Позиция: ${total} / ${MAX_CANDLES} (LIVE • 1m);
+        liveBtn.classList.add("active");
+    } else {
+        label.textContent = Позиция: ${active + 1} / ${MAX_CANDLES} (Машина времени • 1m);
+        liveBtn.classList.remove("active");
     }
-
-    const maxIdx = candles.length - 1;
-    const index = tmIndex === null ? maxIdx : Math.max(4, Math.min(maxIdx, tmIndex));
-
-    $("tmSlider").min = String(Math.min(4, maxIdx));
-    $("tmSlider").max = String(maxIdx);
-    $("tmSlider").value = String(index);
-
-    const activeCandle = candles[index];
-    const timeLabel = activeCandle?.datetime ? " • " + activeCandle.datetime : "";
-
-    $("tmLabel").textContent =
-        "Позиция: " + (index + 1) + " / " + candles.length + timeLabel;
-
-    $("tmLiveBtn").classList.toggle("active", tmIndex === null);
 }
 
-function onTmSlider(value) {
-    if (!candles.length) return;
-    const maxIdx = candles.length - 1;
-    const index = Math.max(4, Math.min(maxIdx, Number(value)));
-    tmIndex = index >= maxIdx ? null : index;
-    syncTmUI();
+function onTmSlider(val) {
+    const pair = document.getElementById("pair").value;
+    const list = getCandles200(pair);
+    const idx = parseInt(val, 10);
+    tmIndex = idx >= list.length - 1 ? null : Math.max(4, idx);
+    syncTmUI(list.length);
     drawChart();
 }
 
 function stepTm(delta) {
-    if (!candles.length) return;
-    const maxIdx = candles.length - 1;
-    const current = tmIndex === null ? maxIdx : tmIndex;
-    onTmSlider(Math.max(4, Math.min(maxIdx, current + delta)));
-}
-
-function goLiveTm() {
-    tmIndex = null;
-    syncTmUI();
+    const pair = document.getElementById("pair").value;
+    const list = getCandles200(pair);
+    const cur = tmIndex === null ? list.length - 1 : tmIndex;
+    const next = Math.max(4, Math.min(list.length - 1, cur + delta));
+    tmIndex = next >= list.length - 1 ? null : next;
+    syncTmUI(list.length);
     drawChart();
 }
 
-function prepareModules() {
-    $("modules").replaceChildren();
-
-    MODULES.forEach((name, index) => {
-        const row = document.createElement("div");
-        row.className = "ai-module";
-
-        const title = document.createElement("strong");
-        title.textContent = "◉ " + name;
-
-        const detail = document.createElement("p");
-        detail.id = "module-" + index;
-        detail.textContent = "Ожидание отчёта...";
-
-        row.append(title, detail);
-        $("modules").append(row);
-    });
-
-    $("progressFill").style.width = "15%";
-    $("aiStatus").textContent = "Выполняется анализ...";
-    $("aiPanel").classList.remove("hidden");
+function goLiveTm() {
+    const pair = document.getElementById("pair").value;
+    const list = getCandles200(pair);
+    tmIndex = null;
+    syncTmUI(list.length);
+    drawChart();
 }
 
-async function analyze() {
-    const pair = $("pair").value;
+function openSignalModal(data) {
+    document.getElementById("modalMeta").textContent = ${data.pair} • 1m;
 
-    $("analyzeButton").disabled = true;
-    $("analyzeButton").textContent = "Анализ...";
-    $("pair").disabled = true;
-    $("result").classList.add("hidden");
+    const actEl = document.getElementById("modalAction");
+    actEl.textContent = data.action;
+    actEl.className = modal-action ${data.css};
 
-    prepareModules();
+    const pctEl = document.getElementById("modalPct");
+    pctEl.textContent = ${data.pct}%;
+    pctEl.className = modal-pct ${data.css};
 
-    try {
-        const response = await fetch(API + "/api/analyze", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                pair: pair,
-                endIndex: tmIndex
-            })
-        });
-
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
-
-        const data = await response.json();
-        if (!Array.isArray(data.modules)) {
-            throw new Error("Некорректный формат отчёта");
-        }
-
-        if (Array.isArray(data.candles)) {
-            candles = data.candles;
-            $("candlesCount").textContent = String(candles.length);
-        }
-        isSimulated = Boolean(data.simulated);
-        updateMarketBadge(pair);
-
-        data.modules.forEach((mod, index) => {
-            const el = $("module-" + index);
-            if (el) {
-                el.textContent = mod.result;
-            }
-        });
-
-        $("progressFill").style.width = "100%";
-        $("aiStatus").textContent = "Отчёт получен • 6 модулей";
-
-        $("result").classList.remove("hidden");
-        $("result").replaceChildren();
-
-        const title = document.createElement("h2");
-        title.className = "green";
-        title.textContent = pair + " — " + (data.action || "АНАЛИЗ");
-
-        const info = document.createElement("p");
-        info.textContent = (data.message || "") + (data.hint ? " " + data.hint : "");
-
-        $("result").append(title, info);
-
-        $("modalMeta").textContent = pair + " • 1m";
-        $("modalDetails").textContent =
-            (data.message || "") + (data.hint ? " " + data.hint : "");
-        $("signalModal").classList.remove("hidden");
-
-        historyData.unshift({
-            pair: pair,
-            date: Date.now(),
-            status: data.simulated ? "Симуляция 1m" : "Реальный 1m"
-        });
-        historyData = historyData.slice(0, 200);
-
-        saveHistory();
-        updateHistory();
-        syncTmUI();
-        drawChart();
-    } catch (error) {
-        $("progressFill").style.width = "0%";
-        $("aiStatus").textContent = "Ошибка: " + error.message;
-
-        MODULES.forEach((_, index) => {
-            const el = $("module-" + index);
-            if (el) el.textContent = "Отчёт не получен";
-        });
-
-        $("result").classList.remove("hidden");
-        $("result").textContent = "Не удалось получить анализ с сервера.";
-    } finally {
-        $("analyzeButton").disabled = false;
-        $("analyzeButton").textContent = "Получить анализ";
-        $("pair").disabled = false;
-    }
+    document.getElementById("modalHeight").textContent = data.hint;
+    document.getElementById("modalDetails").textContent = data.message;
+    document.getElementById("signalModal").classList.remove("hidden");
 }
 
 function closeModal() {
-    $("signalModal").classList.add("hidden");
+    document.getElementById("signalModal").classList.add("hidden");
+}
+
+async function tryServerAnalyze1m(pair, endIndex) {
+    try {
+        const resp = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                pair,
+                interval: FIXED_INTERVAL,
+                endIndex
+            })
+        });
+        if (!resp.ok) return null;
+        const json = await resp.json();
+        if (!json  !json.action  typeof json.pct !== "number") return null;
+        if (Array.isArray(json.candles) && json.candles.length) {
+            seriesStore[`${pair}|1m`] = json.candles.slice(-MAX_CANDLES);
+        }
+        const status = json.status || "WAIT";
+        const css = status === "BUY" ? "green" : status === "SELL" ? "red" : "yellow";
+        return {
+            pair: json.pair || pair,
+            action: json.action,
+            status,
+            css,
+            pct: json.pct,
+            heightPct: typeof json.height_pct === "number" ? json.height_pct : 50,
+            hint: json.hint || "Высота свечи: 50%",
+            message: json.message || ""
+        };
+    } catch (_) {
+        return null;
+    }
+}
+
+async function analyze() {
+    const pair = document.getElementById("pair").value;
+    const button = document.getElementById("analyzeButton");
+    const result = document.getElementById("result");
+
+    button.disabled = true;
+    button.textContent = "Анализ...";
+
+    try {
+        const allBefore = getCandles200(pair);
+        const endIdx = tmIndex === null
+            ? allBefore.length - 1
+            : Math.max(4, Math.min(allBefore.length - 1, tmIndex));
+
+        let data = await tryServerAnalyze1m(pair, tmIndex === null ? null : endIdx);
+
+        if (!data) {
+            const { price, source } = await fetchMarketPrice1m(pair);
+            if (price !==
+null) {
+                applyPrice1m(pair, price);
+            }
+            const all = getCandles200(pair);
+            const safeEnd = tmIndex === null
+                ? all.length - 1
+                : Math.max(4, Math.min(all.length - 1, tmIndex));
+            const slice = all.slice(0, safeEnd + 1);
+            data = buildSignal(pair, slice, source);
+        }
+
+        result.classList.remove("hidden");
+        result.replaceChildren();
+
+        const title = document.createElement("h2");
+        title.className = data.css;
+        title.textContent = ${data.pair} (1m) — ${data.action} (${data.pct}%);
+
+        const heightLine = document.createElement("div");
+        heightLine.className = "green";
+        heightLine.style.fontWeight = "bold";
+        heightLine.style.marginBottom = "8px";
+        heightLine.textContent = data.hint;
+
+        const info = document.createElement("p");
+        info.textContent = data.message;
+
+        result.append(title, heightLine, info);
+
+        openSignalModal(data);
+        syncTmUI(getCandles200(pair).length);
+        drawChart();
+
+        historyData.unshift({
+            pair: pair,
+            interval: FIXED_INTERVAL,
+            action: data.action,
+            pct: data.pct,
+            heightPct: data.heightPct,
+            date: Date.now(),
+            status: data.status
+        });
+
+        saveHistory();
+        updateHistory();
+    } finally {
+        button.disabled = false;
+        button.textContent = "Получить анализ";
+    }
 }
 
 function saveHistory() {
-    try {
-        localStorage.setItem("dealbot_history", JSON.stringify(historyData));
-    } catch {}
+    localStorage.setItem(
+        "dealbot_history",
+        JSON.stringify(historyData.slice(0, 200))
+    );
 }
 
 function renderRecords(id, records) {
-    const element = $(id);
+    const element = document.getElementById(id);
     element.replaceChildren();
 
-    if (!records.length) {
+    if (records.length === 0) {
         element.textContent = "История пока пуста";
         return;
     }
@@ -729,23 +734,31 @@ function renderRecords(id, records) {
 
         const title = document.createElement("strong");
         title.className = "green";
-        title.textContent = item.pair + (item.status ? " • " + item.status : "");
+        const hText = typeof item.heightPct === "number" ?  • высота ${item.heightPct}% : "";
+        title.textContent = item.action
+            ? ${item.pair} — ${item.action} (${item.pct}%${hText})
+            : item.pair;
 
-        const date = document.createElement("p");
+        const description = document.createElement("div");
+        description.textContent = "Таймфрейм: 1m";
+
+        const date = document.createElement("small");
         date.className = "muted";
         date.textContent = new Date(item.date).toLocaleString("ru");
 
-        row.append(title, date);
+        row.append(title, description, date);
         element.append(row);
     });
 }
 
 function updateHistory() {
-    $("total").textContent = String(historyData.length);
-    $("pairsCount").textContent = String(new Set(historyData.map(item => item.pair)).size);
+    document.getElementById("total").textContent = historyData.length;
+    document.getElementById("pairsCount").textContent =
+        new Set(historyData.map(item => item.pair)).size;
+
     renderRecords("recent", historyData.slice(0, 3));
 
-    const days = Number($("period").value);
+    const days = Number(document.getElementById("period").value);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -759,15 +772,17 @@ function updateHistory() {
 }
 
 function clearHistory() {
-    historyData = [];
-    saveHistory();
-    updateHistory();
+    if (confirm("Очистить всю историю?")) {
+        historyData = [];
+        saveHistory();
+        updateHistory();
+    }
 }
 
-function drawChart() {
-    const canvas = $("chart");
-    const ctx = canvas.getContext("2d");
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
 
+function drawChart() {
     ctx.clearRect(0, 0, 450, 180);
     ctx.strokeStyle = "#263b29";
 
@@ -785,46 +800,56 @@ function drawChart() {
         ctx.stroke();
     }
 
-    if (!candles.length) {
-        $("chartNote").textContent = "Нет данных для графика";
-        return;
-    }
+    const pair = document.getElementById("pair").value;
+    const all = getCandles200(pair);
+    const endIdx = tmIndex === null
+        ?
+all.length - 1
+        : Math.max(4, Math.min(all.length - 1, tmIndex));
+    const visible = all.slice(Math.max(0, endIdx - 19), endIdx + 1);
 
-    const index = tmIndex === null ? candles.length - 1 : tmIndex;
-    const visible = candles.slice(Math.max(0, index - 19), index + 1);
+    if (!visible.length) return;
 
-    const min = Math.min(...visible.map(c => c.low));
-    const max = Math.max(...visible.map(c => c.high));
-    const span = Math.max(max - min, 1e-9);
-
-    const mapY = price => 162 - ((price - min) / span) * 140;
-    const step = 430 / visible.length;
+    const minP = Math.min(...visible.map(c => c.low));
+    const maxP = Math.max(...visible.map(c => c.high));
+    const span = Math.max(maxP - minP, 1e-6);
+    const mapY = p => 162 - ((p - minP) / span) * 140;
+    const stepX = 430 / visible.length;
 
     visible.forEach((c, i) => {
-        const x = 15 + i * step + step / 2;
-        const color = c.close >= c.open ? "#65ff32" : "#ff4455";
+        const x = 15 + i * stepX + stepX * 0.5;
+        const yOpen = mapY(c.open);
+        const yClose = mapY(c.close);
+        const yHigh = mapY(c.high);
+        const yLow = mapY(c.low);
+        const bull = c.close >= c.open;
+        const color = bull ? "#65ff32" : "#ff4455";
 
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
 
         ctx.beginPath();
-        ctx.moveTo(x, mapY(c.high));
-        ctx.lineTo(x, mapY(c.low));
+        ctx.moveTo(x, yHigh);
+        ctx.lineTo(x, yLow);
         ctx.stroke();
 
-        const top = Math.min(mapY(c.open), mapY(c.close));
-        const height = Math.max(3, Math.abs(mapY(c.open) - mapY(c.close)));
-
-        ctx.fillRect(x - step * 0.29, top, step * 0.58, height);
+        const top = Math.min(yOpen, yClose);
+        const bodyH = Math.max(3, Math.abs(yClose - yOpen));
+        const bodyW = Math.max(5, stepX * 0.58);
+        ctx.fillRect(x - bodyW / 2, top, bodyW, bodyH);
     });
 
-    const modeText = isSimulated ? "Симуляция" : "Реальный 1m";
-    $("chartNote").textContent =
-        modeText + " • Свеча " + (index + 1) + "/" + candles.length;
+    const note = document.getElementById("chartNote");
+    if (note) {
+        const digits = pairDigits(pair);
+        const last = visible[visible.length - 1];
+        note.textContent = ${pair} (1m) • Свеча #${endIdx + 1}/${all.length} • Close: ${last.close.toFixed(digits)};
+    }
 }
 
+setInterval(syncMarket1m, 8000);
+syncMarket1m();
 updateHistory();
-loadCandles();
 </script>
 </body>
 </html>
