@@ -1,1 +1,626 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DealBot</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #080b09;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 500px;
+    margin: auto;
+    padding: 20px 16px 100px;
+}
+
+.logo {
+    font-size: 36px;
+    font-weight: 900;
+    font-style: italic;
+    text-align: center;
+    padding: 20px;
+    letter-spacing: -2px;
+}
+
+.logo span {
+    color: #65ff32;
+    text-shadow: 0 0 20px #65ff32;
+}
+
+.online {
+    text-align: center;
+    color: #65ff32;
+    font-size: 12px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: linear-gradient(145deg, #17251a, #101410);
+    border: 1px solid #29452a;
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+h2 {
+    font-size: 21px;
+}
+
+p {
+    color: #91a194;
+    line-height: 1.5;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.stat {
+    background: #121b13;
+    border: 1px solid #253c27;
+    border-radius: 14px;
+    padding: 15px 5px;
+    text-align: center;
+}
+
+.stat strong {
+    display: block;
+    color: #65ff32;
+    font-size: 25px;
+    margin-bottom: 5px;
+}
+
+.stat small {
+    color: #91a194;
+    font-size: 11px;
+}
+
+button, select {
+    font: inherit;
+    cursor: pointer;
+    color: white;
+    background: #18251a;
+    border: 1px solid #345536;
+    border-radius: 13px;
+    padding: 16px;
+}
+
+button:active {
+    transform: scale(0.97);
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+.primary {
+    width: 100%;
+    background: #65ff32;
+    color: #080b09;
+    font-weight: bold;
+    border: none;
+    box-shadow: 0 0 20px #65ff3233;
+}
+
+select {
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.intervals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.active {
+    border-color: #65ff32;
+    color: #65ff32;
+    background: #213a1c;
+}
+
+.hidden {
+    display: none;
+}
+
+nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    background: #101610;
+    border-top: 1px solid #29452a;
+}
+
+nav button {
+    width: 45%;
+    max-width: 240px;
+}
+
+canvas {
+    width: 100%;
+    height: 180px;
+}
+
+.record {
+    border-bottom: 1px solid #29452a;
+    padding: 14px 0;
+    line-height: 1.6;
+}
+
+.muted {
+    color: #91a194;
+    font-size: 13px;
+}
+
+.green {
+    color: #65ff32;
+}
+
+.back {
+    background: transparent;
+    border: none;
+    padding: 10px 0;
+}
+
+#result {
+    margin-top: 20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="logo">Deal<span>Bot</span></div>
+    <div class="online">● ДЕМО РЕЖИМ</div>
+
+    <!-- ГЛАВНАЯ СТРАНИЦА -->
+
+    <section id="home">
+
+        <h2 id="welcome">Добро пожаловать!</h2>
+
+        <div class="stats">
+            <div class="stat">
+                <strong id="total">0</strong>
+                <small>Запросов</small>
+            </div>
+
+            <div class="stat">
+                <strong id="pairsCount">0</strong>
+                <small>Валютных пар</small>
+            </div>
+
+            <div class="stat">
+                <strong>Demo</strong>
+                <small>Режим</small>
+            </div>
+        </div>
+
+        <div class="card">
+
+            <canvas id="chart"
+                    width="450"
+                    height="180"></canvas>
+
+            <p class="muted">Демонстрационный график</p>
+
+            <h2>Анализ рынка</h2>
+
+            <p>Выберите валютную пару для просмотра графика.</p>
+
+            <button class="primary"
+                    onclick="showPage('analysis')">
+                Получить анализ
+            </button>
+
+        </div>
+
+        <h2>Последние запросы</h2>
+
+        <div class="card" id="recent"></div>
+
+    </section>
+
+    <!-- СТРАНИЦА АНАЛИЗА -->
+
+    <section id="analysis" class="hidden">
+
+        <button class="back"
+                onclick="showPage('home')">
+            ❮ Назад
+        </button>
+
+        <h2>Выберите валютную пару</h2>
+
+        <div class="card">
+
+            <select id="pair">
+                <option>EUR/USD</option>
+                <option>GBP/USD</option>
+                <option>USD/JPY</option>
+                <option>AUD/USD</option>
+                <option>USD/CAD</option>
+                <option>USD/CHF</option>
+                <option>EUR/JPY</option>
+                <option>EUR/GBP</option>
+                <option>AUD/JPY</option>
+            </select>
+
+            <h2>Интервал свечей</h2>
+
+            <div class="intervals">
+                <button onclick="chooseInterval(1, this)"
+                        class="interval active">1 минута</button>
+
+                <button onclick="chooseInterval(5, this)"
+                        class="interval">5 минут</button>
+
+                <button onclick="chooseInterval(15, this)"
+                        class="interval">15 минут</button>
+
+                <button onclick="chooseInterval(30, this)"
+                        class="interval">30 минут</button>
+            </div>
+
+            <button class="primary"
+                    id="analyzeButton"
+                    onclick="analyze()">
+                Получить анализ
+            </button>
+
+        </div>
+
+        <div class="card hidden" id="result"></div>
+
+    </section>
+
+    <!-- ИСТОРИЯ -->
+
+    <section id="history" class="hidden">
+
+        <h2>История анализов</h2>
+
+        <div class="card">
+
+            <select id="period" onchange="updateHistory()">
+                <option value="0">Всё время</option>
+                <option value="1">Сегодня</option>
+                <option value="7">7 дней</option>
+                <option value="30">30 дней</option>
+            </select>
+
+            <div id="historyList"></div>
+
+        </div>
+
+        <button style="width:100%"
+                onclick="clearHistory()">
+            Очистить историю
+        </button>
+
+    </section>
+
+</div>
+
+<!-- НИЖНЕЕ МЕНЮ -->
+
+<nav>
+    <button id="homeButton"
+            class="active"
+            onclick="showPage('home')">
+        ⌂ Главная
+    </button>
+
+    <button id="historyButton"
+            onclick="showPage('history')">
+        ▤ История
+    </button>
+</nav>
+
+<script>
+
+const tg = window.Telegram?.WebApp;
+
+if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor("#080b09");
+    tg.setBackgroundColor("#080b09");
+}
+
+const user = tg?.initDataUnsafe?.user;
+
+if (user) {
+    document.getElementById("welcome").textContent =
+        "Привет, " + user.first_name + "!";
+}
+
+let interval = 1;
+let historyData = [];
+
+try {
+    historyData = JSON.parse(
+        localStorage.getItem("dealbot_history") || "[]"
+    );
+
+    if (!Array.isArray(historyData)) {
+        historyData = [];
+    }
+} catch {
+    historyData = [];
+}
+
+// НАВИГАЦИЯ
+
+function showPage(page) {
+
+    ["home", "analysis", "history"].forEach(id => {
+        document.getElementById(id)
+            .classList.toggle("hidden", id !== page);
+    });
+
+    document.getElementById("homeButton")
+        .classList.toggle("active", page !== "history");
+
+    document.getElementById("historyButton")
+        .classList.toggle("active", page === "history");
+
+    updateHistory();
+    window.scrollTo(0, 0);
+}
+
+// ВЫБОР ИНТЕРВАЛА
+
+function chooseInterval(value, button) {
+
+    interval = value;
+
+    document.querySelectorAll(".interval")
+        .forEach(item => {
+            item.classList.remove("active");
+        });
+
+    button.classList.add("active");
+}
+
+// ЗАПРОС К СЕРВЕРУ
+
+async function analyze() {
+
+    const pair = document.getElementById("pair").value;
+    const button = document.getElementById("analyzeButton");
+    const result = document.getElementById("result");
+
+    button.disabled = true;
+    button.textContent = "Загрузка...";
+
+    result.classList.remove("hidden");
+    result.textContent = "Обработка запроса...";
+
+    try {
+
+        const response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                pair: pair,
+                interval: interval
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Ошибка сервера");
+        }
+
+        const data = await response.json();
+
+        result.replaceChildren();
+
+        const title = document.createElement("h2");
+        title.className = "green";
+        title.textContent = data.pair;
+
+        const info = document.createElement("p");
+        info.textContent = data.message;
+
+        result.append(title, info);
+
+        historyData.unshift({
+            pair: pair,
+            interval: interval,
+            date: Date.now(),
+            status: data.status
+        });
+
+        saveHistory();
+        updateHistory();
+
+    } catch (error) {
+
+        result.textContent =
+            "Не удалось подключиться к серверу.";
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Получить анализ";
+
+    }
+}
+
+// СОХРАНЕНИЕ ИСТОРИИ
+
+function saveHistory() {
+    localStorage.setItem(
+        "dealbot_history",
+        JSON.stringify(historyData)
+    );
+}
+
+// ОТОБРАЖЕНИЕ ИСТОРИИ
+
+function renderRecords(id, records) {
+
+    const element = document.getElementById(id);
+    element.replaceChildren();
+
+    if (records.length === 0) {
+        element.textContent = "История пока пуста";
+        return;
+    }
+
+    records.forEach(item => {
+
+        const row = document.createElement("div");
+        row.className = "record";
+
+        const title = document.createElement("strong");
+        title.className = "green";
+        title.textContent = item.pair;
+
+        const description = document.createElement("div");
+        description.textContent =
+            "Интервал: " + item.interval + " мин.";
+
+        const date = document.createElement("small");
+        date.className = "muted";
+        date.textContent =
+            new Date(item.date).toLocaleString("ru");
+
+        row.append(title, description, date);
+        element.append(row);
+
+    });
+}
+
+function updateHistory() {
+
+    document.getElementById("total").textContent =
+        historyData.length;
+
+    document.getElementById("pairsCount").textContent =
+        new Set(historyData.map(item => item.pair)).size;
+
+    renderRecords("recent", historyData.slice(0, 3));
+
+    const days = Number(
+        document.getElementById("period").value
+    );
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const records = historyData.filter(item => {
+        if (days === 0) return true;
+        if (days === 1) return item.date >= today.getTime();
+        return Date.now() - item.date < days * 86400000;
+    });
+
+    renderRecords("historyList", records);
+}
+
+function clearHistory() {
+
+    if (confirm("Очистить всю историю?")) {
+        historyData = [];
+        saveHistory();
+        updateHistory();
+    }
+}
+
+// ДЕМОНСТРАЦИОННЫЙ ГРАФИК
+
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+
+function drawChart() {
+
+    ctx.clearRect(0, 0, 450, 180);
+    ctx.strokeStyle = "#263b29";
+
+    for (let x = 0; x < 450; x += 45) {
+
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 180);
+        ctx.stroke();
+
+    }
+
+    for (let y = 0; y < 180; y += 30) {
+
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(450, y);
+        ctx.stroke();
+
+    }
+
+    const values = [
+        140, 125, 135, 110,
+        120, 90, 105, 80,
+        95, 60, 75, 45,
+        55, 25, 40
+    ];
+
+    values.forEach((value, i) => {
+
+        const previous = values[i - 1] ?? 150;
+        const x = 15 + i * 30;
+
+        const color = value < previous
+            ? "#65ff32"
+            : "#ff4455";
+
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+
+        ctx.beginPath();
+        ctx.moveTo(x, Math.min(value, previous) - 10);
+        ctx.lineTo(x, Math.max(value, previous) + 10);
+        ctx.stroke();
+
+        ctx.fillRect(
+            x - 8,
+            Math.min(value, previous),
+            16,
+            Math.max(3, Math.abs(value - previous))
+        );
+
+    });
+}
+
+drawChart();
+updateHistory();
+
+</script>
+</body>
+</html>
+
