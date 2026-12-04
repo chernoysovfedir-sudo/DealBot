@@ -3,5 +3,5 @@ uvicorn
 google-genai
 pandas
 pandas-ta
-git+https://github.com/ChipaDevTeam/PocketOptionAPI.git
+git+httpsgithub.comChipaDevTeamPocketOptionAPI.git
 
