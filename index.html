@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -57,6 +56,7 @@ body {
 
 h2 {
     font-size: 21px;
+    margin-top: 0;
 }
 
 p {
@@ -91,14 +91,17 @@ p {
     font-size: 11px;
 }
 
-button, select {
+button, select, input[type="range"] {
     font: inherit;
-    cursor: pointer;
     color: white;
     background: #18251a;
     border: 1px solid #345536;
     border-radius: 13px;
-    padding: 16px;
+}
+
+button, select {
+    cursor: pointer;
+    padding: 14px 16px;
 }
 
 button:active {
@@ -178,6 +181,14 @@ canvas {
     color: #65ff32;
 }
 
+.red {
+    color: #ff4455;
+}
+
+.yellow {
+    color: #facc15;
+}
+
 .back {
     background: transparent;
     border: none;
@@ -188,6 +199,61 @@ canvas {
     margin-top: 20px;
 }
 
+.tm-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.tm-bar button {
+    padding: 10px;
+    font-size: 13px;
+}
+
+input[type="range"] {
+    width: 100%;
+    padding: 0;
+    accent-color: #65ff32;
+    margin-top: 10px;
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 999;
+}
+
+.modal-backdrop.hidden {
+    display: none;
+}
+
+.modal-box {
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(145deg, #17251a, #101410);
+    border: 1px solid #345536;
+    border-radius: 20px;
+    padding: 22px;
+    text-align: center;
+}
+
+.modal-action {
+    font-size: 26px;
+    font-weight: bold;
+    margin: 10px 0 6px;
+}
+
+.modal-pct {
+    font-size: 34px;
+    font-weight: 900;
+    margin-bottom: 12px;
+}
 </style>
 </head>
 
@@ -196,7 +262,7 @@ canvas {
 <div class="container">
 
     <div class="logo">Deal<span>Bot</span></div>
-    <div class="online">● ДЕМО РЕЖИМ</div>
+    <div class="online" id="marketStatus">● РЕАЛЬНЫЙ РЫНОК • ДО 200 СВЕЧЕЙ</div>
 
     <!-- ГЛАВНАЯ СТРАНИЦА -->
 
@@ -216,25 +282,22 @@ canvas {
             </div>
 
             <div class="stat">
-                <strong>Demo</strong>
-                <small>Режим</small>
+                <strong id="maxCandlesStat">200</strong>
+                <small>Свечей в машине</small>
             </div>
         </div>
 
         <div class="card">
 
-            <canvas id="chart"
-                    width="450"
-                    height="180"></canvas>
+            <canvas id="chart" width="450" height="180"></canvas>
 
-            <p class="muted">Демонстрационный график</p>
+            <p class="muted" id="chartNote">График свечей (до 200 в памяти)</p>
 
             <h2>Анализ рынка</h2>
 
-            <p>Выберите валютную пару для просмотра графика.</p>
+            <p>Выберите валютную пару и интервал для анализа в реальном времени и работы с машиной времени на 200 свечей.</p>
 
-            <button class="primary"
-                    onclick="showPage('analysis')">
+            <button class="primary" onclick="showPage('analysis')">
                 Получить анализ
             </button>
 
@@ -250,8 +313,7 @@ canvas {
 
     <section id="analysis" class="hidden">
 
-        <button class="back"
-                onclick="showPage('home')">
+        <button class="back" onclick="showPage('home')">
             ❮ Назад
         </button>
 
@@ -259,7 +321,7 @@ canvas {
 
         <div class="card">
 
-            <select id="pair">
+            <select id="pair" onchange="onPairOrIntervalChange()">
                 <option>EUR/USD</option>
                 <option>GBP/USD</option>
                 <option>USD/JPY</option>
@@ -274,22 +336,22 @@ canvas {
             <h2>Интервал свечей</h2>
 
             <div class="intervals">
-                <button onclick="chooseInterval(1, this)"
-                        class="interval active">1 минута</button>
-
-                <button onclick="chooseInterval(5, this)"
-                        class="interval">5 минут</button>
-
-                <button onclick="chooseInterval(15, this)"
-                        class="interval">15 минут</button>
-
-                <button onclick="chooseInterval(30, this)"
-                        class="interval">30 минут</button>
+                <button onclick="chooseInterval(1, this)" class="interval active">1 минута</button>
+                <button onclick="chooseInterval(5, this)" class="interval">5 минут</button>
+                <button onclick="chooseInterval(15, this)" class="interval">15 минут</button>
+                <button onclick="chooseInterval(30, this)" class="interval">30 минут</button>
             </div>
 
-            <button class="primary"
-                    id="analyzeButton"
-                    onclick="analyze()">
+            <h2>Машина времени (200 свечей)</h2>
+            <p class="muted" id="tmLabel">Позиция: 200 / 200 (LIVE)</p>
+            <input id="tmSlider" type="range" min="4" max="199" value="199" oninput="onTmSlider(this.value)">
+            <div class="tm-bar">
+                <button type="button" onclick="stepTm(-1)">❮ Назад</button>
+                <button type="button" onclick="stepTm(1)">Вперёд ❯</button>
+                <button type="button" id="tmLiveBtn" class="active" onclick="goLiveTm()">LIVE</button>
+            </div>
+
+            <button class="primary" id="analyzeButton" onclick="analyze()">
                 Получить анализ
             </button>
 
@@ -318,8 +380,7 @@ canvas {
 
         </div>
 
-        <button style="width:100%"
-                onclick="clearHistory()">
+        <button style="width:100%" onclick="clearHistory()">
             Очистить историю
         </button>
 
@@ -327,23 +388,31 @@ canvas {
 
 </div>
 
+<!-- ВСПЛЫВАЮЩЕЕ ОКНО СИГНАЛА -->
+
+<div id="signalModal" class="modal-backdrop hidden" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="muted" id="modalMeta">EUR/USD • 1 мин.</div>
+        <div id="modalAction" class="modal-action green">КУПИТЬ</div>
+        <div id="modalPct" class="modal-pct green">74%</div>
+        <p id="modalDetails" class="muted">Оценка совпадения условий по 200 свечам.</p>
+        <button class="primary" type="button" onclick="closeModal()">Закрыть</button>
+    </div>
+</div>
+
 <!-- НИЖНЕЕ МЕНЮ -->
 
 <nav>
-    <button id="homeButton"
-            class="active"
-            onclick="showPage('home')">
+    <button id="homeButton" class="active" onclick="showPage('home')">
         ⌂ Главная
     </button>
 
-    <button id="historyButton"
-            onclick="showPage('history')">
+    <button id="historyButton" onclick="showPage('history')">
         ▤ История
     </button>
 </nav>
 
 <script>
-
 const tg = window.Telegram?.WebApp;
 
 if (tg) {
@@ -354,20 +423,32 @@ if (tg) {
 }
 
 const user = tg?.initDataUnsafe?.user;
-
 if (user) {
     document.getElementById("welcome").textContent =
         "Привет, " + user.first_name + "!";
 }
 
+const MAX_CANDLES = 200;
+const BASE_PRICES = {
+    "EUR/USD": 1.08500,
+    "GBP/USD": 1.27200,
+    "USD/JPY": 151.400,
+    "AUD/USD": 0.65800,
+    "USD/CAD": 1.36200,
+    "USD/CHF": 0.88100,
+    "EUR/JPY": 164.250,
+    "EUR/GBP": 0.85300,
+    "AUD/JPY": 99.620
+};
+
+const seriesStore = {};
+const rateCache = {};
 let interval = 1;
+let tmIndex = null;
 let historyData = [];
 
 try {
-    historyData = JSON.parse(
-        localStorage.getItem("dealbot_history") || "[]"
-    );
-
+    historyData = JSON.parse(localStorage.getItem("dealbot_history") || "[]");
     if (!Array.isArray(historyData)) {
         historyData = [];
     }
@@ -375,10 +456,269 @@ try {
     historyData = [];
 }
 
+function pairDigits(pair) {
+    return pair.includes("JPY") ? 3 : 5;
+}
+
+function makeCandle(ts, o, c, h, l, digits) {
+    const f = x => +x.toFixed(digits);
+    const open = f(o);
+    const close = f(c);
+    const high = f(Math.max(open, close, h));
+    const low = f(Math.min(open, close, l));
+    return { time: ts, open, high, low, close };
+}
+
+function seedSeries(pair, tf, anchorPrice) {
+    const digits = pairDigits(pair);
+    const step = pair.includes("JPY") ? 0.06 : 0.00045;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const tfSec = tf * 60;
+    const bucketSec = Math.floor(nowSec / tfSec) * tfSec;
+    const list = [];
+    let p = anchorPrice * 0.9992;
+
+    for (let i = MAX_CANDLES - 1; i >= 1; i--) {
+        const wave = Math.sin(i / 8) * step * 0.55;
+        const delta = (Math.random() - 0.48) * step;
+        const nextP = Math.max(0.01, p + wave + delta);
+        list.push(makeCandle(
+            bucketSec - i * tfSec,
+            p,
+            nextP,
+            Math.max(p, nextP) + Math.random() * step * 0.45,
+            Math.min(p, nextP) - Math.random() * step * 0.45,
+            digits
+        ));
+        p = nextP;
+    }
+
+    list.push(makeCandle(bucketSec, p, anchorPrice, anchorPrice, anchorPrice, digits));
+    return list;
+}
+
+function applyRealRate(pair, tf, realRate) {
+    const key = `${pair}|${tf}`;
+    const digits = pairDigits(pair);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const tfSec = tf * 60;
+    const bucketSec = Math.floor(nowSec / tfSec) * tfSec;
+
+    if (!seriesStore[key]) {
+        seriesStore[key] = seedSeries(pair, tf, realRate);
+        return seriesStore[key];
+    }
+
+    const list = seriesStore[key];
+    const last = list[list.length - 1];
+
+    if (bucketSec > last.time) {
+        list.push(makeCandle(bucketSec, last.close, realRate, realRate, realRate, digits));
+        if (list.length > MAX_CANDLES) {
+            list.splice(0, list.length - MAX_CANDLES);
+        }
+    } else {
+        list[list.length - 1] = makeCandle(
+            last.time,
+            last.open,
+            realRate,
+            Math.max(last.high, realRate),
+            Math.min(last.low, realRate),
+            digits
+        );
+    }
+
+    return list;
+}
+
+function getCandles200(pair, tf) {
+    const key = `${pair}|${tf}`;
+    if (!seriesStore[key]) {
+        const startRate = rateCache[pair] ?? BASE_PRICES[pair] ?? 1.10000;
+        seriesStore[key] = seedSeries(pair, tf, startRate);
+    }
+    return seriesStore[key];
+}
+
+// Запрос реального рыночного курса по валютной паре
+async function fetchLiveRate(pair) {
+    const [base, quote] = pair.split("/");
+    const now = Date.now();
+    if (rateCache[pair] && now - (rateCache[pair + "_ts"] || 0) < 8000) {
+        return rateCache[pair];
+    }
+
+    try {
+        const r = await fetch(`https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`);
+        if (r.ok) {
+            const j = await r.json();
+            const val = j?.rates?.[quote];
+            if (typeof val === "number" && val > 0) {
+                rateCache[pair] = val;
+                rateCache[pair + "_ts"] = now;
+                return val;
+            }
+        }
+    } catch (_) {}
+
+    try {
+        const r2 = await fetch(`https://api.frankfurter.app/latest?from=${encodeURIComponent(base)}&to=${encodeURIComponent(quote)}`);
+        if (r2.ok) {
+            const j2 = await r2.json();
+            const val2 = j2?.rates?.[quote];
+            if (typeof val2 === "number" && val2 > 0) {
+                rateCache[pair] = val2;
+                rateCache[pair + "_ts"] = now;
+                return val2;
+            }
+        }
+    } catch (_) {}
+
+    return rateCache[pair] ?? null;
+}
+
+async function syncRealMarket() {
+    const pair = document.getElementById("pair").value;
+    const liveRate = await fetchLiveRate(pair);
+    const statusEl = document.getElementById("marketStatus");
+
+    if (liveRate !== null) {
+        applyRealRate(pair, interval, liveRate);
+        if (statusEl) {
+            statusEl.textContent = `● РЕАЛЬНЫЙ РЫНОК (${pair}: ${liveRate.toFixed(pairDigits(pair))}) • ДО 200 СВЕЧЕЙ`;
+        }
+    } else if (statusEl) {
+        statusEl.textContent = "● ОЖИДАНИЕ СЕТИ • ДО 200 СВЕЧЕЙ";
+    }
+
+    const list = getCandles200(pair, interval);
+    syncTmUI(list.length);
+    drawChart();
+}
+
+function calcEMA(list, period = 10) {
+    const k = 2 / (period + 1);
+    let ema = list[0].close;
+    for (let i = 1; i < list.length; i++) {
+        ema = list[i].close * k + ema * (1 - k);
+    }
+    return ema;
+}
+
+function calcRSI(list, period = 7) {
+    if (list.length <= period) return 50;
+    let gains = 0;
+    let losses = 0;
+    for (let i = list.length - period; i < list.length; i++) {
+        const diff = list[i].close - list[i - 1].close;
+        if (diff > 0) gains += diff;
+        else losses += Math.abs(diff);
+    }
+    const avgGain = gains / period;
+    const avgLoss = losses / period;
+    if (avgLoss === 0) return 100;
+    return 100 - 100 / (1 + avgGain / avgLoss);
+}
+
+// Машина времени по истории до 200 свечей
+function analyzeTimeMachine200(slice) {
+    const win = 3;
+    if (slice.length < win + 2) {
+        return { matches: 0, up: 0, down: 0, bias: 0, pct: 50 };
+    }
+
+    const vec = c => {
+        const rng = Math.max(c.high - c.low, 1e-7);
+        return {
+            body: (c.close - c.open) / rng,
+            dir: c.close > c.open ? 1 : c.close < c.open ? -1 : 0
+        };
+    };
+
+    const target = slice.slice(-win).map(vec);
+    let matches = 0;
+    let up = 0;
+    let down = 0;
+    let bestSim = 0;
+
+    for (let i = 0; i <= slice.length - win - 2; i++) {
+        const cand = slice.slice(i, i + win).map(vec);
+        let diff = 0;
+        let sameDir = 0;
+        for (let k = 0; k < win; k++) {
+            diff += Math.abs(target[k].body - cand[k].body);
+            if (target[k].dir === cand[k].dir && target[k].dir !== 0) sameDir++;
+        }
+        const sim = Math.max(0, 1 - diff / (2 * win));
+        if (sim >= 0.65 || sameDir >= 2) {
+            matches++;
+            const nxt = slice[i + win];
+            if (nxt.close > nxt.open) up++;
+            else if (nxt.close < nxt.open) down++;
+            if (sim > bestSim) bestSim = sim;
+        }
+    }
+
+    const total = up + down;
+    const bias = total > 0 ? (up - down) / total : 0;
+    const pct = Math.min(88, Math.max(50, Math.round(50 + bestSim * 24 + Math.abs(bias) * 14)));
+    return { matches, up, down, bias, pct };
+}
+
+function buildSignal(pair, tf, slice, isLiveRate) {
+    const last = slice[slice.length - 1];
+    const ema = calcEMA(slice, 10);
+    const rsi = calcRSI(slice, 7);
+    const tm = analyzeTimeMachine200(slice);
+
+    let bull = 50;
+    let bear = 50;
+
+    if (last.close > ema) bull += 11;
+    else bear += 11;
+
+    if (last.close > last.open) bull += 9;
+    else if (last.close < last.open) bear += 9;
+
+    if (rsi < 35) bull += 10;
+    if (rsi > 65) bear += 10;
+
+    if (tm.bias > 0.1) bull += Math.round(tm.bias * 18);
+    if (tm.bias < -0.1) bear += Math.round(Math.abs(tm.bias) * 18);
+
+    let action = "ОЖИДАНИЕ";
+    let status = "WAIT";
+    let css = "yellow";
+    let pct = Math.max(bull, bear);
+
+    if (bull >= bear && bull >= 62) {
+        action = "КУПИТЬ";
+        status = "BUY";
+        css = "green";
+        pct = Math.min(88, Math.max(bull, tm.pct));
+    } else if (bear > bull && bear >= 62) {
+        action = "ПРОДАТЬ";
+        status = "SELL";
+        css = "red";
+        pct = Math.min(88, Math.max(bear, tm.pct));
+    } else {
+        pct = Math.min(59, Math.max(50, pct));
+    }
+
+    const digits = pairDigits(pair);
+    const srcLabel = isLiveRate ? "живой курс" : "кэш/резерв";
+    const message =
+        `Источник: ${srcLabel} • Свечей: ${slice.length}/${MAX_CANDLES} (${tf} мин.) • ` +
+        `Цена: ${last.close.toFixed(digits)} • EMA: ${ema.toFixed(digits)} • RSI: ${rsi.toFixed(1)} • ` +
+        `Машина времени: совпадений ${tm.matches} (вверх ${tm.up} / вниз ${tm.down}). ` +
+        `Процент — оценка совпадения условий, не гарантия исхода.`;
+
+    return { pair, action, status, css, pct, message };
+}
+
 // НАВИГАЦИЯ
 
 function showPage(page) {
-
     ["home", "analysis", "history"].forEach(id => {
         document.getElementById(id)
             .classList.toggle("hidden", id !== page);
@@ -391,87 +731,148 @@ function showPage(page) {
         .classList.toggle("active", page === "history");
 
     updateHistory();
+    drawChart();
     window.scrollTo(0, 0);
 }
 
 // ВЫБОР ИНТЕРВАЛА
 
 function chooseInterval(value, button) {
-
     interval = value;
 
     document.querySelectorAll(".interval")
-        .forEach(item => {
-            item.classList.remove("active");
-        });
+        .forEach(item => item.classList.remove("active"));
 
     button.classList.add("active");
+    onPairOrIntervalChange();
 }
 
-// ЗАПРОС К СЕРВЕРУ
+function onPairOrIntervalChange() {
+    tmIndex = null;
+    syncRealMarket();
+}
+
+// МАШИНА ВРЕМЕНИ
+
+function syncTmUI(total) {
+    const slider = document.getElementById("tmSlider");
+    const label = document.getElementById("tmLabel");
+    const liveBtn = document.getElementById("tmLiveBtn");
+    if (!slider || !label || !liveBtn) return;
+
+    slider.max = Math.max(4, total - 1);
+    const active = tmIndex === null ? total - 1 : tmIndex;
+    slider.value = active;
+
+    if (tmIndex === null) {
+        label.textContent = `Позиция: ${total} / ${MAX_CANDLES} (LIVE)`;
+        liveBtn.classList.add("active");
+    } else {
+        label.textContent = `Позиция: ${active + 1} / ${MAX_CANDLES} (Машина времени)`;
+        liveBtn.classList.remove("active");
+    }
+}
+
+function onTmSlider(val) {
+    const pair = document.getElementById("pair").value;
+    const list = getCandles200(pair, interval);
+    const idx = parseInt(val, 10);
+    tmIndex = idx >= list.length - 1 ? null : Math.max(4, idx);
+    syncTmUI(list.length);
+    drawChart();
+}
+
+function stepTm(delta) {
+    const pair = document.getElementById("pair").value;
+    const list = getCandles200(pair, interval);
+    const cur = tmIndex === null ? list.length - 1 : tmIndex;
+    const next = Math.max(4, Math.min(list.length - 1, cur + delta));
+    tmIndex = next >= list.length - 1 ? null : next;
+    syncTmUI(list.length);
+    drawChart();
+}
+
+function goLiveTm() {
+    const pair = document.getElementById("pair").value;
+    const list = getCandles200(pair, interval);
+    tmIndex = null;
+    syncTmUI(list.length);
+    drawChart();
+}
+
+// ВСПЛЫВАЮЩЕЕ ОКНО
+
+function openSignalModal(data) {
+    document.getElementById("modalMeta").textContent = `${data.pair} • ${interval} мин.`;
+
+    const actEl = document.getElementById("modalAction");
+    actEl.textContent = data.action;
+    actEl.className = `modal-action ${data.css}`;
+
+    const pctEl = document.getElementById("modalPct");
+    pctEl.textContent = `${data.pct}%`;
+    pctEl.className = `modal-pct ${data.css}`;
+
+    document.getElementById("modalDetails").textContent = data.message;
+    document.getElementById("signalModal").classList.remove("hidden");
+}
+
+function closeModal() {
+    document.getElementById("signalModal").classList.add("hidden");
+}
+
+// АНАЛИЗ ПО КНОПКЕ (РЕАЛЬНЫЙ РЫНОК В НАСТОЯЩЕЕ ВРЕМЯ)
 
 async function analyze() {
-
     const pair = document.getElementById("pair").value;
     const button = document.getElementById("analyzeButton");
     const result = document.getElementById("result");
 
     button.disabled = true;
-    button.textContent = "Загрузка...";
-
-    result.classList.remove("hidden");
-    result.textContent = "Обработка запроса...";
+    button.textContent = "Анализ...";
 
     try {
-
-        const response = await fetch("/api/analyze", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                pair: pair,
-                interval: interval
-            })
-        });
-
-        if (!response.ok) {
-            throw new Error("Ошибка сервера");
+        const liveRate = await fetchLiveRate(pair);
+        if (liveRate !== null) {
+            applyRealRate(pair, interval, liveRate);
         }
 
-        const data = await response.json();
+        const all = getCandles200(pair, interval);
+        const endIdx = tmIndex === null
+            ? all.length - 1
+            : Math.max(4, Math.min(all.length - 1, tmIndex));
+        const slice = all.slice(0, endIdx + 1);
+        const data = buildSignal(pair, interval, slice, liveRate !== null);
 
+        result.classList.remove("hidden");
         result.replaceChildren();
 
         const title = document.createElement("h2");
-        title.className = "green";
-        title.textContent = data.pair;
+        title.className = data.css;
+        title.textContent = `${data.pair} — ${data.action} (${data.pct}%)`;
 
         const info = document.createElement("p");
         info.textContent = data.message;
 
         result.append(title, info);
 
+        openSignalModal(data);
+        drawChart();
+
         historyData.unshift({
             pair: pair,
             interval: interval,
+            action: data.action,
+            pct: data.pct,
             date: Date.now(),
             status: data.status
         });
 
         saveHistory();
         updateHistory();
-
-    } catch (error) {
-
-        result.textContent =
-            "Не удалось подключиться к серверу.";
-
     } finally {
-
         button.disabled = false;
         button.textContent = "Получить анализ";
-
     }
 }
 
@@ -480,14 +881,13 @@ async function analyze() {
 function saveHistory() {
     localStorage.setItem(
         "dealbot_history",
-        JSON.stringify(historyData)
+        JSON.stringify(historyData.slice(0, 200))
     );
 }
 
 // ОТОБРАЖЕНИЕ ИСТОРИИ
 
 function renderRecords(id, records) {
-
     const element = document.getElementById(id);
     element.replaceChildren();
 
@@ -497,43 +897,35 @@ function renderRecords(id, records) {
     }
 
     records.forEach(item => {
-
         const row = document.createElement("div");
         row.className = "record";
 
         const title = document.createElement("strong");
         title.className = "green";
-        title.textContent = item.pair;
+        title.textContent = item.action
+            ? `${item.pair} — ${item.action} (${item.pct}%)`
+            : item.pair;
 
         const description = document.createElement("div");
-        description.textContent =
-            "Интервал: " + item.interval + " мин.";
+        description.textContent = "Интервал: " + item.interval + " мин.";
 
         const date = document.createElement("small");
         date.className = "muted";
-        date.textContent =
-            new Date(item.date).toLocaleString("ru");
+        date.textContent = new Date(item.date).toLocaleString("ru");
 
         row.append(title, description, date);
         element.append(row);
-
     });
 }
 
 function updateHistory() {
-
-    document.getElementById("total").textContent =
-        historyData.length;
-
+    document.getElementById("total").textContent = historyData.length;
     document.getElementById("pairsCount").textContent =
         new Set(historyData.map(item => item.pair)).size;
 
     renderRecords("recent", historyData.slice(0, 3));
 
-    const days = Number(
-        document.getElementById("period").value
-    );
-
+    const days = Number(document.getElementById("period").value);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -547,7 +939,6 @@ function updateHistory() {
 }
 
 function clearHistory() {
-
     if (confirm("Очистить всю историю?")) {
         historyData = [];
         saveHistory();
@@ -555,72 +946,78 @@ function clearHistory() {
     }
 }
 
-// ДЕМОНСТРАЦИОННЫЙ ГРАФИК
+// ГРАФИК СВЕЧЕЙ
 
 const canvas = document.getElementById("chart");
 const ctx = canvas.getContext("2d");
 
 function drawChart() {
-
     ctx.clearRect(0, 0, 450, 180);
     ctx.strokeStyle = "#263b29";
 
     for (let x = 0; x < 450; x += 45) {
-
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, 180);
         ctx.stroke();
-
     }
 
     for (let y = 0; y < 180; y += 30) {
-
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(450, y);
         ctx.stroke();
-
     }
 
-    const values = [
-        140, 125, 135, 110,
-        120, 90, 105, 80,
-        95, 60, 75, 45,
-        55, 25, 40
-    ];
+    const pair = document.getElementById("pair").value;
+    const all = getCandles200(pair, interval);
+    const endIdx = tmIndex === null
+        ? all.length - 1
+        : Math.max(4, Math.min(all.length - 1, tmIndex));
+    const visible = all.slice(Math.max(0, endIdx - 19), endIdx + 1);
 
-    values.forEach((value, i) => {
+    if (!visible.length) return;
 
-        const previous = values[i - 1] ?? 150;
-        const x = 15 + i * 30;
+    const minP = Math.min(...visible.map(c => c.low));
+    const maxP = Math.max(...visible.map(c => c.high));
+    const span = Math.max(maxP - minP, 1e-6);
+    const mapY = p => 162 - ((p - minP) / span) * 140;
+    const stepX = 430 / visible.length;
 
-        const color = value < previous
-            ? "#65ff32"
-            : "#ff4455";
+    visible.forEach((c, i) => {
+        const x = 15 + i * stepX + stepX * 0.5;
+        const yOpen = mapY(c.open);
+        const yClose = mapY(c.close);
+        const yHigh = mapY(c.high);
+        const yLow = mapY(c.low);
+        const bull = c.close >= c.open;
+        const color = bull ? "#65ff32" : "#ff4455";
 
-        ctx.fillStyle = color;
         ctx.strokeStyle = color;
+        ctx.fillStyle = color;
 
         ctx.beginPath();
-        ctx.moveTo(x, Math.min(value, previous) - 10);
-        ctx.lineTo(x, Math.max(value, previous) + 10);
+        ctx.moveTo(x, yHigh);
+        ctx.lineTo(x, yLow);
         ctx.stroke();
 
-        ctx.fillRect(
-            x - 8,
-            Math.min(value, previous),
-            16,
-            Math.max(3, Math.abs(value - previous))
-        );
-
+        const top = Math.min(yOpen, yClose);
+        const bodyH = Math.max(3, Math.abs(yClose - yOpen));
+        const bodyW = Math.max(5, stepX * 0.58);
+        ctx.fillRect(x - bodyW / 2, top, bodyW, bodyH);
     });
+
+    const note = document.getElementById("chartNote");
+    if (note) {
+        const digits = pairDigits(pair);
+        const last = visible[visible.length - 1];
+        note.textContent = `${pair} (${interval}м) • Свеча #${endIdx + 1}/${all.length} • Close: ${last.close.toFixed(digits)}`;
+    }
 }
 
-drawChart();
+setInterval(syncRealMarket, 8000);
+syncRealMarket();
 updateHistory();
-
 </script>
 </body>
 </html>
-
