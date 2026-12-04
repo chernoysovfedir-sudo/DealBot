@@ -18,7 +18,6 @@ except ImportError:
 
 # ==========================================
 # ВСТАВЬ СЮДА СВОЙ ТОКЕН (SSID) МЕЖДУ КАВЫЧЕК
-# Пример: MANUAL_SSID = '42["auth",{"session":"...","isDemo":1}]'
 # ==========================================
 MANUAL_SSID = "42["auth",{"token":"fDw_93vfWZ","balance":50000,"isFastHistory":true}]"
 
@@ -590,10 +589,17 @@ def candles_api():
     )
 
 
-@app.route("/api/analyze", methods=["POST", "OPTIONS"])
+@app.route("/api/analyze", methods=["GET", "POST", "OPTIONS"])
 def analyze():
     if request.method == "OPTIONS":
         return "", 204
+
+    if request.method == "GET":
+        pair = request.args.get("pair")
+        raw_end_index = request.args.get("endIndex", type=int)
+        if not isinstance(pair, str) or pair not in PAIRS:
+            return jsonify(error="Неизвестная пара"), 400
+        return jsonify(evaluate(pair, raw_end_index))
 
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -618,7 +624,7 @@ def status():
     return jsonify({
         "status": "online",
         "name": "DealBot",
-        "version": "2.4",
+        "version": "2.5",
         "modules": 6,
         "timeframe": "1m",
         "max_candles": MAX_CANDLES,
