@@ -1,7 +1,7 @@
 fastapi
-uvicorn
-google-genai
+uvicorn[standard]
 pandas
 pandas-ta
-git+httpsgithub.comChipaDevTeamPocketOptionAPI.git
-
+websockets
+aiogram>=3.0.0
+google-genai
