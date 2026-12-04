@@ -979,9 +979,740 @@ function drawChart() {
         (index + 1) + "/" + candles.length;
 }
 
+
+// DEALBOT AI V2 — без Python-сервера
+
+function demoCandles(pair) {
+    let seed = 12345;
+
+    for (const ch of pair) {
+        seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
+    }
+
+    function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    }
+
+    const prices = {
+        "EUR/USD": 1.085,
+        "GBP/USD": 1.272,
+        "USD/JPY": 151.400,
+        "AUD/USD": 0.658,
+        "USD/CAD": 1.362,
+        "USD/CHF": 0.881,
+        "EUR/JPY": 164.250,
+        "EUR/GBP": 0.853,
+        "AUD/JPY": 99.620,
+        "NZD/USD": 0.604,
+        "GBP/JPY": 192.550,
+        "CHF/JPY": 171.800,
+        "USD/BRL": 5.785,
+        "USD/MXN": 20.140
+    };
+
+    let price = prices[pair.replace(" OTC", "")] || 1;
+    const step = price * 0.0003;
+    const list = [];
+
+    for (let i = 0; i < 200; i++) {
+        const open = price;
+        const close = Math.max(
+            0.00001,
+            open + (random() - 0.5) * step * 2
+        );
+
+        list.push({
+            time: i * 60,
+            open,
+            close,
+            high: Math.max(open, close) + random() * step,
+            low: Math.max(
+                0.00001,
+                Math.min(open, close) - random() * step
+            )
+        });
+
+        price = close;
+    }
+
+    return list;
+}
+
+
+// 1. TECHNICAL SCREENING
+
+function aiTechnical(data) {
+    const prices = data.map(c => c.close);
+
+    function ema(period) {
+        const k = 2 / (period + 1);
+        let value = prices[0];
+
+        prices.slice(1).forEach(p => {
+            value = p * k + value * (1 - k);
+        });
+
+        return value.toFixed(5);
+    }
+
+    let gains = 0;
+    let losses = 0;
+
+    for (
+        let i = Math.max(1, prices.length - 14);
+        i < prices.length;
+        i++
+    ) {
+        const diff = prices[i] - prices[i - 1];
+
+        if (diff > 0) gains += diff;
+        else losses -= diff;
+    }
+
+    const rsi = gains === 0 && losses === 0
+        ? 50
+        : losses === 0
+        ? 100
+        : 100 - 100 / (1 + gains / losses);
+
+    return `EMA 10: ${ema(10)} | EMA 20: ${ema(20)} | RSI: ${
+        prices.length > 14 ? rsi.toFixed(1) : "Мало данных"
+    }`;
+}
+
+
+// 2. PATTERN RECOGNITION
+
+function aiPatterns(data) {
+    let doji = 0;
+    let small = 0;
+    let large = 0;
+    let normal = 0;
+
+    data.forEach(c => {
+        const range = Math.max(c.high - c.low, 1e-9);
+        const body = Math.abs(c.close - c.open) / range;
+
+        if (body <= 0.1) doji++;
+        else if (body <= 0.3) small++;
+        else if (body >= 0.7) large++;
+        else normal++;
+    });
+
+    return `Дожи: ${doji} | Малое тело: ${small} | Длинное тело: ${large} | Обычные: ${normal}`;
+}
+
+
+// 3. MATHEMATICAL MODELING
+
+function aiMath(data) {
+    const changes = [];
+
+    for (let i = 1; i < data.length; i++) {
+        changes.push(
+            Math.log(
+                data[i].close / data[i - 1].close
+            ) * 100
+        );
+    }
+
+    if (!changes.length) return "Недостаточно данных";
+
+    const mean = changes.reduce(
+        (a, b) => a + b, 0
+    ) / changes.length;
+
+    const variance = changes.reduce(
+        (a, b) => a + (b - mean) ** 2, 0
+    ) / changes.length;
+
+    return `Среднее изменение: ${mean.toFixed(5)}% | Волатильность: ${Math.sqrt(variance).toFixed(5)}%`;
+}
+
+
+// 4. NEURAL NETWORK
+// Учебная классификация формы завершённых свечей
+
+function aiNeural(data) {
+    return data.map(c => {
+        const range = Math.max(c.high - c.low, 1e-9);
+
+        return {
+            x: [
+                (c.high - Math.max(c.open, c.close)) / range,
+                range / c.open * 1000
+            ],
+            y: Math.abs(c.close - c.open) / range <= 0.3
+                ? 1 : 0
+        };
+    });
+}
+
+function trainNetwork(samples) {
+    const hidden = [
+        [0.2, -0.3],
+        [-0.4, 0.1],
+        [0.1, 0.5],
+        [0.3, 0.2]
+    ];
+
+    const bias = [0, 0, 0, 0];
+    const output = [0.2, -0.1, 0.3, -0.2];
+
+    let outputBias = 0;
+
+    const lr = 0.04;
+
+    function forward(x) {
+        const h = hidden.map((w, j) =>
+            Math.tanh(
+                w[0] * x[0] + w[1] * x[1] + bias[j]
+            )
+        );
+
+        const z = h.reduce(
+            (sum, value, j) => sum + value * output[j],
+            outputBias
+        );
+
+        return {
+            h,
+            p: 1 / (1 + Math.exp(-z))
+        };
+    }
+
+    for (let epoch = 0; epoch < 80; epoch++) {
+        for (const sample of samples) {
+            const {h, p} = forward(sample.x);
+            const error = p - sample.y;
+
+            for (let j = 0; j < hidden.length; j++) {
+                const delta =
+                    error * output[j] * (1 - h[j] ** 2);
+
+                output[j] -= lr * error * h[j];
+
+                hidden[j][0] -= lr * delta * sample.x[0];
+                hidden[j][1] -= lr * delta * sample.x[1];
+
+                bias[j] -= lr * delta;
+            }
+
+            outputBias -= lr * error;
+        }
+    }
+
+    return x => forward(x).p >= 0.5 ? 1 : 0;
+}
+
+
+// 5. CROSS-VALIDATION
+
+function aiValidation(samples) {
+    if (samples.length < 60) {
+        return "Недостаточно данных для проверки";
+    }
+
+    const size = Math.floor(samples.length / 4);
+
+    let correct = 0;
+    let total = 0;
+
+    for (let fold = 1; fold <= 3; fold++) {
+        const train = samples.slice(0, size * fold);
+
+        const test = samples.slice(
+            size * fold,
+            fold === 3 ? samples.length : size * (fold + 1)
+        );
+
+        if (new Set(train.map(s => s.y)).size < 2) {
+            continue;
+        }
+
+        const classify = trainNetwork(train);
+
+        for (const sample of test) {
+            if (classify(sample.x) === sample.y) {
+                correct++;
+            }
+
+            total++;
+        }
+    }
+
+    if (!total) return "Проверка невозможна";
+
+    return `Точность классификации формы: ${
+        (correct / total * 100).toFixed(1)
+    }% | Проверено свечей: ${total}`;
+}
+
+
+// 6. MARKET ANALYSIS
+
+function aiMarket(data) {
+    return `Обработано свечей: ${data.length}/200. Учебная симуляция. Прогноз рынка не выполняется.`;
+}
+
+
+// ЗАГРУЗКА БЕЗ СЕРВЕРА
+
+loadCandles = function () {
+    const pair = $("pair").value;
+
+    candles = demoCandles(pair);
+    tmIndex = null;
+
+    $("marketStatus").textContent =
+        "● СИМУЛЯЦИЯ 1M • " + pair;
+
+    syncTmUI();
+    drawChart();
+};
+
+
+// ЗАПУСК ВСЕХ 6 МОДУЛЕЙ
+
+analyze = async function () {
+    const pair = $("pair").value;
+    const button = $("analyzeButton");
+
+    button.disabled = true;
+    button.textContent = "Анализ...";
+
+    prepareModules();
+
+    try {
+        if (!candles.length) loadCandles();
+
+        const index = tmIndex === null
+            ? candles.length - 1
+            : tmIndex;
+
+        const data = candles.slice(0, index + 1);
+        const samples = aiNeural(data);
+
+        const results = [
+            aiTechnical(data),
+            aiPatterns(data),
+            aiMath(data),
+            samples.length >= 60
+                ? "MLP • 4 скрытых нейрона • Классификация формы"
+                : "Недостаточно данных",
+            aiValidation(samples),
+            aiMarket(data)
+        ];
+
+        results.forEach((result, i) => {
+            $("module-" + i).textContent = result;
+        });
+
+        $("progressFill").style.width = "100%";
+        $("aiStatus").textContent =
+            "Анализ завершён • 6 модулей";
+
+        $("result").classList.remove("hidden");
+        $("result").textContent =
+            pair + " • Учебный анализ завершён";
+
+        $("modalMeta").textContent = pair + " • 1m";
+
+        $("modalDetails").textContent =
+            "Все 6 модулей обработали учебные данные.";
+
+        $("signalModal").classList.remove("hidden");
+
+        historyData.unshift({
+            pair,
+            date: Date.now(),
+            status: "Учебный анализ"
+        });
+
+        historyData = historyData.slice(0, 200);
+
+        saveHistory();
+        updateHistory();
+        drawChart();
+
+    } catch (error) {
+        $("aiStatus").textContent =
+            "Ошибка анализа: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Получить анализ";
+    }
+};
+
+
+
+// DEALBOT AI V2 — без Python-сервера
+
+function demoCandles(pair) {
+    let seed = 12345;
+
+    for (const ch of pair) {
+        seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
+    }
+
+    function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    }
+
+    const prices = {
+        "EUR/USD": 1.085,
+        "GBP/USD": 1.272,
+        "USD/JPY": 151.400,
+        "AUD/USD": 0.658,
+        "USD/CAD": 1.362,
+        "USD/CHF": 0.881,
+        "EUR/JPY": 164.250,
+        "EUR/GBP": 0.853,
+        "AUD/JPY": 99.620,
+        "NZD/USD": 0.604,
+        "GBP/JPY": 192.550,
+        "CHF/JPY": 171.800,
+        "USD/BRL": 5.785,
+        "USD/MXN": 20.140
+    };
+
+    let price = prices[pair.replace(" OTC", "")] || 1;
+    const step = price * 0.0003;
+    const list = [];
+
+    for (let i = 0; i < 200; i++) {
+        const open = price;
+        const close = Math.max(
+            0.00001,
+            open + (random() - 0.5) * step * 2
+        );
+
+        list.push({
+            time: i * 60,
+            open,
+            close,
+            high: Math.max(open, close) + random() * step,
+            low: Math.max(
+                0.00001,
+                Math.min(open, close) - random() * step
+            )
+        });
+
+        price = close;
+    }
+
+    return list;
+}
+
+
+// 1. TECHNICAL SCREENING
+
+function aiTechnical(data) {
+    const prices = data.map(c => c.close);
+
+    function ema(period) {
+        const k = 2 / (period + 1);
+        let value = prices[0];
+
+        prices.slice(1).forEach(p => {
+            value = p * k + value * (1 - k);
+        });
+
+        return value.toFixed(5);
+    }
+
+    let gains = 0;
+    let losses = 0;
+
+    for (
+        let i = Math.max(1, prices.length - 14);
+        i < prices.length;
+        i++
+    ) {
+        const diff = prices[i] - prices[i - 1];
+
+        if (diff > 0) gains += diff;
+        else losses -= diff;
+    }
+
+    const rsi = gains === 0 && losses === 0
+        ? 50
+        : losses === 0
+        ? 100
+        : 100 - 100 / (1 + gains / losses);
+
+    return `EMA 10: ${ema(10)} | EMA 20: ${ema(20)} | RSI: ${
+        prices.length > 14 ? rsi.toFixed(1) : "Мало данных"
+    }`;
+}
+
+
+// 2. PATTERN RECOGNITION
+
+function aiPatterns(data) {
+    let doji = 0;
+    let small = 0;
+    let large = 0;
+    let normal = 0;
+
+    data.forEach(c => {
+        const range = Math.max(c.high - c.low, 1e-9);
+        const body = Math.abs(c.close - c.open) / range;
+
+        if (body <= 0.1) doji++;
+        else if (body <= 0.3) small++;
+        else if (body >= 0.7) large++;
+        else normal++;
+    });
+
+    return `Дожи: ${doji} | Малое тело: ${small} | Длинное тело: ${large} | Обычные: ${normal}`;
+}
+
+
+// 3. MATHEMATICAL MODELING
+
+function aiMath(data) {
+    const changes = [];
+
+    for (let i = 1; i < data.length; i++) {
+        changes.push(
+            Math.log(
+                data[i].close / data[i - 1].close
+            ) * 100
+        );
+    }
+
+    if (!changes.length) return "Недостаточно данных";
+
+    const mean = changes.reduce(
+        (a, b) => a + b, 0
+    ) / changes.length;
+
+    const variance = changes.reduce(
+        (a, b) => a + (b - mean) ** 2, 0
+    ) / changes.length;
+
+    return `Среднее изменение: ${mean.toFixed(5)}% | Волатильность: ${Math.sqrt(variance).toFixed(5)}%`;
+}
+
+
+// 4. NEURAL NETWORK
+// Учебная классификация формы завершённых свечей
+
+function aiNeural(data) {
+    return data.map(c => {
+        const range = Math.max(c.high - c.low, 1e-9);
+
+        return {
+            x: [
+                (c.high - Math.max(c.open, c.close)) / range,
+                range / c.open * 1000
+            ],
+            y: Math.abs(c.close - c.open) / range <= 0.3
+                ? 1 : 0
+        };
+    });
+}
+
+function trainNetwork(samples) {
+    const hidden = [
+        [0.2, -0.3],
+        [-0.4, 0.1],
+        [0.1, 0.5],
+        [0.3, 0.2]
+    ];
+
+    const bias = [0, 0, 0, 0];
+    const output = [0.2, -0.1, 0.3, -0.2];
+
+    let outputBias = 0;
+
+    const lr = 0.04;
+
+    function forward(x) {
+        const h = hidden.map((w, j) =>
+            Math.tanh(
+                w[0] * x[0] + w[1] * x[1] + bias[j]
+            )
+        );
+
+        const z = h.reduce(
+            (sum, value, j) => sum + value * output[j],
+            outputBias
+        );
+
+        return {
+            h,
+            p: 1 / (1 + Math.exp(-z))
+        };
+    }
+
+    for (let epoch = 0; epoch < 80; epoch++) {
+        for (const sample of samples) {
+            const {h, p} = forward(sample.x);
+            const error = p - sample.y;
+
+            for (let j = 0; j < hidden.length; j++) {
+                const delta =
+                    error * output[j] * (1 - h[j] ** 2);
+
+                output[j] -= lr * error * h[j];
+
+                hidden[j][0] -= lr * delta * sample.x[0];
+                hidden[j][1] -= lr * delta * sample.x[1];
+
+                bias[j] -= lr * delta;
+            }
+
+            outputBias -= lr * error;
+        }
+    }
+
+    return x => forward(x).p >= 0.5 ? 1 : 0;
+}
+
+
+// 5. CROSS-VALIDATION
+
+function aiValidation(samples) {
+    if (samples.length < 60) {
+        return "Недостаточно данных для проверки";
+    }
+
+    const size = Math.floor(samples.length / 4);
+
+    let correct = 0;
+    let total = 0;
+
+    for (let fold = 1; fold <= 3; fold++) {
+        const train = samples.slice(0, size * fold);
+
+        const test = samples.slice(
+            size * fold,
+            fold === 3 ? samples.length : size * (fold + 1)
+        );
+
+        if (new Set(train.map(s => s.y)).size < 2) {
+            continue;
+        }
+
+        const classify = trainNetwork(train);
+
+        for (const sample of test) {
+            if (classify(sample.x) === sample.y) {
+                correct++;
+            }
+
+            total++;
+        }
+    }
+
+    if (!total) return "Проверка невозможна";
+
+    return `Точность классификации формы: ${
+        (correct / total * 100).toFixed(1)
+    }% | Проверено свечей: ${total}`;
+}
+
+
+// 6. MARKET ANALYSIS
+
+function aiMarket(data) {
+    return `Обработано свечей: ${data.length}/200. Учебная симуляция. Прогноз рынка не выполняется.`;
+}
+
+
+// ЗАГРУЗКА БЕЗ СЕРВЕРА
+
+loadCandles = function () {
+    const pair = $("pair").value;
+
+    candles = demoCandles(pair);
+    tmIndex = null;
+
+    $("marketStatus").textContent =
+        "● СИМУЛЯЦИЯ 1M • " + pair;
+
+    syncTmUI();
+    drawChart();
+};
+
+
+// ЗАПУСК ВСЕХ 6 МОДУЛЕЙ
+
+analyze = async function () {
+    const pair = $("pair").value;
+    const button = $("analyzeButton");
+
+    button.disabled = true;
+    button.textContent = "Анализ...";
+
+    prepareModules();
+
+    try {
+        if (!candles.length) loadCandles();
+
+        const index = tmIndex === null
+            ? candles.length - 1
+            : tmIndex;
+
+        const data = candles.slice(0, index + 1);
+        const samples = aiNeural(data);
+
+        const results = [
+            aiTechnical(data),
+            aiPatterns(data),
+            aiMath(data),
+            samples.length >= 60
+                ? "MLP • 4 скрытых нейрона • Классификация формы"
+                : "Недостаточно данных",
+            aiValidation(samples),
+            aiMarket(data)
+        ];
+
+        results.forEach((result, i) => {
+            $("module-" + i).textContent = result;
+        });
+
+        $("progressFill").style.width = "100%";
+        $("aiStatus").textContent =
+            "Анализ завершён • 6 модулей";
+
+        $("result").classList.remove("hidden");
+        $("result").textContent =
+            pair + " • Учебный анализ завершён";
+
+        $("modalMeta").textContent = pair + " • 1m";
+
+        $("modalDetails").textContent =
+            "Все 6 модулей обработали учебные данные.";
+
+        $("signalModal").classList.remove("hidden");
+
+        historyData.unshift({
+            pair,
+            date: Date.now(),
+            status: "Учебный анализ"
+        });
+
+        historyData = historyData.slice(0, 200);
+
+        saveHistory();
+        updateHistory();
+        drawChart();
+
+    } catch (error) {
+        $("aiStatus").textContent =
+            "Ошибка анализа: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Получить анализ";
+    }
+};
+
+
 loadCandles();
 updateHistory();
 
-</script>
-</body>
-</html>
