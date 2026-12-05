@@ -4,7 +4,7 @@ import time
 import sqlite3
 import asyncio
 from datetime import datetime, timezone
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from flask import Flask, request, jsonify, send_from_directory
 from google import genai
 from google.genai import types
@@ -18,10 +18,11 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 
 DB_PATH = "dealbot_memory.db"
 MODEL_NAME = "gemini-2.5-flash"
-GEMINI_API_KEY = "AQ.Ab8RN6Jq1966XmcQf_6Ukgsc38gN4LW5buBSEUjBlwYXLNV2VA"
-PO_SSID = os.environ.get("PO_SSID", "")
+GEMINI_API_KEY = "AQ.Ab8RN6Jq1966XmcQf_6Ukgsc38gN4LW5buBSEUjBlwYXLNV2VA".strip()
+PO_SSID = os.environ.get("PO_SSID", "").strip()
 
-client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
+_clean_key = "" if GEMINI_API_KEY in ("", "ВСТАВИТЬ_КЛЮЧ_СЮДА") else GEMINI_API_KEY
+client = genai.Client(api_key=_clean_key) if _clean_key else None
 
 AGENTS = [
     {"id": "trend", "name": "1. Тренд-аналитик", "role": "Определяешь глобальный и локальный тренд по 200 свечам (1м) и направление движения."},
@@ -178,7 +179,7 @@ def ask_agent(agent: dict, pair: str, timeframe: str, candles_tail: list[dict], 
             "name": agent["name"],
             "vote": "WAIT",
             "confidence": 0,
-            "reason": "Не задан GEMINI_API_KEY в переменных окружения.",
+            "reason": "Не задан GEMINI_API_KEY в server.py.",
         }
 
     try:
@@ -199,7 +200,7 @@ def ask_agent(agent: dict, pair: str, timeframe: str, candles_tail: list[dict], 
                 temperature=0.3,
             ),
         )
-        data = json.loads(resp.text)
+        data = json.loads(resp.text or "{}")
         return {
             "id": agent["id"],
             "name": agent["name"],
@@ -222,7 +223,7 @@ def ask_arbiter(pair: str, timeframe: str, votes: list[dict]) -> dict:
         return {
             "final_signal": "WAIT",
             "confidence": 0,
-            "summary": "Добавь GEMINI_API_KEY в Environment на сервере.",
+            "summary": "Добавь GEMINI_API_KEY в server.py.",
         }
 
     try:
@@ -242,7 +243,7 @@ def ask_arbiter(pair: str, timeframe: str, votes: list[dict]) -> dict:
                 temperature=0.2,
             ),
         )
-        return json.loads(resp.text)
+        return json.loads(resp.text or "{}")
     except Exception as exc:
         return {
             "final_signal": "WAIT",
@@ -254,24 +255,32 @@ def ask_arbiter(pair: str, timeframe: str, votes: list[dict]) -> dict:
 async def run_pipeline(pair: str, timeframe: str, candles: list[dict], recent_history: list[dict]):
     loop = asyncio.get_running_loop()
     tail = candles[-30:] if candles else []
-    tasks = [
+    futures = [
         loop.run_in_executor(executor, ask_agent, ag, pair, timeframe, tail, recent_history)
         for ag in AGENTS
     ]
-    raw_votes = await asyncio.gather(*tasks, return_exceptions=True)
 
     votes = []
-    for ag, item in zip(AGENTS, raw_votes):
-        if isinstance(item, Exception):
+    for ag, fut in zip(AGENTS, futures):
+        try:
+            item = await asyncio.wait_for(asyncio.shield(fut), timeout=25)
+            votes.append(item)
+        except (asyncio.TimeoutError, FuturesTimeoutError):
             votes.append({
                 "id": ag["id"],
                 "name": ag["name"],
                 "vote": "WAIT",
                 "confidence": 0,
-                "reason": f"Ошибка: {item}",
+                "reason": "Таймаут ответа ИИ",
             })
-        else:
-            votes.append(item)
+        except Exception as exc:
+            votes.append({
+                "id": ag["id"],
+                "name": ag["name"],
+                "vote": "WAIT",
+                "confidence": 0,
+                "reason": f"Ошибка: {exc}",
+            })
 
     arbiter = await loop.run_in_executor(executor, ask_arbiter, pair, timeframe, votes)
     return votes, arbiter
