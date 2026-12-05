@@ -19,7 +19,7 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 DB_PATH = "dealbot_memory.db"
 MODEL_NAME = "gemini-2.5-flash"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-PO_SSID = """42["auth",{"token":"fDw_93vfWZ","balance":50000,"isFastHistory":true}]"""
+PO_SSID = os.environ.get("PO_SSID", "")
 
 client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
@@ -278,6 +278,14 @@ async def run_pipeline(pair: str, timeframe: str, candles: list[dict], recent_hi
 
 
 init_db()
+
+
+@app.errorhandler(Exception)
+def handle_any_exception(exc):
+    return jsonify({
+        "error": str(exc),
+        "type": type(exc).__name__,
+    }), 500
 
 
 @app.get("/")
