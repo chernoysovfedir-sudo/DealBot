@@ -18,7 +18,7 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 
 DB_PATH = "dealbot_memory.db"
 MODEL_NAME = "gemini-2.5-flash"
-GEMINI_API_KEY = "AQ.Ab8RN6LOBAoMjD8sBALqi18WpvZhgXD5XwQ_TdnFuwEMFDk3mA"
+GEMINI_API_KEY = "AQ.Ab8RN6Jq1966XmcQf_6Ukgsc38gN4LW5buBSEUjBlwYXLNV2VA"
 PO_SSID = os.environ.get("PO_SSID", "")
 
 client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
