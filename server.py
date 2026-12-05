@@ -1,6 +1,5 @@
 import os
 import json
-import time
 import sqlite3
 import asyncio
 from datetime import datetime, timezone
@@ -24,27 +23,17 @@ DB_PATH = "dealbot_memory.db"
 FIXED_TIMEFRAME = "1m"
 CANDLES_LIMIT = 200
 
-# =====================================================================
-# КУДА ВСТАВЛЯТЬ КЛЮЧ GEMINI И ТОКЕН PO_SSID:
-# 1) GEMINI_API_KEY — вставь ключ из Google AI Studio в кавычки (или в Env на Render)
-# 2) PO_SSID — вставь токен сессии Pocket Option в кавычки (или в Env на Render)
-# =====================================================================
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "AQ.Ab8RN6LwgtkxA-NnWHFSyiX3sRzoNEQ9i2IreSPABG0GPySRig").strip()
-PO_SSID = os.environ.get("PO_SSID", "42["auth",{"token":"fDw_93vfWZ","balance":50000,"isFastHistory":true}]").strip()
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+PO_SSID = os.environ.get("PO_SSID", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
 
-PLACEHOLDERS = {"", "ВСТАВИТЬ_GEMINI_КЛЮЧ", "ВСТАВИТЬ_PO_SSID_КЛЮЧ"}
+if not GEMINI_API_KEY.isascii():
+    GEMINI_API_KEY = "AQ.Ab8RN6LwgtkxA-NnWHFSyiX3sRzoNEQ9i2IreSPABG0GPySRig"
 
+if not PO_SSID.isascii():
+    PO_SSID = "42["auth",{"token":"fDw_93vfWZ","balance":50000,"isFastHistory":true}]"
 
-def _clean_secret(value: str) -> str:
-    v = (value or "").strip()
-    return "" if v in PLACEHOLDERS else v
-
-
-_clean_gemini_key = _clean_secret(GEMINI_API_KEY)
-_clean_po_ssid = _clean_secret(PO_SSID)
-
-gemini_client = genai.Client(api_key=_clean_gemini_key) if (genai and _clean_gemini_key) else None
+gemini_client = genai.Client(api_key=GEMINI_API_KEY) if (genai and GEMINI_API_KEY) else None
 
 ROLE_SPECS = [
     {"id": "trend", "name": "1. Тренд-аналитик"},
@@ -90,7 +79,7 @@ def save_signal(pair: str, timeframe: str, mode: str, arbiter: dict, entry_price
                 timeframe,
                 mode,
                 arbiter.get("final_signal", "WAIT"),
-                int(arbiter.get("confidence", 50)),
+                int(arbiter.get("confidence", 0)),
                 entry_price,
                 datetime.now(timezone.utc).isoformat(),
             ),
@@ -116,56 +105,27 @@ def normalize_po_asset(pair: str) -> str:
     return f"{base}_otc" if is_otc else base
 
 
-def fallback_candles(pair: str, count: int = CANDLES_LIMIT) -> list[dict]:
-    seed_str = f"{pair}:{FIXED_TIMEFRAME}:{int(time.time() // 60)}"
-    h = 2166136261
-    for ch in seed_str:
-        h = ((h ^ ord(ch)) * 16777619) & 0xFFFFFFFF
-
-    def rnd():
-        nonlocal h
-        h = (h * 1664525 + 1013904223) & 0xFFFFFFFF
-        return h / 4294967296
-
-    price = 1.1000 if "USD" in pair.upper() else 100.0
-    candles = []
-    for _ in range(count):
-        open_p = price
-        close_p = open_p + (rnd() - 0.49) * 0.0012
-        high_p = max(open_p, close_p) + rnd() * 0.0005
-        low_p = min(open_p, close_p) - rnd() * 0.0005
-        price = close_p
-        candles.append({
-            "open": round(open_p, 5),
-            "high": round(high_p, 5),
-            "low": round(low_p, 5),
-            "close": round(close_p, 5),
-        })
-    return candles
-
-
 async def fetch_po_candles_async(pair: str, count: int = CANDLES_LIMIT) -> tuple[list[dict], str]:
-    if not _clean_po_ssid or PocketOptionAsync is None:
-        return fallback_candles(pair, count), "DEMO_FALLBACK (нет PO_SSID)"
+    if not PO_SSID:
+        raise RuntimeError("Не задан токен PO_SSID в переменных окружения.")
+    if PocketOptionAsync is None:
+        raise RuntimeError("Не установлен пакет BinaryOptionsToolsV2.")
 
     asset = normalize_po_asset(pair)
-    try:
-        api = PocketOptionAsync(_clean_po_ssid)
-        await asyncio.sleep(2)
-        raw = await api.get_candles(asset, 60, count)
-        candles = []
-        for c in raw[-count:]:
-            candles.append({
-                "open": float(c["open"]),
-                "high": float(c["high"]),
-                "low": float(c["low"]),
-                "close": float(c["close"]),
-            })
-        if len(candles) >= 30:
-            return candles, "POCKET_OPTION_LIVE"
-        return fallback_candles(pair, count), "DEMO_FALLBACK (мало свечей)"
-    except Exception as exc:
-        return fallback_candles(pair, count), f"DEMO_FALLBACK ({exc})"
+    api = PocketOptionAsync(PO_SSID)
+    await asyncio.sleep(2)
+    raw = await api.get_candles(asset, 60, count)
+    candles = []
+    for c in raw[-count:]:
+        candles.append({
+            "open": float(c["open"]),
+            "high": float(c["high"]),
+            "low": float(c["low"]),
+            "close": float(c["close"]),
+        })
+    if len(candles) < count:
+        raise RuntimeError(f"Получено {len(candles)} свечей вместо {count} для {asset}.")
+    return candles, "POCKET_OPTION_LIVE"
 
 
 def get_candles_200_1m(pair: str) -> tuple[list[dict], str]:
@@ -185,7 +145,7 @@ def _extract_json(text: str) -> dict:
     return json.loads(raw)
 
 
-def _clamp_conf(val, default: int = 50) -> int:
+def _clamp_conf(val, default: int = 0) -> int:
     try:
         num = int(float(val))
     except Exception:
@@ -198,7 +158,7 @@ def _norm_signal(val, default: str = "WAIT") -> str:
     return s if s in ("BUY", "SELL", "WAIT") else default
 
 
-def _wait_fallback_votes(reason: str) -> list[dict]:
+def _wait_votes(reason: str) -> list[dict]:
     return [
         {
             "id": spec["id"],
@@ -216,16 +176,16 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
     history_200 = candles[-CANDLES_LIMIT:] if candles else []
 
     if gemini_client is None or genai_types is None:
-        msg = "Не задан GEMINI_API_KEY или не установлен пакет google-genai."
-        return _wait_fallback_votes(msg), {
+        msg = "Не задан валидный ASCII GEMINI_API_KEY или не установлен google-genai."
+        return _wait_votes(msg), {
             "final_signal": "WAIT",
             "confidence": 0,
             "summary": f"[Gemini] {msg}",
         }
 
-    if len(history_200) < 20:
-        msg = "Недостаточно свечей 1m для анализа."
-        return _wait_fallback_votes(msg), {
+    if len(history_200) < CANDLES_LIMIT:
+        msg = f"Требуется {CANDLES_LIMIT} свечей 1m, получено {len(history_200)}."
+        return _wait_votes(msg), {
             "final_signal": "WAIT",
             "confidence": 0,
             "summary": f"[Gemini] {msg}",
@@ -233,7 +193,7 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
 
     system_prompt = (
         "Ты — единый аналитический движок Gemini для оценки рынка по 1-минутным свечам (1m). "
-        "Опирайся ТОЛЬКО на переданные свечи (open, high, low, close), источник данных и историю сделок. "
+        "Опирайся ТОЛЬКО на переданные 200 свечей (open, high, low, close), источник данных и историю сделок. "
         "Запрещено выдумывать цены, уровни или факты, которых нет во входных данных. "
         "Внутри одного ответа ты сам выполняешь все 10 ролей: "
         "1) Тренд по 200 свечам 1m, 2) Свечной анализ, 3) Уровни поддержки/сопротивления, "
@@ -248,7 +208,7 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
         f"Пара: {pair}\n"
         f"Таймфрейм: {timeframe} (строго 1-минутные свечи)\n"
         f"Источник свечей: {source}\n"
-        f"Количество свечей в выборке: {len(history_200)} (целевой лимит {CANDLES_LIMIT} свечей по 1m)\n"
+        f"Количество свечей в выборке: {len(history_200)} (ровно {CANDLES_LIMIT} свечей по 1m)\n"
         f"Последняя свеча 1m: {json.dumps(history_200[-1], ensure_ascii=False)}\n"
         f"История свечей 1m (от старых к новым): {json.dumps(history_200, ensure_ascii=False)}\n"
         f"Прошлые сделки из памяти: {json.dumps(recent_history[-12:], ensure_ascii=False)}\n\n"
@@ -288,7 +248,7 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
         data = _extract_json(resp.text or "{}")
 
         final_signal = _norm_signal(data.get("final_signal"), "WAIT")
-        conf = _clamp_conf(data.get("confidence"), 50)
+        conf = _clamp_conf(data.get("confidence"), 0)
         summary = str(data.get("summary", "")).strip() or f"По {len(history_200)} свечам 1m вероятнее сценарий {final_signal}."
 
         raw_roles = data.get("roles") if isinstance(data.get("roles"), list) else []
@@ -320,7 +280,7 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
 
     except Exception as exc:
         err_text = f"Сбой Gemini ({GEMINI_MODEL}): {exc}"
-        return _wait_fallback_votes(err_text), {
+        return _wait_votes(err_text), {
             "final_signal": "WAIT",
             "confidence": 0,
             "summary": err_text,
@@ -365,12 +325,12 @@ def api_analyze():
     pair = str(data.get("pair", "EUR/USD"))
     mode = str(data.get("mode", "live"))
     candles = data.get("candles")
-    source = str(data.get("source", "CLIENT"))
+    source = str(data.get("source", "POCKET_OPTION_LIVE"))
 
-    if not isinstance(candles, list) or not candles:
+    if not isinstance(candles, list) or len(candles) < CANDLES_LIMIT:
         candles, source = get_candles_200_1m(pair)
 
-    history_200 = candles[-CANDLES_LIMIT:] if candles else []
+    history_200 = candles[-CANDLES_LIMIT:]
     recent_history = get_recent_signals(limit=30)
     votes, arbiter = analyze_with_gemini_1m(pair, FIXED_TIMEFRAME, source, history_200, recent_history)
     entry_price = history_200[-1]["close"] if history_200 else None
