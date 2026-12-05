@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050805">
-<title>DealBot AI</title>
+<title>DealBot AI — Машина времени 1m</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -83,6 +83,7 @@ header {
     display: flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
 }
 
 .status.offline {
@@ -101,14 +102,8 @@ header {
 }
 
 @keyframes appear {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .card {
@@ -119,7 +114,6 @@ header {
     margin-bottom: 14px;
 }
 
-/* Панель пары и бейдж 1M */
 .market-bar {
     display: flex;
     gap: 8px;
@@ -165,10 +159,8 @@ header {
     padding: 0 14px;
     font-size: 12px;
     font-weight: 900;
-    letter-spacing: .5px;
 }
 
-/* Выпадающий список пар */
 .pair-dropdown {
     display: none;
     background: #09120a;
@@ -264,7 +256,22 @@ header {
     color: var(--gray);
 }
 
-/* График */
+.live-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #071008;
+    border: 1px solid #1e351e;
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+}
+
+.live-price {
+    font-size: 20px;
+    font-weight: 900;
+}
+
 .chart {
     background-color: #060d06;
     background-image:
@@ -273,7 +280,7 @@ header {
     background-size: 25px 25px;
     border-radius: 14px;
     overflow: hidden;
-    position: relative;
+    border: 1px solid #1b321b;
 }
 
 .chart svg {
@@ -286,7 +293,7 @@ header {
     justify-content: space-between;
     font-size: 10px;
     color: var(--gray);
-    padding: 8px 10px 0;
+    padding: 8px 10px 4px;
 }
 
 .engine {
@@ -351,7 +358,6 @@ button:active:not(:disabled) {
     cursor: not-allowed;
 }
 
-/* Блок результата Машины Времени */
 .forecast-box {
     display: none;
     margin-top: 14px;
@@ -416,10 +422,10 @@ button:active:not(:disabled) {
 .hint {
     text-align: center;
     font-size: 11px;
+    margin-top: 12px;
     margin-bottom: 0;
 }
 
-/* Статистика */
 .filters {
     display: flex;
     gap: 5px;
@@ -552,7 +558,6 @@ button:active:not(:disabled) {
     margin-bottom: 10px;
 }
 
-/* Нижняя навигация */
 .nav {
     position: fixed;
     bottom: 0;
@@ -604,15 +609,14 @@ button:active:not(:disabled) {
             <div class="logo">🤖</div>
             <div>Deal<span class="green">Bot</span></div>
         </div>
-        <div id="feed-status" class="status offline">● DEMO STREAM</div>
+        <div id="feed-status" class="status offline">● LIVE / DEMO 1M</div>
     </header>
 
-    <!-- МЕНЮ -->
+    <!-- ГЛАВНЫЙ ЭКРАН: МАШИНА ВРЕМЕНИ 1M -->
     <section id="menu" class="page active">
 
         <div class="card">
 
-            <!-- Панель выбора пары и фиксация 1m -->
             <div class="market-bar">
                 <button type="button" id="pair-trigger" class="pair-trigger">
                     <span>
@@ -622,34 +626,35 @@ button:active:not(:disabled) {
                     <span class="small">▼</span>
                 </button>
 
-                <div class="tf-lock" title="Таймфрейм зафиксирован на 1 минуте">
-                    1M
-                </div>
+                <div class="tf-lock" title="Таймфрейм зафиксирован на 1 минуте">1M</div>
             </div>
 
-            <!-- Выпадающий каталог всех 58 пар -->
             <div id="pair-dropdown" class="pair-dropdown">
                 <input
                     type="text"
                     id="pair-search"
                     class="search-input"
-                    placeholder="Поиск пары (например: UAH, EUR/USD, JPY)..."
+                    placeholder="Поиск пары (OTC или обычная)..."
                 >
                 <div class="cat-tabs">
                     <button type="button" class="cat-tab active" data-cat="all">Все (58)</button>
                     <button type="button" class="cat-tab" data-cat="otc">OTC (43)</button>
-                    <button type="button" class="cat-tab" data-cat="fx">Биржа (15)</button>
+                    <button type="button" class="cat-tab" data-cat="fx">Обычные (15)</button>
                 </div>
                 <div id="pair-list" class="pair-list"></div>
             </div>
 
-            <!-- Окно свечей: 20 реальных 1m + 5 проекция 1m -->
+            <div class="live-strip">
+                <span class="small" id="quote-meta">EUR/USD OTC • 1m</span>
+                <span class="live-price green" id="live-price">—</span>
+            </div>
+
             <div class="chart">
                 <div class="chart-legend">
-                    <span>← 20 свечей 1m</span>
-                    <span class="green">5 свечей 1m (прогноз) →</span>
+                    <span>← 20 свечей 1m (рынок)</span>
+                    <span class="green">5 свечей 1m (проекция) →</span>
                 </div>
-                <svg id="candles" viewBox="0 0 360 190"></svg>
+                <svg id="candles" viewBox="0 0 360 195"></svg>
             </div>
 
             <div class="engine">
@@ -659,15 +664,14 @@ button:active:not(:disabled) {
             <h1>Машина времени (1m)</h1>
 
             <p>
-                Берёт последние 20 одноминутных свечей, анализирует сценарии
-                и оценивает шанс движения на следующие 5 свечей по 1 мин.
+                Берёт живые 1-минутные котировки и последние 20 свечей выбранной пары
+                (OTC или обычной), строит 5 свечей проекции поверх графика и считает шансы ВВЕРХ / ВНИЗ.
             </p>
 
             <button type="button" id="analyze-btn" class="analyze">
                 ✦ Запустить анализ (5 свечей • 1m)
             </button>
 
-            <!-- Карточка результата прогноза -->
             <div id="forecast-box" class="forecast-box">
                 <div class="forecast-top">
                     <span class="small" id="forecast-meta">EUR/USD OTC • 1m</span>
@@ -681,23 +685,23 @@ button:active:not(:disabled) {
                     <span class="red" id="down-label">PUT: 32%</span>
                 </div>
                 <p class="small" id="forecast-note" style="margin: 10px 0 0;">
-                    Окно: 20 свечей 1m → горизонт: 5 свечей 1m.
+                    20 свечей 1m → 5 свечей проекции вперёд.
                 </p>
             </div>
 
             <p id="hint-text" class="hint">
-                Таймфрейм 1m • Подключи API демо-токена для живых котировок Pocket Option
+                Таймфрейм 1m • Работает для OTC и обычных пар через Render
             </p>
 
         </div>
 
     </section>
 
-    <!-- СТАТИСТИКА -->
+    <!-- СТАТИСТИКА И ИСТОРИЯ -->
     <section id="stats" class="page">
 
         <h2>Статистика</h2>
-        <div class="small">Результаты прогнозов Машины Времени (1m)</div>
+        <div class="small">Результаты проекций Машины Времени (1m)</div>
 
         <div class="filters">
             <button type="button" class="filter" data-period="day">Сегодня</button>
@@ -706,10 +710,10 @@ button:active:not(:disabled) {
         </div>
 
         <div class="card center">
-            <div class="small">Точность сценариев (1m)</div>
+            <div class="small">Точность проекций (1m)</div>
             <div class="ring">
                 <div id="stat-accuracy" class="accuracy">—%</div>
-                <div id="stat-accuracy-sub" class="small">Нет данных</div>
+                <div id="stat-accuracy-sub" class="small">Нет закрытых</div>
             </div>
         </div>
 
@@ -751,7 +755,6 @@ button:active:not(:disabled) {
 
 </div>
 
-<!-- НИЖНИЕ КНОПКИ -->
 <nav class="nav">
     <button type="button" class="nav-btn active" data-page="menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -784,11 +787,10 @@ function vibration() {
 }
 
 const API_BASE = "https://dealbot-rt2h.onrender.com";
-const TIMEFRAME = "1m"; // Жёстко ориентируемся на 1-минутные свечи
+const TIMEFRAME = "1m";
 
-// Все 58 уникальных пар из твоих скриншотов (без дублей)
+// 58 уникальных пар (43 OTC + 15 обычных) без дублей
 const PAIRS = [
-    // OTC (43 пары)
     { name: "EUR/USD OTC", symbol: "EURUSD_otc", type: "otc" },
     { name: "AUD/CAD OTC", symbol: "AUDCAD_otc", type: "otc" },
     { name: "AUD/CHF OTC", symbol: "AUDCHF_otc", type: "otc" },
@@ -833,7 +835,6 @@ const PAIRS = [
     { name: "YER/USD OTC", symbol: "YERUSD_otc", type: "otc" },
     { name: "ZAR/USD OTC", symbol: "ZARUSD_otc", type: "otc" },
 
-    // Биржевые (15 пар)
     { name: "EUR/USD", symbol: "EURUSD", type: "fx" },
     { name: "AUD/CAD", symbol: "AUDCAD", type: "fx" },
     { name: "AUD/CHF", symbol: "AUDCHF", type: "fx" },
@@ -854,6 +855,9 @@ const PAIRS = [
 let currentPair = PAIRS[0];
 let currentCat = "all";
 let searchQuery = "";
+let candles20 = [];
+let future5 = [];
+let lastPrice = null;
 
 function renderPairs() {
     const list = document.getElementById("pair-list");
@@ -875,11 +879,15 @@ function renderPairs() {
         `;
         btn.addEventListener("click", () => {
             currentPair = pair;
+            future5 = [];
+            lastPrice = null;
+            document.getElementById("forecast-box").classList.remove("visible");
             document.getElementById("selected-pair-name").textContent = pair.name;
-            document.getElementById("selected-pair-type").textContent = pair.type === "otc" ? "OTC" : "FX";
+            document.getElementById("selected-pair-type").textContent = pair.type === "otc" ? "OTC" : "ОБЫЧНАЯ";
+            document.getElementById("quote-meta").textContent = `${pair.name} • 1m`;
             document.getElementById("pair-dropdown").classList.remove("open");
             renderPairs();
-            generatePreviewCandles1m();
+            loadLiveMarket1m();
             vibration();
         });
         list.appendChild(btn);
@@ -906,51 +914,47 @@ document.querySelectorAll(".cat-tab").forEach(tab => {
     });
 });
 
-let history20 = [];
-
-function generatePreviewCandles1m() {
+function createBaseline20Candles1m(basePrice = null) {
     const seed = currentPair.symbol.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-    let price = 1.1000 + (seed % 50) * 0.001;
-    history20 = [];
+    const otcBoost = currentPair.type === "otc" ? 1.2 : 0.9;
+    let p = basePrice || (1.1000 + (seed % 45) * 0.001);
+    const out = [];
 
     for (let i = 0; i < 20; i++) {
-        const delta = Math.sin(seed + i * 0.9) * 0.0014 + (Math.cos(i * 1.7) * 0.0008);
-        const open = price;
+        const delta = (Math.sin(seed + i * 0.85) * 0.0011 + Math.cos(i * 1.6) * 0.0006) * otcBoost;
+        const open = p;
         const close = open + delta;
-        const high = Math.max(open, close) + Math.abs(delta) * 0.5 + 0.0003;
-        const low = Math.min(open, close) - Math.abs(delta) * 0.5 - 0.0003;
-        history20.push({ open, high, low, close });
-        price = close;
+        const high = Math.max(open, close) + Math.abs(delta) * 0.4 + 0.0002;
+        const low = Math.min(open, close) - Math.abs(delta) * 0.4 - 0.0002;
+        out.push({ open, high, low, close });
+        p = close;
     }
-    drawChart(history20, []);
+    return out;
 }
 
-function drawChart(past20, future5) {
+function drawChart(past20, next5) {
     const svg = document.getElementById("candles");
-    const all = [...past20, ...future5];
-    if (!all.length) return;
+    const combined = [...past20, ...next5];
+    if (!combined.length) return;
 
-    const minP = Math.min(...all.map(c => c.low));
-    const maxP = Math.max(...all.map(c => c.high));
+    const minP = Math.min(...combined.map(c => c.low));
+    const maxP = Math.max(...combined.map(c => c.high));
     const range = (maxP - minP) || 0.0001;
 
     const width = 360;
-    const height = 190;
+    const height = 195;
     const padY = 18;
     const stepX = (width - 24) / 25;
-
-    const toY = (p) => height - padY - ((p - minP) / range) * (height - padY * 2);
-
-    let html = "";
+    const toY = (val) => height - padY - ((val - minP) / range) * (height - padY * 2);
 
     const splitX = 12 + 20 * stepX - stepX * 0.25;
-    html += `
+    let svgContent = `
         <line x1="${splitX}" y1="10" x2="${splitX}" y2="${height - 10}"
-              stroke="#39ff1455" stroke-width="1" stroke-dasharray="4 4" />
+              stroke="#39ff1466" stroke-width="1" stroke-dasharray="4 4" />
     `;
 
-    all.forEach((c, idx) => {
-        const isFuture = idx >= past20.length;
+    combined.forEach((c, idx) => {
+        const isProjection = idx >= past20.length;
         const x = 12 + idx * stepX + stepX * 0.35;
         const yOpen = toY(c.open);
         const yClose = toY(c.close);
@@ -961,76 +965,126 @@ function drawChart(past20, future5) {
         const color = isUp ? "#39ff14" : "#ff4545";
         const top = Math.min(yOpen, yClose);
         const bodyH = Math.max(Math.abs(yOpen - yClose), 3);
-        const opacity = isFuture ? "0.48" : "1";
-        const dash = isFuture ? 'stroke-dasharray="2 2"' : "";
 
-        html += `
-            <g opacity="${opacity}">
-                <line x1="${x}" y1="${yHigh}" x2="${x}" y2="${yLow}"
-                      stroke="${color}" stroke-width="1.4" ${dash} />
-                <rect x="${x - 4.5}" y="${top}" width="9" height="${bodyH}"
-                      rx="1.5" fill="${isFuture ? "none" : color}"
-                      stroke="${color}" stroke-width="1.3" ${dash} />
-            </g>
-        `;
+        if (!isProjection) {
+            svgContent += `
+                <g>
+                    <line x1="${x}" y1="${yHigh}" x2="${x}" y2="${yLow}" stroke="${color}" stroke-width="1.4" />
+                    <rect x="${x - 4.5}" y="${top}" width="9" height="${bodyH}" rx="1.5" fill="${color}" />
+                </g>
+            `;
+        } else {
+            // 5 свечей проекции поверх графика
+            svgContent += `
+                <g opacity="0.85">
+                    <line x1="${x}" y1="${yHigh}" x2="${x}" y2="${yLow}"
+                          stroke="${color}" stroke-width="1.5" stroke-dasharray="2 2" />
+                    <rect x="${x - 4.5}" y="${top}" width="9" height="${bodyH}" rx="1.5"
+                          fill="${color}33" stroke="${color}" stroke-width="1.5" stroke-dasharray="2 2" />
+                </g>
+            `;
+        }
     });
 
-    svg.innerHTML = html;
+    svg.innerHTML = svgContent;
 }
 
-function runLocalSimulation1m(candles20) {
-    const returns = [];
-    for (let i = 1; i < candles20.length; i++) {
-        returns.push(candles20[i].close - candles20[i - 1].close);
+function project5CandlesFrom20(series20) {
+    const diffs = [];
+    for (let i = 1; i < series20.length; i++) {
+        diffs.push(series20[i].close - series20[i - 1].close);
     }
-    const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
-    const variance = returns.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / returns.length;
-    const std = Math.sqrt(variance) || 0.0005;
+    const mean = diffs.reduce((a, b) => a + b, 0) / Math.max(diffs.length, 1);
+    const variance = diffs.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(diffs.length, 1);
+    const std = Math.sqrt(variance) || 0.0004;
 
-    const lastClose = candles20[candles20.length - 1].close;
-    const simulations = 400;
+    const startPrice = series20[series20.length - 1].close;
+    const runs = 400;
     let upCount = 0;
-    const stepSums = [0, 0, 0, 0, 0];
+    const stepTotals = [0, 0, 0, 0, 0];
 
-    for (let s = 0; s < simulations; s++) {
-        let p = lastClose;
-        for (let step = 0; step < 5; step++) {
-            const randNorm = (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
-            p += mean * 0.65 + randNorm * std;
-            stepSums[step] += p;
+    for (let r = 0; r < runs; r++) {
+        let p = startPrice;
+        for (let s = 0; s < 5; s++) {
+            const z = (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
+            p += mean * 0.65 + z * std;
+            stepTotals[s] += p;
         }
-        if (p > lastClose) upCount++;
+        if (p > startPrice) upCount++;
     }
 
-    const upProb = Math.round((upCount / simulations) * 100);
+    const upProb = Math.round((upCount / runs) * 100);
     const downProb = 100 - upProb;
 
-    const future5 = [];
-    let prev = lastClose;
-    for (let step = 0; step < 5; step++) {
-        const close = stepSums[step] / simulations;
-        const open = prev;
+    const proj5 = [];
+    let prevClose = startPrice;
+    for (let s = 0; s < 5; s++) {
+        const close = stepTotals[s] / runs;
+        const open = prevClose;
         const high = Math.max(open, close) + std * 0.45;
         const low = Math.min(open, close) - std * 0.45;
-        future5.push({ open, high, low, close });
-        prev = close;
+        proj5.push({ open, high, low, close });
+        prevClose = close;
     }
 
-    return {
-        candles20,
-        future5,
-        upProb,
-        downProb,
-        tf: TIMEFRAME,
-        source: "local"
-    };
+    return { proj5, upProb, downProb };
+}
+
+async function loadLiveMarket1m() {
+    const statusEl = document.getElementById("feed-status");
+    const priceEl = document.getElementById("live-price");
+    const metaEl = document.getElementById("quote-meta");
+    const hintEl = document.getElementById("hint-text");
+
+    try {
+        const res = await fetch(
+            `${API_BASE}/api/quote?symbol=${encodeURIComponent(currentPair.symbol)}`,
+            { signal: AbortSignal.timeout(3000) }
+        );
+        const data = await res.json();
+
+        if (res.ok && data.live && data.quote) {
+            const p = Number(data.quote.price);
+            const wentUp = lastPrice === null || p >= lastPrice;
+            lastPrice = p;
+
+            priceEl.textContent = p.toFixed(5);
+            priceEl.className = "live-price " + (wentUp ? "green" : "red");
+            metaEl.textContent = `${currentPair.name} • LIVE 1m`;
+            statusEl.textContent = "● LIVE 1M";
+            statusEl.classList.remove("offline");
+            hintEl.textContent = "Живые котировки с сервера Render • Таймфрейм 1m";
+
+            if (Array.isArray(data.candles1m) && data.candles1m.length >= 2) {
+                candles20 = data.candles1m.slice(-20);
+            } else if (!candles20.length) {
+                candles20 = createBaseline20Candles1m(p);
+            }
+            drawChart(candles20, future5);
+            return;
+        }
+    } catch (err) {}
+
+    if (!candles20.length) {
+        candles20 = createBaseline20Candles1m();
+    }
+    const fallbackP = candles20[candles20.length - 1].close;
+    priceEl.textContent = fallbackP.toFixed(5);
+    priceEl.className = "live-price green";
+    metaEl.textContent = `${currentPair.name} • DEMO 1m`;
+    statusEl.textContent = "● DEMO 1M";
+    statusEl.classList.add("offline");
+    hintEl.textContent = "Таймфрейм 1m • Подключи поток демо-токена на Render для живых цен";
+    drawChart(candles20, future5);
 }
 
 document.getElementById("analyze-btn").addEventListener("click", async () => {
     const btn = document.getElementById("analyze-btn");
     btn.disabled = true;
-    btn.textContent = "⏳ Сканирую 20 свечей (1m)...";
+    btn.textContent = "⏳ Строю проекцию (20 → 5 • 1m)...";
     vibration();
+
+    await loadLiveMarket1m();
 
     let result;
     try {
@@ -1038,18 +1092,25 @@ document.getElementById("analyze-btn").addEventListener("click", async () => {
             `${API_BASE}/api/predict?symbol=${encodeURIComponent(currentPair.symbol)}&tf=${TIMEFRAME}`,
             { signal: AbortSignal.timeout(3500) }
         );
-        if (!res.ok) throw new Error("API offline");
-        result = await res.json();
-        document.getElementById("feed-status").textContent = "● LIVE DEMO 1M";
-        document.getElementById("feed-status").classList.remove("offline");
-        document.getElementById("hint-text").textContent = "1m свечи получены с демо-счёта Pocket Option";
+        const data = await res.json();
+        if (res.ok && data.live && Array.isArray(data.future5) && data.future5.length === 5) {
+            if (Array.isArray(data.candles20) && data.candles20.length >= 2) {
+                candles20 = data.candles20.slice(-20);
+            }
+            result = {
+                proj5: data.future5,
+                upProb: Number(data.upProb),
+                downProb: Number(data.downProb)
+            };
+        } else {
+            result = project5CandlesFrom20(candles20);
+        }
     } catch (err) {
-        result = runLocalSimulation1m(history20);
-        document.getElementById("feed-status").textContent = "● DEMO 1M";
-        document.getElementById("feed-status").classList.add("offline");
+        result = project5CandlesFrom20(candles20);
     }
 
-    drawChart(result.candles20, result.future5);
+    future5 = result.proj5;
+    drawChart(candles20, future5);
 
     const isUp = result.upProb >= 50;
     const bestProb = isUp ? result.upProb : result.downProb;
@@ -1066,11 +1127,12 @@ document.getElementById("analyze-btn").addEventListener("click", async () => {
     document.getElementById("up-label").textContent = `CALL: ${result.upProb}%`;
     document.getElementById("down-label").textContent = `PUT: ${result.downProb}%`;
     document.getElementById("forecast-note").textContent =
-        `20 свечей (1m) → сценарий на 5 свечей (1m / ~5 мин).`;
+        `По 20 свечам 1m построено 5 свечей проекции вперёд.`;
 
     savePredictionToHistory({
         id: Date.now(),
         pair: currentPair.name,
+        marketType: currentPair.type === "otc" ? "OTC" : "Обычная",
         tf: TIMEFRAME,
         dir: isUp ? "ВВЕРХ" : "ВНИЗ",
         prob: bestProb,
@@ -1094,7 +1156,7 @@ function getHistory() {
 function savePredictionToHistory(item) {
     const list = getHistory();
     list.unshift(item);
-    localStorage.setItem("dealbot_history", JSON.stringify(list.slice(0, 50)));
+    localStorage.setItem("dealbot_history", JSON.stringify(list.slice(0, 60)));
     updateStatsUI("all");
 }
 
@@ -1150,7 +1212,7 @@ function updateStatsUI(period) {
             </div>
         `;
     } else {
-        filtered.slice(0, 15).forEach(item => {
+        filtered.slice(0, 20).forEach(item => {
             const row = document.createElement("div");
             row.className = "history-item";
 
@@ -1242,8 +1304,9 @@ document.querySelectorAll(".filter").forEach(btn => {
 });
 
 renderPairs();
-generatePreviewCandles1m();
+loadLiveMarket1m();
 updateStatsUI("all");
+setInterval(loadLiveMarket1m, 3000);
 </script>
 
 </body>
