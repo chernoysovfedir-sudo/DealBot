@@ -1,6 +1,7 @@
 
 import os
 import logging
+import secrets
 
 from pathlib import Path
 
@@ -22,6 +23,8 @@ logging.basicConfig(
     level=logging.INFO
 )
 
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 TOKEN = os.getenv("BOT_TOKEN")
 
 WEBAPP_URL = os.getenv(
@@ -29,7 +32,16 @@ WEBAPP_URL = os.getenv(
     "https://chernoysovfedir-sudo.github.io/DealBot/"
 )
 
-BANNER = Path(__file__).resolve().parent / "banner.jpg"
+RENDER_URL = os.getenv(
+    "RENDER_EXTERNAL_URL", ""
+).rstrip("/")
+
+PORT = int(os.getenv("PORT", "10000"))
+
+BANNER = (
+    Path(__file__).resolve().parent
+    / "banner.jpg"
+)
 
 
 async def start(
@@ -42,7 +54,13 @@ async def start(
     if message is None:
         return
 
-    keyboard = [
+    if update.effective_chat.type != "private":
+        await message.reply_text(
+            "Открой личный чат с ботом."
+        )
+        return
+
+    keyboard = InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
                 text="🚀 Открыть DealBot",
@@ -51,19 +69,15 @@ async def start(
                 )
             )
         ]
-    ]
-
-    markup = InlineKeyboardMarkup(keyboard)
+    ])
 
     text = (
         "🤖 <b>Добро пожаловать в DealBot AI!</b>\n\n"
-        "🧠 Интеллектуальная платформа "
-        "для изучения рынка.\n\n"
-        "📊 Статистика учебных анализов\n"
-        "📈 Современный интерфейс\n"
-        "⚡ Удобное управление\n\n"
-        "Нажми кнопку ниже, чтобы открыть "
-        "приложение."
+        "🧠 Интеллектуальная учебная платформа.\n\n"
+        "📊 Статистика\n"
+        "📈 Изучение графиков\n"
+        "⚡ Современный интерфейс\n\n"
+        "Нажми кнопку ниже, чтобы открыть приложение."
     )
 
     if BANNER.is_file():
@@ -74,7 +88,7 @@ async def start(
                 photo=photo,
                 caption=text,
                 parse_mode="HTML",
-                reply_markup=markup
+                reply_markup=keyboard
             )
 
     else:
@@ -82,7 +96,7 @@ async def start(
         await message.reply_text(
             text=text,
             parse_mode="HTML",
-            reply_markup=markup
+            reply_markup=keyboard
         )
 
 
@@ -90,22 +104,34 @@ def main():
 
     if not TOKEN:
         raise RuntimeError(
-            "Не задана переменная BOT_TOKEN"
+            "Не задан BOT_TOKEN"
         )
 
-    application = (
+    if not RENDER_URL:
+        raise RuntimeError(
+            "Не найден RENDER_EXTERNAL_URL"
+        )
+
+    app = (
         Application.builder()
         .token(TOKEN)
         .build()
     )
 
-    application.add_handler(
+    app.add_handler(
         CommandHandler("start", start)
     )
 
-    print("DealBot AI запущен!")
+    print("Запуск DealBot AI...", flush=True)
 
-    application.run_polling()
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        url_path="telegram",
+        webhook_url=RENDER_URL + "/telegram",
+        secret_token=secrets.token_urlsafe(32),
+        bootstrap_retries=3
+    )
 
 
 if __name__ == "__main__":
