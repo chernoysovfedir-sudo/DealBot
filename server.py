@@ -28,10 +28,10 @@ PO_SSID = os.environ.get("PO_SSID", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
 
 if not GEMINI_API_KEY.isascii():
-    GEMINI_API_KEY = "AQ.Ab8RN6LwgtkxA-NnWHFSyiX3sRzoNEQ9i2IreSPABG0GPySRig"
+    GEMINI_API_KEY = ""
 
 if not PO_SSID.isascii():
-    PO_SSID = "42["auth",{"token":"fDw_93vfWZ","balance":50000,"isFastHistory":true}]"
+    PO_SSID = ""
 
 gemini_client = genai.Client(api_key=GEMINI_API_KEY) if (genai and GEMINI_API_KEY) else None
 
@@ -51,7 +51,8 @@ ROLE_SPECS = [
 
 def init_db():
     with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("""
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS signals (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 pair TEXT NOT NULL,
@@ -63,7 +64,8 @@ def init_db():
                 outcome TEXT DEFAULT 'PENDING',
                 created_at TEXT NOT NULL
             )
-        """)
+            """
+        )
         conn.commit()
 
 
@@ -107,7 +109,7 @@ def normalize_po_asset(pair: str) -> str:
 
 async def fetch_po_candles_async(pair: str, count: int = CANDLES_LIMIT) -> tuple[list[dict], str]:
     if not PO_SSID:
-        raise RuntimeError("Не задан токен PO_SSID в переменных окружения.")
+        raise RuntimeError("В окружении не задан PO_SSID.")
     if PocketOptionAsync is None:
         raise RuntimeError("Не установлен пакет BinaryOptionsToolsV2.")
 
@@ -176,7 +178,7 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
     history_200 = candles[-CANDLES_LIMIT:] if candles else []
 
     if gemini_client is None or genai_types is None:
-        msg = "Не задан валидный ASCII GEMINI_API_KEY или не установлен google-genai."
+        msg = "В окружении не задан валидный ASCII GEMINI_API_KEY или не установлен google-genai."
         return _wait_votes(msg), {
             "final_signal": "WAIT",
             "confidence": 0,
