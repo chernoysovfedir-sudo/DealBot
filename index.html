@@ -1,1 +1,1137 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050a06">
+<title>DealBot</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+:root {
+    color-scheme: dark;
+    --green: #49ff16;
+    --bg: #050a06;
+    --panel: #0b160e;
+    --border: #24482a;
+    --muted: #97a49a;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: radial-gradient(ellipse at top right, #153a16, transparent 40%), var(--bg);
+    color: #f2f7f2;
+    font-family: Arial, sans-serif;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+button, select {
+    font: inherit;
+    cursor: pointer;
+}
+
+#app {
+    max-width: 600px;
+    margin: auto;
+    min-height: 100dvh;
+    padding: 0 16px 110px;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid var(--green);
+    box-shadow: 0 0 18px #49ff1655;
+    background: #07130a;
+    display: grid;
+    place-items: center;
+}
+
+.logo svg {
+    width: 44px;
+    height: 44px;
+}
+
+.brand {
+    font-size: 29px;
+    font-weight: 900;
+}
+
+.brand span {
+    color: var(--green);
+}
+
+.status {
+    color: var(--green);
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.profile {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 24px 0;
+}
+
+.avatar {
+    width: 52px;
+    height: 52px;
+    border: 2px solid var(--green);
+    border-radius: 50%;
+    background: #142919;
+    color: var(--green);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.username {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.stat {
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: linear-gradient(145deg, #102014, #09120b);
+    padding: 17px 5px;
+    text-align: center;
+}
+
+.stat strong {
+    display: block;
+    font-size: 26px;
+    color: var(--green);
+    margin-bottom: 6px;
+}
+
+.stat small {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.hero {
+    border: 1px solid #399f2d;
+    border-radius: 23px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #102715, #09130c);
+    box-shadow: 0 0 24px #39ff141a;
+}
+
+.chart {
+    height: 200px;
+    position: relative;
+    background: radial-gradient(ellipse at top left, #25621c55, transparent 70%), #08140b;
+}
+
+.chart svg {
+    width: 100%;
+    height: 100%;
+}
+
+.chart-label {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    font-size: 10px;
+    color: #a8c4a8;
+    background: #07100bdd;
+    padding: 6px 9px;
+    border-radius: 7px;
+}
+
+.content {
+    padding: 19px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 25px;
+}
+
+h2 {
+    margin: 24px 0 14px;
+    font-size: 20px;
+}
+
+h3 {
+    margin-top: 0;
+}
+
+.description {
+    color: #a9b7ab;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 12px 0 20px;
+}
+
+.primary {
+    width: 100%;
+    border: 1px solid #a0ff79;
+    background: linear-gradient(110deg, #28d908, #72ff28, #37ee0e);
+    border-radius: 15px;
+    padding: 17px 10px;
+    color: #071305;
+    font-size: 17px;
+    font-weight: 900;
+    box-shadow: 0 0 20px #49ff1655;
+}
+
+.primary:active {
+    transform: scale(.98);
+}
+
+.panel {
+    padding: 17px;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: linear-gradient(145deg, #102014, #09120b);
+    margin-bottom: 14px;
+}
+
+.back {
+    border: none;
+    background: none;
+    color: #a8c4a8;
+    padding: 20px 0;
+    font-size: 16px;
+}
+
+select {
+    width: 100%;
+    padding: 16px;
+    border: 1px solid #399f2d;
+    border-radius: 14px;
+    background: #0d1b10;
+    color: white;
+    font-weight: bold;
+    font-size: 17px;
+}
+
+.periods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.period {
+    background: #0b170e;
+    color: #c4d0c4;
+    padding: 17px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-weight: bold;
+}
+
+.period.active {
+    border-color: var(--green);
+    color: white;
+    background: #14350d;
+    box-shadow: 0 0 13px #49ff1633;
+}
+
+.result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.result-cell {
+    padding: 14px;
+    border: 1px solid var(--border);
+    background: #07120a;
+    border-radius: 12px;
+}
+
+.result-cell strong {
+    display: block;
+    margin-top: 7px;
+    font-size: 20px;
+}
+
+.history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.history-row:last-child {
+    border-bottom: none;
+}
+
+.tag {
+    color: var(--green);
+    border: 1px solid #34553a;
+    padding: 7px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.clear {
+    color: #ff6476;
+    background: none;
+    border: 1px solid #63333d;
+    padding: 9px;
+    border-radius: 9px;
+}
+
+.nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: #050d08f5;
+    border-top: 1px solid #2b4e2a;
+    backdrop-filter: blur(12px);
+    z-index: 100;
+}
+
+.nav button {
+    width: min(46%, 280px);
+    border: 1px solid transparent;
+    background: transparent;
+    color: #9ca89e;
+    border-radius: 14px;
+    padding: 10px;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+}
+
+.nav button.active {
+    color: var(--green);
+    background: #10290e;
+    border-color: #31762b;
+}
+
+.nav svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.candle {
+    animation: appear .5s ease both;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+<header class="header">
+
+<div class="logo">
+    <svg viewBox="0 0 64 64">
+        <path d="M12 25 L20 12 L44 12 L52 25 L48 47 L32 56 L16 47 Z"
+              fill="#17251a" stroke="#49ff16" stroke-width="2"/>
+        <path d="M19 23 L45 23 L47 39 L32 46 L17 39 Z"
+              fill="#020502"/>
+        <path d="M20 27 L30 33 L20 34 Z" fill="#49ff16"/>
+        <path d="M44 27 L34 33 L44 34 Z" fill="#49ff16"/>
+    </svg>
+</div>
+
+<div>
+    <div class="brand">Deal<span>Bot</span></div>
+    <div class="status">● ДЕМО • АНАЛИТИКА</div>
+</div>
+
+</header>
+
+<!-- ГЛАВНАЯ -->
+
+<main id="home">
+
+<div class="profile">
+    <div class="avatar" id="avatar">D</div>
+    <div>
+        <div class="username" id="username">Гость</div>
+        <div class="muted">Личный кабинет DealBot</div>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat">
+        <strong id="totalAnalyses">0</strong>
+        <small>Анализов</small>
+    </div>
+
+    <div class="stat">
+        <strong id="totalPairs">60</strong>
+        <small>Валютных пар</small>
+    </div>
+
+    <div class="stat">
+        <strong id="todayAnalyses">0</strong>
+        <small>Сегодня</small>
+    </div>
+</div>
+
+<div class="hero">
+
+    <div class="chart" id="heroChart"></div>
+
+    <div class="content">
+        <h1>Анализ графика</h1>
+
+        <p class="description">
+            DealBot — изучение свечных графиков,
+            изменения цены и диапазона на
+            демонстрационных данных.
+        </p>
+
+        <button class="primary" onclick="showPage('analysis')">
+            Получить анализ
+        </button>
+    </div>
+
+</div>
+
+<h2>Последние анализы</h2>
+
+<div class="panel" id="recentHistory"></div>
+
+</main>
+
+<!-- АНАЛИЗ -->
+
+<main id="analysis" hidden>
+
+<button class="back" onclick="showPage('home')">
+    ‹ Назад
+</button>
+
+<div class="hero">
+
+<div class="chart" id="sampleChart"></div>
+
+<div class="content">
+
+<h3>Валютная пара</h3>
+
+<select id="pair" onchange="updateChart()">
+
+<optgroup label="Обычные валютные пары — демо">
+
+<option>AUD/CAD</option>
+<option>AUD/CHF</option>
+<option>AUD/JPY</option>
+<option>AUD/USD</option>
+<option>CAD/CHF</option>
+<option>CAD/JPY</option>
+<option>CHF/JPY</option>
+<option>EUR/AUD</option>
+<option>EUR/CAD</option>
+<option>EUR/CHF</option>
+<option>EUR/JPY</option>
+<option selected>EUR/USD</option>
+<option>GBP/USD</option>
+<option>USD/CAD</option>
+<option>USD/CHF</option>
+<option>USD/JPY</option>
+
+</optgroup>
+
+<optgroup label="OTC валютные пары — демо">
+
+<option>AED/CNY OTC</option>
+<option>AUD/CAD OTC</option>
+<option>AUD/CHF OTC</option>
+<option>AUD/JPY OTC</option>
+<option>AUD/USD OTC</option>
+<option>BHD/CNY OTC</option>
+<option>CAD/CHF OTC</option>
+<option>CAD/JPY OTC</option>
+<option>CHF/JPY OTC</option>
+<option>CHF/NOK OTC</option>
+<option>EUR/CHF OTC</option>
+<option>EUR/HUF OTC</option>
+<option>EUR/JPY OTC</option>
+<option>EUR/TRY OTC</option>
+<option>EUR/USD OTC</option>
+<option>KES/USD OTC</option>
+<option>LBP/USD OTC</option>
+<option>MAD/USD OTC</option>
+<option>NGN/USD OTC</option>
+<option>OMR/CNY OTC</option>
+<option>QAR/CNY OTC</option>
+<option>SAR/CNY OTC</option>
+<option>TND/USD OTC</option>
+<option>UAH/USD OTC</option>
+<option>USD/ARS OTC</option>
+<option>USD/BDT OTC</option>
+<option>USD/BRL OTC</option>
+<option>USD/CAD OTC</option>
+<option>USD/CHF OTC</option>
+<option>USD/CNH OTC</option>
+<option>USD/COP OTC</option>
+<option>USD/DZD OTC</option>
+<option>USD/EGP OTC</option>
+<option>USD/IDR OTC</option>
+<option>USD/INR OTC</option>
+<option>USD/JPY OTC</option>
+<option>USD/MXN OTC</option>
+<option>USD/MYR OTC</option>
+<option>USD/PKR OTC</option>
+<option>USD/SGD OTC</option>
+<option>USD/THB OTC</option>
+<option>USD/VND OTC</option>
+<option>YER/USD OTC</option>
+<option>ZAR/USD OTC</option>
+
+</optgroup>
+
+</select>
+
+<h2>Период свечей</h2>
+
+<div class="periods">
+
+<button class="period active"
+        onclick="setPeriod(this, '1 мин')">
+    1 мин
+</button>
+
+<button class="period"
+        onclick="setPeriod(this, '5 мин')">
+    5 мин
+</button>
+
+<button class="period"
+        onclick="setPeriod(this, '15 мин')">
+    15 мин
+</button>
+
+<button class="period"
+        onclick="setPeriod(this, '1 час')">
+    1 час
+</button>
+
+</div>
+
+<button class="primary" onclick="runAnalysis()">
+    Получить анализ
+</button>
+
+<p class="muted">
+    Демонстрационные котировки.
+    Не являются реальными рыночными данными
+    или прогнозом.
+</p>
+
+</div>
+</div>
+
+<div class="panel" id="result"
+     style="margin-top:16px" hidden>
+</div>
+
+</main>
+
+<!-- ИСТОРИЯ -->
+
+<main id="history" hidden>
+
+<div class="history-header">
+    <h2>История анализов</h2>
+    <button class="clear" onclick="clearHistory()">
+        Очистить
+    </button>
+</div>
+
+<div class="panel" id="allHistory"></div>
+
+<p class="muted">
+    История сохраняется на вашем устройстве.
+</p>
+
+</main>
+
+</div>
+
+<!-- НИЖНЕЕ МЕНЮ -->
+
+<nav class="nav">
+
+<button class="active" id="navHome"
+        onclick="showPage('home')">
+
+    <svg viewBox="0 0 24 24">
+        <path d="M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9"/>
+    </svg>
+
+    Главная
+
+</button>
+
+<button id="navHistory"
+        onclick="showPage('history')">
+
+    <svg viewBox="0 0 24 24">
+        <path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/>
+    </svg>
+
+    История
+
+</button>
+
+</nav>
+
+<script>
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+// TELEGRAM
+
+const tg = window.Telegram?.WebApp;
+
+try {
+    tg?.ready();
+    tg?.expand();
+    tg?.setHeaderColor("#050a06");
+    tg?.setBackgroundColor("#050a06");
+} catch (error) {}
+
+const user = tg?.initDataUnsafe?.user;
+
+if (user) {
+
+    const name = user.username
+        ? "@" + user.username
+        : [user.first_name, user.last_name]
+            .filter(Boolean).join(" ") || "Гость";
+
+    $("username").textContent = name;
+
+    $("avatar").textContent =
+        name.replace("@", "")[0].toUpperCase();
+
+    if (user.photo_url?.startsWith("https://")) {
+
+        const img = new Image();
+
+        img.src = user.photo_url;
+        img.alt = "Аватар";
+
+        img.onload = () => {
+            $("avatar").replaceChildren(img);
+        };
+    }
+}
+
+// НАСТРОЙКИ
+
+let selectedPeriod = "1 мин";
+
+const storageKey = "dealbot-demo-v1:" +
+    (user?.id || "guest");
+
+let analyses = [];
+
+try {
+
+    const saved = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+
+        analyses = saved.filter(item =>
+            item &&
+            typeof item.pair === "string" &&
+            typeof item.period === "string" &&
+            Number.isFinite(item.date) &&
+            Number.isFinite(item.change)
+        ).slice(0, 100);
+
+    }
+
+} catch (error) {}
+
+function saveHistory() {
+
+    try {
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify(analyses)
+        );
+    } catch (error) {}
+
+}
+
+// НАВИГАЦИЯ
+
+function showPage(page) {
+
+    ["home", "analysis", "history"].forEach(id => {
+        $(id).hidden = id !== page;
+    });
+
+    $("navHome").classList.toggle(
+        "active", page !== "history"
+    );
+
+    $("navHistory").classList.toggle(
+        "active", page === "history"
+    );
+
+    if (page === "analysis") {
+        updateChart();
+    }
+
+    renderHistory();
+
+    window.scrollTo(0, 0);
+}
+
+function setPeriod(button, period) {
+
+    selectedPeriod = period;
+
+    document.querySelectorAll(".period")
+        .forEach(item => {
+            item.classList.remove("active");
+        });
+
+    button.classList.add("active");
+
+    updateChart();
+}
+
+// ДЕМОНСТРАЦИОННЫЕ СВЕЧИ
+
+function generateCandles(pair, period) {
+
+    let state = 2166136261;
+
+    for (const char of pair + period) {
+        state = Math.imul(
+            state ^ char.charCodeAt(0),
+            16777619
+        ) >>> 0;
+    }
+
+    function random() {
+        state = (
+            Math.imul(state, 1664525) + 1013904223
+        ) >>> 0;
+
+        return state / 4294967296;
+    }
+
+    let price = 100;
+
+    return Array.from({length: 30}, () => {
+
+        const open = price;
+
+        const close = open +
+            (random() - 0.48) * 1.4;
+
+        const high = Math.max(open, close) +
+            random() * 0.55;
+
+        const low = Math.min(open, close) -
+            random() * 0.55;
+
+        price = close;
+
+        return {open, close, high, low};
+
+    });
+
+}
+
+// ОТРИСОВКА ГРАФИКА
+
+function drawChart(id, candles) {
+
+    const min = Math.min(
+        ...candles.map(c => c.low)
+    ) - 0.2;
+
+    const max = Math.max(
+        ...candles.map(c => c.high)
+    ) + 0.2;
+
+    const y = price =>
+        8 + (max - price) / (max - min) * 164;
+
+    let svg = `
+        <svg viewBox="0 0 360 184"
+             preserveAspectRatio="none"
+             aria-label="Демонстрационный график">
+    `;
+
+    for (let i = 0; i <= 6; i++) {
+
+        svg += `
+            <line x1="0" y1="${i * 30}"
+                  x2="360" y2="${i * 30}"
+                  stroke="#214226" stroke-width=".6"/>
+        `;
+
+    }
+
+    for (let i = 0; i <= 12; i++) {
+
+        svg += `
+            <line x1="${i * 30}" y1="0"
+                  x2="${i * 30}" y2="184"
+                  stroke="#214226" stroke-width=".6"/>
+        `;
+
+    }
+
+    candles.forEach((c, i) => {
+
+        const x = 8 + i * 11.8;
+
+        const color = c.close >= c.open
+            ? "#49ff35"
+            : "#ff5268";
+
+        const top = Math.min(
+            y(c.open), y(c.close)
+        );
+
+        const height = Math.max(
+            1.5,
+            Math.abs(y(c.open) - y(c.close))
+        );
+
+        svg += `
+            <g class="candle"
+               style="animation-delay:${i * 12}ms">
+
+                <line x1="${x}"
+                      y1="${y(c.high)}"
+                      x2="${x}"
+                      y2="${y(c.low)}"
+                      stroke="${color}"/>
+
+                <rect x="${x - 3.5}"
+                      y="${top}"
+                      width="7"
+                      height="${height}"
+                      fill="${color}"
+                      rx="1"/>
+
+            </g>
+        `;
+
+    });
+
+    svg += "</svg>";
+
+    $(id).innerHTML = svg +
+        '<div class="chart-label">DEALBOT / DEMO</div>';
+
+}
+
+function updateChart() {
+
+    const candles = generateCandles(
+        $("pair").value,
+        selectedPeriod
+    );
+
+    drawChart("sampleChart", candles);
+
+    $("result").hidden = true;
+}
+
+// УЧЕБНЫЙ АНАЛИЗ
+
+function runAnalysis() {
+
+    const pair = $("pair").value;
+
+    const candles = generateCandles(
+        pair,
+        selectedPeriod
+    );
+
+    const first = candles[0].open;
+
+    const last = candles[candles.length - 1].close;
+
+    const change = (last / first - 1) * 100;
+
+    const high = Math.max(
+        ...candles.map(c => c.high)
+    );
+
+    const low = Math.min(
+        ...candles.map(c => c.low)
+    );
+
+    analyses.unshift({
+        pair: pair,
+        period: selectedPeriod,
+        date: Date.now(),
+        change: change
+    });
+
+    analyses = analyses.slice(0, 100);
+
+    saveHistory();
+
+    const result = $("result");
+
+    result.replaceChildren();
+
+    const title = document.createElement("h3");
+
+    title.textContent = pair + " • " + selectedPeriod;
+
+    result.append(title);
+
+    const grid = document.createElement("div");
+
+    grid.className = "result-grid";
+
+    const values = [
+        ["Изменение цены", formatChange(change)],
+        ["Диапазон", (high - low).toFixed(2)],
+        ["Количество свечей", "30"],
+        ["Цена закрытия", last.toFixed(2)]
+    ];
+
+    values.forEach(([label, value]) => {
+
+        const cell = document.createElement("div");
+
+        cell.className = "result-cell";
+
+        const text = document.createElement("span");
+
+        text.className = "muted";
+
+        text.textContent = label;
+
+        const number = document.createElement("strong");
+
+        number.textContent = value;
+
+        cell.append(text, number);
+
+        grid.append(cell);
+
+    });
+
+    result.append(grid);
+
+    const info = document.createElement("p");
+
+    info.className = "muted";
+
+    info.textContent =
+        "Результат анализа 30 синтетических свечей. Не прогноз рынка.";
+
+    result.append(info);
+
+    result.hidden = false;
+
+    renderHistory();
+
+    result.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+    });
+
+}
+
+function formatChange(value) {
+
+    return (value >= 0 ? "+" : "") +
+        value.toFixed(2) + "%";
+
+}
+
+// ИСТОРИЯ
+
+function renderList(id, items) {
+
+    const container = $(id);
+
+    container.replaceChildren();
+
+    if (!items.length) {
+
+        const empty = document.createElement("p");
+
+        empty.className = "muted";
+
+        empty.textContent = "Пока нет анализов.";
+
+        container.append(empty);
+
+        return;
+    }
+
+    items.forEach(item => {
+
+        const row = document.createElement("div");
+
+        row.className = "history-row";
+
+        const left = document.createElement("div");
+
+        const title = document.createElement("b");
+
+        title.textContent = item.pair;
+
+        const detail = document.createElement("div");
+
+        detail.className = "muted";
+
+        detail.textContent = item.period + " • " +
+            new Date(item.date).toLocaleString("ru-RU");
+
+        left.append(title, detail);
+
+        const tag = document.createElement("span");
+
+        tag.className = "tag";
+
+        tag.textContent = formatChange(item.change);
+
+        if (item.change < 0) {
+            tag.style.color = "#ff6476";
+        }
+
+        row.append(left, tag);
+
+        container.append(row);
+
+    });
+
+}
+
+function renderHistory() {
+
+    $("totalAnalyses").textContent = analyses.length;
+
+    $("totalPairs").textContent = $("pair").options.length;
+
+    $("todayAnalyses").textContent = analyses.filter(item =>
+        new Date(item.date).toDateString() ===
+        new Date().toDateString()
+    ).length;
+
+    renderList("recentHistory", analyses.slice(0, 3));
+
+    renderList("allHistory", analyses);
+
+}
+
+function clearHistory() {
+
+    if (!analyses.length) return;
+
+    if (confirm("Очистить историю анализов?")) {
+
+        analyses = [];
+
+        saveHistory();
+
+        renderHistory();
+
+    }
+
+}
+
+// ЗАПУСК DEALBOT
+
+drawChart(
+    "heroChart",
+    generateCandles("EUR/USD", "1 мин")
+);
+
+renderHistory();
+
+</script>
+
+</body>
+</html>
+
