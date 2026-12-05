@@ -21,7 +21,7 @@ MODEL_NAME = "gemini-2.5-flash"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 PO_SSID = """42["auth",{"token":"fDw_93vfWZ","balance":50000,"isFastHistory":true}]"""
 
-client = genai.Client(api_key=GEMINI_KEY) if GEMINI_KEY else None
+client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
 AGENTS = [
     {"id": "trend", "name": "1. Тренд-аналитик", "role": "Определяешь глобальный и локальный тренд по 200 свечам (1м) и направление движения."},
@@ -109,7 +109,6 @@ def get_recent_signals(limit: int = 30) -> list[dict]:
 
 
 def normalize_po_asset(pair: str) -> str:
-    # "EUR/USD OTC" -> "EURUSD_otc", "EUR/USD" -> "EURUSD"
     clean = pair.strip()
     is_otc = clean.upper().endswith("OTC")
     base = clean.replace("OTC", "").replace("otc", "").replace("/", "").strip()
@@ -152,7 +151,6 @@ async def fetch_po_candles_async(pair: str, count: int = 200) -> tuple[list[dict
     try:
         api = PocketOptionAsync(PO_SSID)
         await asyncio.sleep(2)
-        # 60 секунд = 1 минута, count = 200 свечей
         raw = await api.get_candles(asset, 60, count)
         candles = []
         for c in raw[-count:]:
@@ -183,31 +181,40 @@ def ask_agent(agent: dict, pair: str, timeframe: str, candles_tail: list[dict], 
             "reason": "Не задан GEMINI_API_KEY в переменных окружения.",
         }
 
-    prompt = (
-        f"Валютная пара: {pair}\n"
-        f"Таймфрейм: {timeframe}\n"
-        f"Прошлые сделки из памяти: {json.dumps(recent_history[-12:], ensure_ascii=False)}\n"
-        f"Последние 30 свечей (из 200 на 1м): {json.dumps(candles_tail, ensure_ascii=False)}\n\n"
-        "Дай голос строго в своей роли: vote (BUY/SELL/WAIT), confidence (0-100), reason (до 15 слов на русском)."
-    )
-    resp = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=agent["role"],
-            response_mime_type="application/json",
-            response_schema=VOTE_SCHEMA,
-            temperature=0.3,
-        ),
-    )
-    data = json.loads(resp.text)
-    return {
-        "id": agent["id"],
-        "name": agent["name"],
-        "vote": data.get("vote", "WAIT"),
-        "confidence": max(0, min(100, int(data.get("confidence", 50)))),
-        "reason": data.get("reason", ""),
-    }
+    try:
+        prompt = (
+            f"Валютная пара: {pair}\n"
+            f"Таймфрейм: {timeframe}\n"
+            f"Прошлые сделки из памяти: {json.dumps(recent_history[-12:], ensure_ascii=False)}\n"
+            f"Последние 30 свечей (из 200 на 1м): {json.dumps(candles_tail, ensure_ascii=False)}\n\n"
+            "Дай голос строго в своей роли: vote (BUY/SELL/WAIT), confidence (0-100), reason (до 15 слов на русском)."
+        )
+        resp = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=agent["role"],
+                response_mime_type="application/json",
+                response_schema=VOTE_SCHEMA,
+                temperature=0.3,
+            ),
+        )
+        data = json.loads(resp.text)
+        return {
+            "id": agent["id"],
+            "name": agent["name"],
+            "vote": data.get("vote", "WAIT"),
+            "confidence": max(0, min(100, int(data.get("confidence", 50)))),
+            "reason": data.get("reason", ""),
+        }
+    except Exception as exc:
+        return {
+            "id": agent["id"],
+            "name": agent["name"],
+            "vote": "WAIT",
+            "confidence": 0,
+            "reason": f"Сбой ИИ: {exc}",
+        }
 
 
 def ask_arbiter(pair: str, timeframe: str, votes: list[dict]) -> dict:
@@ -218,23 +225,30 @@ def ask_arbiter(pair: str, timeframe: str, votes: list[dict]) -> dict:
             "summary": "Добавь GEMINI_API_KEY в Environment на сервере.",
         }
 
-    prompt = (
-        f"Пара: {pair}, Таймфрейм: {timeframe}\n"
-        f"Голоса 10 аналитиков:\n{json.dumps(votes, ensure_ascii=False, indent=2)}\n\n"
-        "Ты Главный Арбитр. Взвесь голоса 10 аналитиков и выдай вердикт: "
-        "final_signal (BUY/SELL/WAIT), confidence (0-100), summary (до 25 слов на русском)."
-    )
-    resp = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction="Ты Главный Арбитр. Объединяешь 10 узких ИИ-аналитиков в один взвешенный сигнал.",
-            response_mime_type="application/json",
-            response_schema=ARBITER_SCHEMA,
-            temperature=0.2,
-        ),
-    )
-    return json.loads(resp.text)
+    try:
+        prompt = (
+            f"Пара: {pair}, Таймфрейм: {timeframe}\n"
+            f"Голоса 10 аналитиков:\n{json.dumps(votes, ensure_ascii=False, indent=2)}\n\n"
+            "Ты Главный Арбитр. Взвесь голоса 10 аналитиков и выдай вердикт: "
+            "final_signal (BUY/SELL/WAIT), confidence (0-100), summary (до 25 слов на русском)."
+        )
+        resp = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction="Ты Главный Арбитр. Объединяешь 10 узких ИИ-аналитиков в один взвешенный сигнал.",
+                response_mime_type="application/json",
+                response_schema=ARBITER_SCHEMA,
+                temperature=0.2,
+            ),
+        )
+        return json.loads(resp.text)
+    except Exception as exc:
+        return {
+            "final_signal": "WAIT",
+            "confidence": 0,
+            "summary": f"Сбой арбитра: {exc}",
+        }
 
 
 async def run_pipeline(pair: str, timeframe: str, candles: list[dict], recent_history: list[dict]):
@@ -250,8 +264,8 @@ async def run_pipeline(pair: str, timeframe: str, candles: list[dict], recent_hi
     for ag, item in zip(AGENTS, raw_votes):
         if isinstance(item, Exception):
             votes.append({
-                "id": agent["id"],
-                "name": agent["name"],
+                "id": ag["id"],
+                "name": ag["name"],
                 "vote": "WAIT",
                 "confidence": 0,
                 "reason": f"Ошибка: {item}",
