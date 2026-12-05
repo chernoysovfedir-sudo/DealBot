@@ -1,4 +1,4 @@
-
+ 
 import os
 import logging
 import secrets
@@ -40,7 +40,7 @@ PORT = int(os.getenv("PORT", "10000"))
 
 BANNER = (
     Path(__file__).resolve().parent
-    / "banner.jpg"
+    / "3e52bc51-61a3-45cd-a5da-b50c5e3f215b.png"
 )
 
 
