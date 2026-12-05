@@ -21,7 +21,7 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 
 DB_PATH = "dealbot_memory.db"
 FIXED_TIMEFRAME = "1m"
-CANDLES_LIMIT = 200
+CANDLES_LIMIT = 100
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 PO_SSID = os.environ.get("PO_SSID", "").strip()
@@ -115,7 +115,7 @@ async def fetch_po_candles_async(pair: str, count: int = CANDLES_LIMIT) -> tuple
 
     asset = normalize_po_asset(pair)
     api = PocketOptionAsync(PO_SSID)
-    await asyncio.sleep(2)
+    await asyncio.sleep(1)
     raw = await api.get_candles(asset, 60, count)
     candles = []
     for c in raw[-count:]:
@@ -130,8 +130,20 @@ async def fetch_po_candles_async(pair: str, count: int = CANDLES_LIMIT) -> tuple
     return candles, "POCKET_OPTION_LIVE"
 
 
-def get_candles_200_1m(pair: str) -> tuple[list[dict], str]:
+def get_candles_1m(pair: str) -> tuple[list[dict], str]:
     return asyncio.run(fetch_po_candles_async(pair, CANDLES_LIMIT))
+
+
+def _compact_candles(candles: list[dict]) -> list[list[float]]:
+    return [
+        [
+            float(c["open"]),
+            float(c["high"]),
+            float(c["low"]),
+            float(c["close"]),
+        ]
+        for c in candles
+    ]
 
 
 def _extract_json(text: str) -> dict:
@@ -175,7 +187,7 @@ def _wait_votes(reason: str) -> list[dict]:
 
 
 def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list[dict], recent_history: list[dict]) -> tuple[list[dict], dict]:
-    history_200 = candles[-CANDLES_LIMIT:] if candles else []
+    history_candles = candles[-CANDLES_LIMIT:] if candles else []
 
     if gemini_client is None or genai_types is None:
         msg = "В окружении не задан валидный ASCII GEMINI_API_KEY или не установлен google-genai."
@@ -185,20 +197,31 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
             "summary": f"[Gemini] {msg}",
         }
 
-    if len(history_200) < CANDLES_LIMIT:
-        msg = f"Требуется {CANDLES_LIMIT} свечей 1m, получено {len(history_200)}."
+    if len(history_candles) < CANDLES_LIMIT:
+        msg = f"Требуется {CANDLES_LIMIT} свечей 1m, получено {len(history_candles)}."
         return _wait_votes(msg), {
             "final_signal": "WAIT",
             "confidence": 0,
             "summary": f"[Gemini] {msg}",
         }
 
+    compact_series = _compact_candles(history_candles)
+    compact_last = compact_series[-1]
+    compact_history = [
+        {
+            "pair": item.get("pair"),
+            "signal": item.get("final_signal"),
+            "outcome": item.get("outcome"),
+        }
+        for item in recent_history[-5:]
+    ]
+
     system_prompt = (
-        "Ты — единый аналитический движок Gemini для оценки рынка по 1-минутным свечам (1m). "
-        "Опирайся ТОЛЬКО на переданные 200 свечей (open, high, low, close), источник данных и историю сделок. "
+        f"Ты — единый аналитический движок Gemini для оценки рынка по 1-минутным свечам (1m). "
+        f"Опирайся ТОЛЬКО на переданные {CANDLES_LIMIT} свечей в формате [open,high,low,close], источник данных и историю сделок. "
         "Запрещено выдумывать цены, уровни или факты, которых нет во входных данных. "
-        "Внутри одного ответа ты сам выполняешь все 10 ролей: "
-        "1) Тренд по 200 свечам 1m, 2) Свечной анализ, 3) Уровни поддержки/сопротивления, "
+        f"Внутри одного ответа ты сам выполняешь все 10 ролей по {CANDLES_LIMIT} свечам 1m: "
+        "1) Тренд, 2) Свечной анализ, 3) Уровни поддержки/сопротивления, "
         "4) Импульс, 5) Волатильность и шум, 6) Специфика OTC/пары и шпили, 7) Точка входа на текущей 1m-свече, "
         "8) Сверка с прошлыми сделками WIN/LOSS, 9) Риск-контроль (WAIT при высоком шуме/флэте), 10) Контр-сценарий/ловушка толпы. "
         "После оценки всех 10 ролей выдай ОДИН итоговый ответ, куда с большей вероятностью пойдёт рынок: "
@@ -208,12 +231,12 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
 
     user_prompt = (
         f"Пара: {pair}\n"
-        f"Таймфрейм: {timeframe} (строго 1-минутные свечи)\n"
-        f"Источник свечей: {source}\n"
-        f"Количество свечей в выборке: {len(history_200)} (ровно {CANDLES_LIMIT} свечей по 1m)\n"
-        f"Последняя свеча 1m: {json.dumps(history_200[-1], ensure_ascii=False)}\n"
-        f"История свечей 1m (от старых к новым): {json.dumps(history_200, ensure_ascii=False)}\n"
-        f"Прошлые сделки из памяти: {json.dumps(recent_history[-12:], ensure_ascii=False)}\n\n"
+        f"ТФ: {timeframe}\n"
+        f"Источник: {source}\n"
+        f"Свечей: {len(compact_series)} ([open,high,low,close] от старых к новым)\n"
+        f"Последняя свеча: {json.dumps(compact_last, separators=(',', ':'))}\n"
+        f"Свечи: {json.dumps(compact_series, separators=(',', ':'))}\n"
+        f"История сделок: {json.dumps(compact_history, ensure_ascii=False, separators=(',', ':'))}\n\n"
         "Верни JSON строго такого формата:\n"
         "{\n"
         '  "final_signal": "BUY" | "SELL" | "WAIT",\n'
@@ -251,7 +274,7 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
 
         final_signal = _norm_signal(data.get("final_signal"), "WAIT")
         conf = _clamp_conf(data.get("confidence"), 0)
-        summary = str(data.get("summary", "")).strip() or f"По {len(history_200)} свечам 1m вероятнее сценарий {final_signal}."
+        summary = str(data.get("summary", "")).strip() or f"По {len(history_candles)} свечам 1m вероятнее сценарий {final_signal}."
 
         raw_roles = data.get("roles") if isinstance(data.get("roles"), list) else []
         by_id = {
@@ -311,7 +334,7 @@ def index():
 @app.get("/api/candles")
 def api_candles():
     pair = request.args.get("pair", "EUR/USD")
-    candles, source = get_candles_200_1m(pair)
+    candles, source = get_candles_1m(pair)
     return jsonify({
         "pair": pair,
         "timeframe": FIXED_TIMEFRAME,
@@ -330,12 +353,12 @@ def api_analyze():
     source = str(data.get("source", "POCKET_OPTION_LIVE"))
 
     if not isinstance(candles, list) or len(candles) < CANDLES_LIMIT:
-        candles, source = get_candles_200_1m(pair)
+        candles, source = get_candles_1m(pair)
 
-    history_200 = candles[-CANDLES_LIMIT:]
+    history_candles = candles[-CANDLES_LIMIT:]
     recent_history = get_recent_signals(limit=30)
-    votes, arbiter = analyze_with_gemini_1m(pair, FIXED_TIMEFRAME, source, history_200, recent_history)
-    entry_price = history_200[-1]["close"] if history_200 else None
+    votes, arbiter = analyze_with_gemini_1m(pair, FIXED_TIMEFRAME, source, history_candles, recent_history)
+    entry_price = history_candles[-1]["close"] if history_candles else None
     signal_id = save_signal(pair, FIXED_TIMEFRAME, mode, arbiter, entry_price)
 
     return jsonify({
