@@ -1,25 +1,24 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#050a06">
-<title>DealBot</title>
-
+<title>DealBot • 10 AI Analyzer</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
 <style>
 :root {
     color-scheme: dark;
     --green: #49ff16;
+    --red: #ff5268;
+    --warn: #ffbe2e;
     --bg: #050a06;
     --panel: #0b160e;
     --border: #24482a;
     --muted: #97a49a;
 }
 
-* {
+*, *::before, *::after {
     box-sizing: border-box;
 }
 
@@ -34,7 +33,7 @@ body {
     display: none !important;
 }
 
-button, select {
+button, select, input {
     font: inherit;
     cursor: pointer;
 }
@@ -55,8 +54,8 @@ button, select {
 }
 
 .logo {
-    width: 58px;
-    height: 58px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     border: 2px solid var(--green);
     box-shadow: 0 0 18px #49ff1655;
@@ -66,12 +65,12 @@ button, select {
 }
 
 .logo svg {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
 }
 
 .brand {
-    font-size: 29px;
+    font-size: 27px;
     font-weight: 900;
 }
 
@@ -82,19 +81,19 @@ button, select {
 .status {
     color: var(--green);
     font-size: 12px;
-    margin-top: 5px;
+    margin-top: 4px;
 }
 
 .profile {
     display: flex;
     align-items: center;
     gap: 13px;
-    margin: 24px 0;
+    margin: 20px 0;
 }
 
 .avatar {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
     border: 2px solid var(--green);
     border-radius: 50%;
     background: #142919;
@@ -102,7 +101,7 @@ button, select {
     display: grid;
     place-items: center;
     overflow: hidden;
-    font-size: 23px;
+    font-size: 22px;
     font-weight: bold;
 }
 
@@ -113,36 +112,36 @@ button, select {
 }
 
 .username {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: bold;
 }
 
 .muted {
     color: var(--muted);
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 1.5;
 }
 
 .stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
 }
 
 .stat {
     border: 1px solid var(--border);
-    border-radius: 17px;
+    border-radius: 16px;
     background: linear-gradient(145deg, #102014, #09120b);
-    padding: 17px 5px;
+    padding: 15px 5px;
     text-align: center;
 }
 
 .stat strong {
     display: block;
-    font-size: 26px;
+    font-size: 24px;
     color: var(--green);
-    margin-bottom: 6px;
+    margin-bottom: 5px;
 }
 
 .stat small {
@@ -152,14 +151,14 @@ button, select {
 
 .hero {
     border: 1px solid #399f2d;
-    border-radius: 23px;
+    border-radius: 22px;
     overflow: hidden;
     background: linear-gradient(160deg, #102715, #09130c);
     box-shadow: 0 0 24px #39ff141a;
 }
 
 .chart {
-    height: 200px;
+    height: 210px;
     position: relative;
     background: radial-gradient(ellipse at top left, #25621c55, transparent 70%), #08140b;
 }
@@ -176,118 +175,149 @@ button, select {
     font-size: 10px;
     color: #a8c4a8;
     background: #07100bdd;
-    padding: 6px 9px;
+    padding: 5px 8px;
     border-radius: 7px;
 }
 
 .content {
-    padding: 19px;
+    padding: 18px;
 }
 
-h1 {
-    margin: 0;
-    font-size: 25px;
-}
-
-h2 {
-    margin: 24px 0 14px;
-    font-size: 20px;
-}
-
-h3 {
-    margin-top: 0;
-}
-
-.description {
-    color: #a9b7ab;
-    font-size: 14px;
-    line-height: 1.6;
-    margin: 12px 0 20px;
-}
+h1 { margin: 0; font-size: 23px; }
+h2 { margin: 22px 0 12px; font-size: 19px; }
+h3 { margin: 0 0 10px; font-size: 16px; }
 
 .primary {
     width: 100%;
     border: 1px solid #a0ff79;
     background: linear-gradient(110deg, #28d908, #72ff28, #37ee0e);
-    border-radius: 15px;
-    padding: 17px 10px;
+    border-radius: 14px;
+    padding: 15px 10px;
     color: #071305;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 900;
-    box-shadow: 0 0 20px #49ff1655;
+    box-shadow: 0 0 18px #49ff1644;
+    margin-top: 10px;
 }
 
-.primary:active {
-    transform: scale(.98);
+.primary:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.secondary-btn {
+    width: 100%;
+    border: 1px solid #399f2d;
+    background: #102614;
+    color: #e4f7e4;
+    border-radius: 12px;
+    padding: 12px;
+    font-weight: bold;
+    margin-top: 8px;
 }
 
 .panel {
-    padding: 17px;
+    padding: 16px;
     border: 1px solid var(--border);
     border-radius: 17px;
     background: linear-gradient(145deg, #102014, #09120b);
     margin-bottom: 14px;
 }
 
-.back {
-    border: none;
-    background: none;
-    color: #a8c4a8;
-    padding: 20px 0;
-    font-size: 16px;
-}
-
 select {
     width: 100%;
-    padding: 16px;
+    padding: 14px;
     border: 1px solid #399f2d;
-    border-radius: 14px;
+    border-radius: 13px;
     background: #0d1b10;
     color: white;
     font-weight: bold;
-    font-size: 17px;
+    font-size: 16px;
+    margin-bottom: 12px;
 }
 
-.periods {
+.badge-1m {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--green);
+    background: #14350d;
+    color: var(--green);
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.verdict-box {
+    border: 1px solid #399f2d;
+    background: #071309;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+}
+
+.verdict-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.signal-pill {
+    font-size: 20px;
+    font-weight: 900;
+    padding: 6px 14px;
+    border-radius: 10px;
+}
+
+.signal-BUY { background: #143d11; color: var(--green); border: 1px solid var(--green); }
+.signal-SELL { background: #3d1118; color: var(--red); border: 1px solid var(--red); }
+.signal-WAIT { background: #3a2d0d; color: var(--warn); border: 1px solid var(--warn); }
+
+.agent-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #1b3620;
+}
+
+.agent-row:last-child {
+    border-bottom: none;
+}
+
+.vote-chip {
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 8px;
+    border-radius: 7px;
+    white-space: nowrap;
+}
+
+.outcome-bar {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-bottom: 22px;
+    margin-top: 12px;
 }
 
-.period {
-    background: #0b170e;
-    color: #c4d0c4;
-    padding: 17px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
+.btn-win {
+    background: #143d11;
+    color: var(--green);
+    border: 1px solid var(--green);
+    border-radius: 11px;
+    padding: 11px;
     font-weight: bold;
 }
 
-.period.active {
-    border-color: var(--green);
-    color: white;
-    background: #14350d;
-    box-shadow: 0 0 13px #49ff1633;
-}
-
-.result-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.result-cell {
-    padding: 14px;
-    border: 1px solid var(--border);
-    background: #07120a;
-    border-radius: 12px;
-}
-
-.result-cell strong {
-    display: block;
-    margin-top: 7px;
-    font-size: 20px;
+.btn-loss {
+    background: #3d1118;
+    color: var(--red);
+    border: 1px solid var(--red);
+    border-radius: 11px;
+    padding: 11px;
+    font-weight: bold;
 }
 
 .history-row {
@@ -295,7 +325,7 @@ select {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 15px 0;
+    padding: 12px 0;
     border-bottom: 1px solid var(--border);
 }
 
@@ -303,37 +333,15 @@ select {
     border-bottom: none;
 }
 
-.tag {
-    color: var(--green);
-    border: 1px solid #34553a;
-    padding: 7px;
-    border-radius: 8px;
-    font-size: 12px;
-}
-
-.history-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.clear {
-    color: #ff6476;
-    background: none;
-    border: 1px solid #63333d;
-    padding: 9px;
-    border-radius: 9px;
-}
-
 .nav {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     background: #050d08f5;
     border-top: 1px solid #2b4e2a;
     backdrop-filter: blur(12px);
@@ -341,15 +349,13 @@ select {
 }
 
 .nav button {
-    width: min(46%, 280px);
     border: 1px solid transparent;
     background: transparent;
     color: #9ca89e;
-    border-radius: 14px;
-    padding: 10px;
-    display: grid;
-    justify-items: center;
-    gap: 6px;
+    border-radius: 12px;
+    padding: 9px 4px;
+    font-size: 12px;
+    font-weight: bold;
 }
 
 .nav button.active {
@@ -358,810 +364,339 @@ select {
     border-color: #31762b;
 }
 
-.nav svg {
-    width: 26px;
-    height: 26px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.candle {
-    animation: appear .5s ease both;
-}
-
-@keyframes appear {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    * {
-        animation: none !important;
-    }
+input[type="range"] {
+    width: 100%;
+    accent-color: var(--green);
+    margin: 10px 0;
 }
 </style>
 </head>
-
 <body>
-
 <div id="app">
 
 <header class="header">
-
-<div class="logo">
-    <svg viewBox="0 0 64 64">
-        <path d="M12 25 L20 12 L44 12 L52 25 L48 47 L32 56 L16 47 Z"
-              fill="#17251a" stroke="#49ff16" stroke-width="2"/>
-        <path d="M19 23 L45 23 L47 39 L32 46 L17 39 Z"
-              fill="#020502"/>
-        <path d="M20 27 L30 33 L20 34 Z" fill="#49ff16"/>
-        <path d="M44 27 L34 33 L44 34 Z" fill="#49ff16"/>
-    </svg>
-</div>
-
-<div>
-    <div class="brand">Deal<span>Bot</span></div>
-    <div class="status">● ДЕМО • АНАЛИТИКА</div>
-</div>
-
+    <div class="logo">
+        <svg viewBox="0 0 64 64">
+            <path d="M12 25 L20 12 L44 12 L52 25 L48 47 L32 56 L16 47 Z" fill="#17251a" stroke="#49ff16" stroke-width="2"/>
+            <path d="M19 23 L45 23 L47 39 L32 46 L17 39 Z" fill="#020502"/>
+            <path d="M20 27 L30 33 L20 34 Z" fill="#49ff16"/>
+            <path d="M44 27 L34 33 L44 34 Z" fill="#49ff16"/>
+        </svg>
+    </div>
+    <div>
+        <div class="brand">Deal<span>Bot</span></div>
+        <div class="status" id="feedStatus">● 10 AI АГЕНТОВ • ТАЙМФРЕЙМ 1 МИН</div>
+    </div>
 </header>
 
-<!-- ГЛАВНАЯ -->
-
+<!-- ГЛАВНАЯ / LIVE АНАЛИЗ -->
 <main id="home">
-
-<div class="profile">
-    <div class="avatar" id="avatar">D</div>
-    <div>
-        <div class="username" id="username">Гость</div>
-        <div class="muted">Личный кабинет DealBot</div>
-    </div>
-</div>
-
-<div class="stats">
-
-    <div class="stat">
-        <strong id="totalAnalyses">0</strong>
-        <small>Анализов</small>
+    <div class="profile">
+        <div class="avatar" id="avatar">D</div>
+        <div>
+            <div class="username" id="username">Гость</div>
+            <div class="muted">Личный терминал 10 ИИ-аналитиков</div>
+        </div>
     </div>
 
-    <div class="stat">
-        <strong id="totalPairs">60</strong>
-        <small>Валютных пар</small>
+    <div class="stats">
+        <div class="stat">
+            <strong id="statTotal">0</strong>
+            <small>Сигналов</small>
+        </div>
+        <div class="stat">
+            <strong id="statWinrate">0%</strong>
+            <small>Винрейт</small>
+        </div>
+        <div class="stat">
+            <strong id="statPairs">60</strong>
+            <small>Пар (OTC + FX)</small>
+        </div>
     </div>
 
-    <div class="stat">
-        <strong id="todayAnalyses">0</strong>
-        <small>Сегодня</small>
+    <div class="hero">
+        <div class="chart" id="liveChart"></div>
+        <div class="content">
+            <h3>Валютная пара Pocket Option</h3>
+            <select id="pair" onchange="loadCandles()">
+                <optgroup label="Обычные валютные пары">
+                    <option>AUD/CAD</option><option>AUD/CHF</option><option>AUD/JPY</option><option>AUD/USD</option>
+                    <option>CAD/CHF</option><option>CAD/JPY</option><option>CHF/JPY</option><option>EUR/AUD</option>
+                    <option>EUR/CAD</option><option>EUR/CHF</option><option>EUR/JPY</option><option selected>EUR/USD</option>
+                    <option>GBP/USD</option><option>USD/CAD</option><option>USD/CHF</option><option>USD/JPY</option>
+                </optgroup>
+                <optgroup label="OTC валютные пары">
+                    <option>AED/CNY OTC</option><option>AUD/CAD OTC</option><option>AUD/CHF OTC</option><option>AUD/JPY OTC</option>
+                    <option>AUD/USD OTC</option><option>BHD/CNY OTC</option><option>CAD/CHF OTC</option><option>CAD/JPY OTC</option>
+                    <option>CHF/JPY OTC</option><option>CHF/NOK OTC</option><option>EUR/CHF OTC</option><option>EUR/HUF OTC</option>
+                    <option>EUR/JPY OTC</option><option>EUR/TRY OTC</option><option>EUR/USD OTC</option><option>KES/USD OTC</option>
+                    <option>LBP/USD OTC</option><option>MAD/USD OTC</option><option>NGN/USD OTC</option><option>OMR/CNY OTC</option>
+                    <option>QAR/CNY OTC</option><option>SAR/CNY OTC</option><option>TND/USD OTC</option><option>UAH/USD OTC</option>
+                    <option>USD/ARS OTC</option><option>USD/BDT OTC</option><option>USD/BRL OTC</option><option>USD/CAD OTC</option>
+                    <option>USD/CHF OTC</option><option>USD/CNH OTC</option><option>USD/COP OTC</option><option>USD/DZD OTC</option>
+                    <option>USD/EGP OTC</option><option>USD/IDR OTC</option><option>USD/INR OTC</option><option>USD/JPY OTC</option>
+                    <option>USD/MXN OTC</option><option>USD/MYR OTC</option><option>USD/PKR OTC</option><option>USD/SGD OTC</option>
+                    <option>USD/THB OTC</option><option>USD/VND OTC</option><option>YER/USD OTC</option><option>ZAR/USD OTC</option>
+                </optgroup>
+            </select>
+
+            <div class="badge-1m">Таймфрейм: 1 минута • 200 свечей</div>
+
+            <button class="secondary-btn" onclick="loadCandles()">Обновить котировки (200 свечей)</button>
+            <button class="primary" id="analyzeBtn" onclick="runAnalysis('live')">Запустить 10 ИИ-аналитиков</button>
+        </div>
     </div>
 
-</div>
-
-<div class="hero">
-
-    <div class="chart" id="heroChart"></div>
-
-    <div class="content">
-
-        <h1>Анализ графика</h1>
-
-        <p class="description">
-            DealBot — изучение свечных графиков,
-            изменения цены и диапазона на
-            демонстрационных данных.
-        </p>
-
-        <button class="primary" onclick="showPage('analysis')">
-            Получить анализ
-        </button>
-
-    </div>
-
-</div>
-
-<h2>Последние анализы</h2>
-
-<div class="panel" id="recentHistory"></div>
-
+    <div class="panel" id="resultPanel" style="margin-top:16px" hidden></div>
 </main>
 
-<!-- АНАЛИЗ -->
+<!-- МАШИНА ВРЕМЕНИ (200 СВЕЧЕЙ НАЗАД) -->
+<main id="timemachine" hidden>
+    <h2>⏪ Машина времени (200 свечей назад)</h2>
+    <p class="muted">Отмотай график на любую из 200 минутных свечей назад, прогони 10 ИИ-аналитиков и проверь, что произошло на следующей свече.</p>
 
-<main id="analysis" hidden>
+    <div class="hero">
+        <div class="chart" id="tmChart"></div>
+        <div class="content">
+            <div>Срез графика: <b id="tmIndexLabel">150 / 200</b> свечей</div>
+            <input type="range" id="tmSlider" min="30" max="199" value="150" oninput="updateTimeMachine()">
+            <button class="primary" id="tmAnalyzeBtn" onclick="runAnalysis('timemachine')">Прогнать 10 ИИ в этой точке</button>
+            <button class="secondary-btn" onclick="stepForwardTM()">Шаг вперёд (+1 свеча 1м)</button>
+        </div>
+    </div>
 
-<button class="back" onclick="showPage('home')">
-    ‹ Назад
-</button>
-
-<div class="hero">
-
-<div class="chart" id="sampleChart"></div>
-
-<div class="content">
-
-<h3>Валютная пара</h3>
-
-<select id="pair" onchange="updateChart()">
-
-<optgroup label="Обычные валютные пары — демо">
-
-<option>AUD/CAD</option>
-<option>AUD/CHF</option>
-<option>AUD/JPY</option>
-<option>AUD/USD</option>
-<option>CAD/CHF</option>
-<option>CAD/JPY</option>
-<option>CHF/JPY</option>
-<option>EUR/AUD</option>
-<option>EUR/CAD</option>
-<option>EUR/CHF</option>
-<option>EUR/JPY</option>
-<option selected>EUR/USD</option>
-<option>GBP/USD</option>
-<option>USD/CAD</option>
-<option>USD/CHF</option>
-<option>USD/JPY</option>
-
-</optgroup>
-
-<optgroup label="OTC валютные пары — демо">
-
-<option>AED/CNY OTC</option>
-<option>AUD/CAD OTC</option>
-<option>AUD/CHF OTC</option>
-<option>AUD/JPY OTC</option>
-<option>AUD/USD OTC</option>
-<option>BHD/CNY OTC</option>
-<option>CAD/CHF OTC</option>
-<option>CAD/JPY OTC</option>
-<option>CHF/JPY OTC</option>
-<option>CHF/NOK OTC</option>
-<option>EUR/CHF OTC</option>
-<option>EUR/HUF OTC</option>
-<option>EUR/JPY OTC</option>
-<option>EUR/TRY OTC</option>
-<option>EUR/USD OTC</option>
-<option>KES/USD OTC</option>
-<option>LBP/USD OTC</option>
-<option>MAD/USD OTC</option>
-<option>NGN/USD OTC</option>
-<option>OMR/CNY OTC</option>
-<option>QAR/CNY OTC</option>
-<option>SAR/CNY OTC</option>
-<option>TND/USD OTC</option>
-<option>UAH/USD OTC</option>
-<option>USD/ARS OTC</option>
-<option>USD/BDT OTC</option>
-<option>USD/BRL OTC</option>
-<option>USD/CAD OTC</option>
-<option>USD/CHF OTC</option>
-<option>USD/CNH OTC</option>
-<option>USD/COP OTC</option>
-<option>USD/DZD OTC</option>
-<option>USD/EGP OTC</option>
-<option>USD/IDR OTC</option>
-<option>USD/INR OTC</option>
-<option>USD/JPY OTC</option>
-<option>USD/MXN OTC</option>
-<option>USD/MYR OTC</option>
-<option>USD/PKR OTC</option>
-<option>USD/SGD OTC</option>
-<option>USD/THB OTC</option>
-<option>USD/VND OTC</option>
-<option>YER/USD OTC</option>
-<option>ZAR/USD OTC</option>
-
-</optgroup>
-
-</select>
-
-<h2>Период свечей</h2>
-
-<div class="periods">
-
-<button class="period active"
-        onclick="setPeriod(this, '5 сек')">
-    5 сек
-</button>
-
-<button class="period"
-        onclick="setPeriod(this, '15 сек')">
-    15 сек
-</button>
-
-<button class="period"
-        onclick="setPeriod(this, '30 сек')">
-    30 сек
-</button>
-
-<button class="period"
-        onclick="setPeriod(this, '1 мин')">
-    1 мин
-</button>
-
-</div>
-
-<button class="primary" onclick="runAnalysis()">
-    Получить анализ
-</button>
-
-<p class="muted">
-    Демонстрационные котировки.
-    Не являются реальными рыночными данными
-    или прогнозом.
-</p>
-
-</div>
-</div>
-
-<div class="panel" id="result"
-     style="margin-top:16px" hidden>
-</div>
-
+    <div class="panel" id="tmResultPanel" style="margin-top:16px" hidden></div>
 </main>
 
-<!-- ИСТОРИЯ -->
-
+<!-- ПАМЯТЬ СДЕЛОК -->
 <main id="history" hidden>
-
-<div class="history-header">
-
-    <h2>История анализов</h2>
-
-    <button class="clear" onclick="clearHistory()">
-        Очистить
-    </button>
-
-</div>
-
-<div class="panel" id="allHistory"></div>
-
-<p class="muted">
-    История сохраняется на вашем устройстве.
-</p>
-
+    <h2>Память прошлых сделок</h2>
+    <p class="muted">Исторический критик (ИИ №8) учитывает эти сделки при следующих прогнозах.</p>
+    <div class="panel" id="historyList"></div>
 </main>
 
 </div>
-
-<!-- НИЖНЕЕ МЕНЮ -->
 
 <nav class="nav">
-
-<button class="active" id="navHome"
-        onclick="showPage('home')">
-
-    <svg viewBox="0 0 24 24">
-        <path d="M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9"/>
-    </svg>
-
-    Главная
-
-</button>
-
-<button id="navHistory"
-        onclick="showPage('history')">
-
-    <svg viewBox="0 0 24 24">
-        <path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/>
-    </svg>
-
-    История
-
-</button>
-
+    <button class="active" id="navHome" onclick="showPage('home')">LIVE 1M</button>
+    <button id="navTM" onclick="showPage('timemachine')">Машина времени</button>
+    <button id="navHistory" onclick="showPage('history')">Память</button>
 </nav>
 
 <script>
-
 "use strict";
 
 const $ = id => document.getElementById(id);
-
-// TELEGRAM
-
 const tg = window.Telegram?.WebApp;
 
 try {
-
     tg?.ready();
     tg?.expand();
     tg?.setHeaderColor("#050a06");
     tg?.setBackgroundColor("#050a06");
-
-} catch (error) {}
+} catch (e) {}
 
 const user = tg?.initDataUnsafe?.user;
-
 if (user) {
-
-    const name = user.username
-        ? "@" + user.username
-        : [user.first_name, user.last_name]
-            .filter(Boolean).join(" ") || "Гость";
-
+    const name = user.username ? "@" + user.username : [user.first_name, user.last_name].filter(Boolean).join(" ") || "Гость";
     $("username").textContent = name;
-
-    $("avatar").textContent =
-        name.replace("@", "")[0].toUpperCase();
-
-    if (user.photo_url?.startsWith("https://")) {
-
-        const img = new Image();
-
-        img.src = user.photo_url;
-        img.alt = "Аватар";
-
-        img.onload = () => {
-            $("avatar").replaceChildren(img);
-        };
-
-    }
-
+    $("avatar").textContent = name.replace("@", "")[0].toUpperCase();
 }
 
-// НАСТРОЙКИ
-
-let selectedPeriod = "5 сек";
-
-const storageKey = "dealbot-demo-v1:" +
-    (user?.id || "guest");
-
-let analyses = [];
-
-try {
-
-    const saved = JSON.parse(
-        localStorage.getItem(storageKey) || "[]"
-    );
-
-    if (Array.isArray(saved)) {
-
-        analyses = saved.filter(item =>
-            item &&
-            typeof item.pair === "string" &&
-            typeof item.period === "string" &&
-            Number.isFinite(item.date) &&
-            Number.isFinite(item.change)
-        ).slice(0, 100);
-
-    }
-
-} catch (error) {}
-
-function saveHistory() {
-
-    try {
-
-        localStorage.setItem(
-            storageKey,
-            JSON.stringify(analyses)
-        );
-
-    } catch (error) {}
-
-}
-
-// НАВИГАЦИЯ
+let allCandles200 = [];
+let currentSource = "LOADING";
+let historyItems = [];
 
 function showPage(page) {
-
-    ["home", "analysis", "history"].forEach(id => {
-        $(id).hidden = id !== page;
-    });
-
-    $("navHome").classList.toggle(
-        "active", page !== "history"
-    );
-
-    $("navHistory").classList.toggle(
-        "active", page === "history"
-    );
-
-    if (page === "analysis") {
-        updateChart();
-    }
-
-    renderHistory();
-
+    ["home", "timemachine", "history"].forEach(id => $(id).hidden = id !== page);
+    $("navHome").classList.toggle("active", page === "home");
+    $("navTM").classList.toggle("active", page === "timemachine");
+    $("navHistory").classList.toggle("active", page === "history");
+    if (page === "timemachine") updateTimeMachine();
+    if (page === "history") renderHistory();
     window.scrollTo(0, 0);
-
 }
 
-// ВЫБОР ПЕРИОДА
+function drawChart(containerId, candles, labelText) {
+    const visible = candles.slice(-45);
+    if (!visible.length) return;
 
-function setPeriod(button, period) {
+    const min = Math.min(...visible.map(c => c.low));
+    const max = Math.max(...visible.map(c => c.high));
+    const span = (max - min) || 0.0001;
+    const y = p => 12 + (max - p) / span * 176;
 
-    selectedPeriod = period;
-
-    document.querySelectorAll(".period")
-        .forEach(item => {
-            item.classList.remove("active");
-        });
-
-    button.classList.add("active");
-
-    updateChart();
-
-}
-
-// ДЕМОНСТРАЦИОННЫЕ СВЕЧИ
-
-function generateCandles(pair, period) {
-
-    let state = 2166136261;
-
-    for (const char of pair + period) {
-
-        state = Math.imul(
-            state ^ char.charCodeAt(0),
-            16777619
-        ) >>> 0;
-
+    let svg = `<svg viewBox="0 0 360 200" preserveAspectRatio="none">`;
+    for (let i = 0; i <= 5; i++) {
+        svg += `<line x1="0" y1="${i * 40}" x2="360" y2="${i * 40}" stroke="#1c3a22" stroke-width="0.7"/>`;
     }
 
-    function random() {
-
-        state = (
-            Math.imul(state, 1664525) + 1013904223
-        ) >>> 0;
-
-        return state / 4294967296;
-
-    }
-
-    let price = 100;
-
-    return Array.from({length: 30}, () => {
-
-        const open = price;
-
-        const close = open +
-            (random() - 0.48) * 1.4;
-
-        const high = Math.max(open, close) +
-            random() * 0.55;
-
-        const low = Math.min(open, close) -
-            random() * 0.55;
-
-        price = close;
-
-        return {open, close, high, low};
-
+    const step = 344 / visible.length;
+    visible.forEach((c, i) => {
+        const x = 8 + i * step + step / 2;
+        const color = c.close >= c.open ? "#49ff16" : "#ff5268";
+        const top = Math.min(y(c.open), y(c.close));
+        const h = Math.max(2, Math.abs(y(c.open) - y(c.close)));
+        svg += `
+            <line x1="${x}" y1="${y(c.high)}" x2="${x}" y2="${y(c.low)}" stroke="${color}" stroke-width="1.1"/>
+            <rect x="${x - step * 0.32}" y="${top}" width="${Math.max(2, step * 0.64)}" height="${h}" fill="${color}" rx="1"/>
+        `;
     });
-
+    svg += `</svg><div class="chart-label">${labelText}</div>`;
+    $(containerId).innerHTML = svg;
 }
 
-// ОТРИСОВКА ГРАФИКА
+async function loadCandles() {
+    const pair = $("pair").value;
+    $("feedStatus").textContent = "● ЗАГРУЗКА 200 СВЕЧЕЙ (1М)...";
+    try {
+        const res = await fetch(`/api/candles?pair=${encodeURIComponent(pair)}`);
+        const data = await res.json();
+        allCandles200 = data.candles || [];
+        currentSource = data.source || "UNKNOWN";
+        $("feedStatus").textContent = `● ${currentSource} • 1М`;
+        drawChart("liveChart", allCandles200, `${pair} • 1М • ${currentSource}`);
+        updateTimeMachine();
+    } catch (err) {
+        $("feedStatus").textContent = "● ОШИБКА ПОДКЛЮЧЕНИЯ К СЕРВЕРУ";
+    }
+}
 
-function drawChart(id, candles) {
+function updateTimeMachine() {
+    const idx = parseInt($("tmSlider").value, 10);
+    $("tmIndexLabel").textContent = `${idx} / ${allCandles200.length || 200}`;
+    const slice = allCandles200.slice(0, idx);
+    drawChart("tmChart", slice, `${$("pair").value} • ОТМОТКА #${idx}`);
+}
 
-    const min = Math.min(
-        ...candles.map(c => c.low)
-    ) - 0.2;
+function stepForwardTM() {
+    const slider = $("tmSlider");
+    const next = Math.min(200, parseInt(slider.value, 10) + 1);
+    slider.value = next;
+    updateTimeMachine();
+}
 
-    const max = Math.max(
-        ...candles.map(c => c.high)
-    ) + 0.2;
+async function runAnalysis(mode) {
+    const pair = $("pair").value;
+    const isTM = mode === "timemachine";
+    const btn = isTM ? $("tmAnalyzeBtn") : $("analyzeBtn");
+    const panel = isTM ? $("tmResultPanel") : $("resultPanel");
 
-    const y = price =>
-        8 + (max - price) / (max - min) * 164;
+    const idx = parseInt($("tmSlider").value, 10);
+    const slice = isTM ? allCandles200.slice(0, idx) : allCandles200;
 
-    let svg = `
-        <svg viewBox="0 0 360 184"
-             preserveAspectRatio="none"
-             aria-label="Демонстрационный график">
+    btn.disabled = true;
+    btn.textContent = "Опрос 10 ИИ-аналитиков...";
+
+    try {
+        const res = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                pair,
+                mode,
+                source: currentSource,
+                candles: slice
+            })
+        });
+        const data = await res.json();
+        historyItems = data.history || [];
+        renderStats();
+        renderAnalysisResult(panel, data);
+    } catch (err) {
+        panel.hidden = false;
+        panel.textContent = "Ошибка запроса к 10 ИИ: " + err.message;
+    } finally {
+        btn.disabled = false;
+        btn.textContent = isTM ? "Прогнать 10 ИИ в этой точке" : "Запустить 10 ИИ-аналитиков";
+    }
+}
+
+function renderAnalysisResult(panel, data) {
+    const arb = data.arbiter || {};
+    const votes = data.votes || [];
+    const sig = arb.final_signal || "WAIT";
+
+    panel.hidden = false;
+    panel.innerHTML = `
+        <div class="verdict-box">
+            <div class="verdict-top">
+                <div>
+                    <div class="muted">Вердикт Главного Арбитра</div>
+                    <strong>Уверенность: ${arb.confidence || 0}%</strong>
+                </div>
+                <span class="signal-pill signal-${sig}">${sig}</span>
+            </div>
+            <div class="muted">${arb.summary || ""}</div>
+            <div class="outcome-bar">
+                <button class="btn-win" onclick="markOutcome(${data.signal_id}, 'WIN')">Зашла в ПЛЮС (WIN)</button>
+                <button class="btn-loss" onclick="markOutcome(${data.signal_id}, 'LOSS')">Зашла в МИНУС (LOSS)</button>
+            </div>
+        </div>
+        <h3>Голоса 10 ИИ-ролей:</h3>
+        <div id="votesContainer"></div>
     `;
 
-    for (let i = 0; i <= 6; i++) {
-
-        svg += `
-            <line x1="0" y1="${i * 30}"
-                  x2="360" y2="${i * 30}"
-                  stroke="#214226" stroke-width=".6"/>
-        `;
-
-    }
-
-    for (let i = 0; i <= 12; i++) {
-
-        svg += `
-            <line x1="${i * 30}" y1="0"
-                  x2="${i * 30}" y2="184"
-                  stroke="#214226" stroke-width=".6"/>
-        `;
-
-    }
-
-    candles.forEach((c, i) => {
-
-        const x = 8 + i * 11.8;
-
-        const color = c.close >= c.open
-            ? "#49ff35"
-            : "#ff5268";
-
-        const top = Math.min(
-            y(c.open), y(c.close)
-        );
-
-        const height = Math.max(
-            1.5,
-            Math.abs(y(c.open) - y(c.close))
-        );
-
-        svg += `
-            <g class="candle"
-               style="animation-delay:${i * 12}ms">
-
-                <line x1="${x}"
-                      y1="${y(c.high)}"
-                      x2="${x}"
-                      y2="${y(c.low)}"
-                      stroke="${color}"/>
-
-                <rect x="${x - 3.5}"
-                      y="${top}"
-                      width="7"
-                      height="${height}"
-                      fill="${color}"
-                      rx="1"/>
-
-            </g>
-        `;
-
-    });
-
-    svg += "</svg>";
-
-    $(id).innerHTML = svg +
-        '<div class="chart-label">DEALBOT / DEMO</div>';
-
-}
-
-function updateChart() {
-
-    const candles = generateCandles(
-        $("pair").value,
-        selectedPeriod
-    );
-
-    drawChart("sampleChart", candles);
-
-    $("result").hidden = true;
-
-}
-
-// ДЕМОНСТРАЦИОННЫЙ АНАЛИЗ
-
-function runAnalysis() {
-
-    const pair = $("pair").value;
-
-    const candles = generateCandles(
-        pair,
-        selectedPeriod
-    );
-
-    const first = candles[0].open;
-
-    const last = candles[candles.length - 1].close;
-
-    const change = (last / first - 1) * 100;
-
-    const high = Math.max(
-        ...candles.map(c => c.high)
-    );
-
-    const low = Math.min(
-        ...candles.map(c => c.low)
-    );
-
-    analyses.unshift({
-
-        pair: pair,
-        period: selectedPeriod,
-        date: Date.now(),
-        change: change
-
-    });
-
-    analyses = analyses.slice(0, 100);
-
-    saveHistory();
-
-    const result = $("result");
-
-    result.replaceChildren();
-
-    const title = document.createElement("h3");
-
-    title.textContent = pair + " • " + selectedPeriod;
-
-    result.append(title);
-
-    const grid = document.createElement("div");
-
-    grid.className = "result-grid";
-
-    const values = [
-
-        ["Изменение цены", formatChange(change)],
-        ["Диапазон", (high - low).toFixed(2)],
-        ["Количество свечей", "30"],
-        ["Цена закрытия", last.toFixed(2)]
-
-    ];
-
-    values.forEach(([label, value]) => {
-
-        const cell = document.createElement("div");
-
-        cell.className = "result-cell";
-
-        const text = document.createElement("span");
-
-        text.className = "muted";
-
-        text.textContent = label;
-
-        const number = document.createElement("strong");
-
-        number.textContent = value;
-
-        cell.append(text, number);
-
-        grid.append(cell);
-
-    });
-
-    result.append(grid);
-
-    const info = document.createElement("p");
-
-    info.className = "muted";
-
-    info.textContent =
-        "Результат анализа 30 синтетических свечей. Не прогноз рынка.";
-
-    result.append(info);
-
-    result.hidden = false;
-
-    renderHistory();
-
-    result.scrollIntoView({
-
-        behavior: "smooth",
-        block: "nearest"
-
-    });
-
-}
-
-function formatChange(value) {
-
-    return (value >= 0 ? "+" : "") +
-        value.toFixed(2) + "%";
-
-}
-
-// ИСТОРИЯ
-
-function renderList(id, items) {
-
-    const container = $(id);
-
-    container.replaceChildren();
-
-    if (!items.length) {
-
-        const empty = document.createElement("p");
-
-        empty.className = "muted";
-
-        empty.textContent = "Пока нет анализов.";
-
-        container.append(empty);
-
-        return;
-
-    }
-
-    items.forEach(item => {
-
+    const vc = panel.querySelector("#votesContainer");
+    votes.forEach(v => {
         const row = document.createElement("div");
-
-        row.className = "history-row";
-
-        const left = document.createElement("div");
-
-        const title = document.createElement("b");
-
-        title.textContent = item.pair;
-
-        const detail = document.createElement("div");
-
-        detail.className = "muted";
-
-        detail.textContent = item.period + " • " +
-            new Date(item.date).toLocaleString("ru-RU");
-
-        left.append(title, detail);
-
-        const tag = document.createElement("span");
-
-        tag.className = "tag";
-
-        tag.textContent = formatChange(item.change);
-
-        if (item.change < 0) {
-            tag.style.color = "#ff6476";
-        }
-
-        row.append(left, tag);
-
-        container.append(row);
-
+        row.className = "agent-row";
+        row.innerHTML = `
+            <div>
+                <b>${v.name}</b>
+                <div class="muted">${v.reason || ""}</div>
+            </div>
+            <span class="vote-chip signal-${v.vote}">${v.vote} ${v.confidence}%</span>
+        `;
+        vc.appendChild(row);
     });
+}
 
+async function markOutcome(signalId, outcome) {
+    const res = await fetch("/api/outcome", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signal_id: signalId, outcome })
+    });
+    const data = await res.json();
+    if (data.history) {
+        historyItems = data.history;
+        renderStats();
+        renderHistory();
+    }
+}
+
+function renderStats() {
+    $("statTotal").textContent = historyItems.length;
+    $("statPairs").textContent = $("pair").options.length;
+    const closed = historyItems.filter(i => i.outcome === "WIN" || i.outcome === "LOSS");
+    const wins = closed.filter(i => i.outcome === "WIN").length;
+    const wr = closed.length ? Math.round((wins / closed.length) * 100) : 0;
+    $("statWinrate").textContent = wr + "%";
 }
 
 function renderHistory() {
-
-    $("totalAnalyses").textContent = analyses.length;
-
-    $("totalPairs").textContent = $("pair").options.length;
-
-    $("todayAnalyses").textContent = analyses.filter(item =>
-
-        new Date(item.date).toDateString() ===
-        new Date().toDateString()
-
-    ).length;
-
-    renderList("recentHistory", analyses.slice(0, 3));
-
-    renderList("allHistory", analyses);
-
-}
-
-function clearHistory() {
-
-    if (!analyses.length) return;
-
-    if (confirm("Очистить историю анализов?")) {
-
-        analyses = [];
-
-        saveHistory();
-
-        renderHistory();
-
+    const box = $("historyList");
+    box.replaceChildren();
+    if (!historyItems.length) {
+        box.innerHTML = `<p class="muted">Пока нет сохранённых сделок.</p>`;
+        return;
     }
-
+    historyItems.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-row";
+        row.innerHTML = `
+            <div>
+                <b>${item.pair}</b> • <span class="muted">${item.mode.toUpperCase()}</span>
+                <div class="muted">Сигнал: ${item.final_signal} (${item.confidence}%)</div>
+            </div>
+            <span class="vote-chip signal-${item.outcome === 'WIN' ? 'BUY' : item.outcome === 'LOSS' ? 'SELL' : 'WAIT'}">${item.outcome}</span>
+        `;
+        box.appendChild(row);
+    });
 }
 
-// ЗАПУСК DEALBOT
-
-drawChart(
-    "heroChart",
-    generateCandles("EUR/USD", "5 сек")
-);
-
-renderHistory();
-
+loadCandles();
 </script>
-
 </body>
 </html>
