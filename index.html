@@ -428,6 +428,7 @@ select {
 </div>
 
 <div class="stats">
+
     <div class="stat">
         <strong id="totalAnalyses">0</strong>
         <small>Анализов</small>
@@ -442,6 +443,7 @@ select {
         <strong id="todayAnalyses">0</strong>
         <small>Сегодня</small>
     </div>
+
 </div>
 
 <div class="hero">
@@ -449,6 +451,7 @@ select {
     <div class="chart" id="heroChart"></div>
 
     <div class="content">
+
         <h1>Анализ графика</h1>
 
         <p class="description">
@@ -460,6 +463,7 @@ select {
         <button class="primary" onclick="showPage('analysis')">
             Получить анализ
         </button>
+
     </div>
 
 </div>
@@ -565,23 +569,23 @@ select {
 <div class="periods">
 
 <button class="period active"
+        onclick="setPeriod(this, '5 сек')">
+    5 сек
+</button>
+
+<button class="period"
+        onclick="setPeriod(this, '15 сек')">
+    15 сек
+</button>
+
+<button class="period"
+        onclick="setPeriod(this, '30 сек')">
+    30 сек
+</button>
+
+<button class="period"
         onclick="setPeriod(this, '1 мин')">
     1 мин
-</button>
-
-<button class="period"
-        onclick="setPeriod(this, '5 мин')">
-    5 мин
-</button>
-
-<button class="period"
-        onclick="setPeriod(this, '15 мин')">
-    15 мин
-</button>
-
-<button class="period"
-        onclick="setPeriod(this, '1 час')">
-    1 час
 </button>
 
 </div>
@@ -610,10 +614,13 @@ select {
 <main id="history" hidden>
 
 <div class="history-header">
+
     <h2>История анализов</h2>
+
     <button class="clear" onclick="clearHistory()">
         Очистить
     </button>
+
 </div>
 
 <div class="panel" id="allHistory"></div>
@@ -665,10 +672,12 @@ const $ = id => document.getElementById(id);
 const tg = window.Telegram?.WebApp;
 
 try {
+
     tg?.ready();
     tg?.expand();
     tg?.setHeaderColor("#050a06");
     tg?.setBackgroundColor("#050a06");
+
 } catch (error) {}
 
 const user = tg?.initDataUnsafe?.user;
@@ -695,12 +704,14 @@ if (user) {
         img.onload = () => {
             $("avatar").replaceChildren(img);
         };
+
     }
+
 }
 
 // НАСТРОЙКИ
 
-let selectedPeriod = "1 мин";
+let selectedPeriod = "5 сек";
 
 const storageKey = "dealbot-demo-v1:" +
     (user?.id || "guest");
@@ -730,10 +741,12 @@ try {
 function saveHistory() {
 
     try {
+
         localStorage.setItem(
             storageKey,
             JSON.stringify(analyses)
         );
+
     } catch (error) {}
 
 }
@@ -761,7 +774,10 @@ function showPage(page) {
     renderHistory();
 
     window.scrollTo(0, 0);
+
 }
+
+// ВЫБОР ПЕРИОДА
 
 function setPeriod(button, period) {
 
@@ -775,6 +791,7 @@ function setPeriod(button, period) {
     button.classList.add("active");
 
     updateChart();
+
 }
 
 // ДЕМОНСТРАЦИОННЫЕ СВЕЧИ
@@ -784,18 +801,22 @@ function generateCandles(pair, period) {
     let state = 2166136261;
 
     for (const char of pair + period) {
+
         state = Math.imul(
             state ^ char.charCodeAt(0),
             16777619
         ) >>> 0;
+
     }
 
     function random() {
+
         state = (
             Math.imul(state, 1664525) + 1013904223
         ) >>> 0;
 
         return state / 4294967296;
+
     }
 
     let price = 100;
@@ -918,9 +939,10 @@ function updateChart() {
     drawChart("sampleChart", candles);
 
     $("result").hidden = true;
+
 }
 
-// УЧЕБНЫЙ АНАЛИЗ
+// ДЕМОНСТРАЦИОННЫЙ АНАЛИЗ
 
 function runAnalysis() {
 
@@ -946,10 +968,12 @@ function runAnalysis() {
     );
 
     analyses.unshift({
+
         pair: pair,
         period: selectedPeriod,
         date: Date.now(),
         change: change
+
     });
 
     analyses = analyses.slice(0, 100);
@@ -971,10 +995,12 @@ function runAnalysis() {
     grid.className = "result-grid";
 
     const values = [
+
         ["Изменение цены", formatChange(change)],
         ["Диапазон", (high - low).toFixed(2)],
         ["Количество свечей", "30"],
         ["Цена закрытия", last.toFixed(2)]
+
     ];
 
     values.forEach(([label, value]) => {
@@ -1015,8 +1041,10 @@ function runAnalysis() {
     renderHistory();
 
     result.scrollIntoView({
+
         behavior: "smooth",
         block: "nearest"
+
     });
 
 }
@@ -1047,6 +1075,7 @@ function renderList(id, items) {
         container.append(empty);
 
         return;
+
     }
 
     items.forEach(item => {
@@ -1095,8 +1124,10 @@ function renderHistory() {
     $("totalPairs").textContent = $("pair").options.length;
 
     $("todayAnalyses").textContent = analyses.filter(item =>
+
         new Date(item.date).toDateString() ===
         new Date().toDateString()
+
     ).length;
 
     renderList("recentHistory", analyses.slice(0, 3));
@@ -1125,7 +1156,7 @@ function clearHistory() {
 
 drawChart(
     "heroChart",
-    generateCandles("EUR/USD", "1 мин")
+    generateCandles("EUR/USD", "5 сек")
 );
 
 renderHistory();
@@ -1134,4 +1165,3 @@ renderHistory();
 
 </body>
 </html>
-
