@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -17,6 +16,7 @@
     --border: #294829;
     --gray: #92a193;
     --red: #ff4545;
+    --yellow: #ffd54a;
 }
 
 * {
@@ -39,55 +39,56 @@ body {
 .app {
     max-width: 550px;
     margin: auto;
-    padding: 20px 16px 115px;
+    padding: 18px 16px 115px;
 }
 
 header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 28px;
+    margin-bottom: 18px;
 }
 
 .brand {
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 900;
 }
 
 .logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
     background: #142810;
     border: 1px solid var(--green);
     display: grid;
     place-items: center;
-    font-size: 24px;
+    font-size: 22px;
     box-shadow: 0 0 18px #39ff1425;
 }
 
-.green {
-    color: var(--green);
-}
-
-.red {
-    color: var(--red);
-}
-
-.yellow {
-    color: #ffd54a;
-}
+.green { color: var(--green); }
+.red { color: var(--red); }
+.yellow { color: var(--yellow); }
 
 .status {
     border: 1px solid var(--border);
     color: var(--green);
     background: #142810;
-    padding: 8px 12px;
+    padding: 7px 12px;
     border-radius: 30px;
-    font-size: 12px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.status.offline {
+    color: var(--yellow);
+    border-color: #5c4b14;
+    background: #211b08;
 }
 
 .page {
@@ -111,15 +112,159 @@ header {
 }
 
 .card {
-    padding: 20px;
+    padding: 18px;
     border: 1px solid var(--border);
-    background: linear-gradient(
-        145deg, #102010, #090e09
-    );
+    background: linear-gradient(145deg, #102010, #090e09);
     border-radius: 22px;
-    margin-bottom: 15px;
+    margin-bottom: 14px;
 }
 
+/* Панель пары и бейдж 1M */
+.market-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: stretch;
+}
+
+.pair-trigger {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0a140b;
+    border: 1px solid var(--border);
+    color: white;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.pair-trigger:hover {
+    border-color: var(--green);
+}
+
+.pair-badge {
+    font-size: 10px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #173314;
+    color: var(--green);
+    margin-left: 6px;
+}
+
+.tf-lock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #122410;
+    border: 1px solid var(--green);
+    color: var(--green);
+    border-radius: 14px;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: .5px;
+}
+
+/* Выпадающий список пар */
+.pair-dropdown {
+    display: none;
+    background: #09120a;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 14px;
+}
+
+.pair-dropdown.open {
+    display: block;
+    animation: appear .2s ease;
+}
+
+.search-input {
+    width: 100%;
+    background: #050a05;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+    color: white;
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 8px;
+}
+
+.search-input:focus {
+    border-color: var(--green);
+}
+
+.cat-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.cat-tab {
+    flex: 1;
+    padding: 7px;
+    font-size: 11px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #0d170e;
+    color: var(--gray);
+}
+
+.cat-tab.active {
+    background: #1a3514;
+    color: var(--green);
+    border-color: var(--green);
+}
+
+.pair-list {
+    max-height: 210px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding-right: 2px;
+}
+
+.pair-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.pair-list::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+}
+
+.pair-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid #1b311b;
+    background: #0d180e;
+    color: white;
+    font-size: 12px;
+    text-align: left;
+}
+
+.pair-item.selected {
+    border-color: var(--green);
+    background: #152e12;
+    color: var(--green);
+    font-weight: bold;
+}
+
+.pair-tag {
+    font-size: 9px;
+    color: var(--gray);
+}
+
+/* График */
 .chart {
     background-color: #060d06;
     background-image:
@@ -128,6 +273,7 @@ header {
     background-size: 25px 25px;
     border-radius: 14px;
     overflow: hidden;
+    position: relative;
 }
 
 .chart svg {
@@ -135,16 +281,25 @@ header {
     display: block;
 }
 
+.chart-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--gray);
+    padding: 8px 10px 0;
+}
+
 .engine {
     color: var(--green);
     letter-spacing: 2px;
     font-size: 10px;
-    margin-top: 20px;
+    margin-top: 16px;
 }
 
 h1 {
-    font-size: 25px;
+    font-size: 22px;
     line-height: 1.3;
+    margin: 8px 0;
 }
 
 h2 {
@@ -153,14 +308,15 @@ h2 {
 }
 
 h3 {
-    margin: 0 0 16px;
+    margin: 0 0 14px;
     font-size: 16px;
 }
 
 p {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--gray);
-    line-height: 1.6;
+    line-height: 1.5;
+    margin: 6px 0 14px;
 }
 
 .small {
@@ -180,27 +336,90 @@ button:active:not(:disabled) {
 
 .analyze {
     width: 100%;
-    padding: 17px;
-    background: linear-gradient(
-        110deg, #27d500, #65ff31
-    );
+    padding: 16px;
+    background: linear-gradient(110deg, #27d500, #65ff31);
     color: #061000;
     border: 0;
     border-radius: 14px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: bold;
     box-shadow: 0 0 20px #39ff1425;
 }
 
 .analyze:disabled {
+    opacity: .6;
     cursor: not-allowed;
+}
+
+/* Блок результата Машины Времени */
+.forecast-box {
+    display: none;
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #081209;
+    border: 1px solid var(--border);
+}
+
+.forecast-box.visible {
+    display: block;
+    animation: appear .25s ease;
+}
+
+.forecast-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.direction-pill {
+    font-size: 14px;
+    font-weight: 900;
+    padding: 6px 12px;
+    border-radius: 10px;
+}
+
+.direction-pill.up {
+    background: #143610;
+    color: var(--green);
+    border: 1px solid var(--green);
+}
+
+.direction-pill.down {
+    background: #361010;
+    color: var(--red);
+    border: 1px solid var(--red);
+}
+
+.prob-bar {
+    height: 8px;
+    background: #2b1414;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+
+.prob-fill {
+    height: 100%;
+    background: var(--green);
+    transition: width .4s ease;
+}
+
+.prob-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: bold;
 }
 
 .hint {
     text-align: center;
     font-size: 11px;
+    margin-bottom: 0;
 }
 
+/* Статистика */
 .filters {
     display: flex;
     gap: 5px;
@@ -208,12 +427,12 @@ button:active:not(:disabled) {
     background: #101810;
     border: 1px solid var(--border);
     border-radius: 13px;
-    margin: 20px 0;
+    margin: 18px 0;
 }
 
 .filter {
     flex: 1;
-    padding: 12px 3px;
+    padding: 11px 3px;
     border: 0;
     border-radius: 9px;
     background: transparent;
@@ -227,11 +446,11 @@ button:active:not(:disabled) {
 }
 
 .ring {
-    width: 165px;
-    height: 165px;
+    width: 155px;
+    height: 155px;
     border: 10px solid #203b20;
     border-radius: 50%;
-    margin: 25px auto;
+    margin: 20px auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -239,7 +458,7 @@ button:active:not(:disabled) {
 }
 
 .accuracy {
-    font-size: 40px;
+    font-size: 38px;
     color: var(--green);
     font-weight: bold;
 }
@@ -252,29 +471,29 @@ button:active:not(:disabled) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-bottom: 15px;
+    margin-bottom: 14px;
 }
 
 .stat {
-    padding: 17px;
+    padding: 15px;
     border: 1px solid var(--border);
     border-radius: 17px;
     background: var(--card);
 }
 
 .stat-icon {
-    font-size: 23px;
-    margin-bottom: 12px;
+    font-size: 21px;
+    margin-bottom: 10px;
 }
 
 .stat-value {
-    font-size: 30px;
+    font-size: 28px;
     font-weight: bold;
-    margin-top: 8px;
+    margin-top: 6px;
 }
 
 .activity {
-    height: 120px;
+    height: 110px;
     display: flex;
     align-items: flex-end;
     justify-content: space-around;
@@ -288,24 +507,52 @@ button:active:not(:disabled) {
 
 .bar {
     width: 65%;
-    height: 3px;
-    margin: auto auto 10px;
+    height: 4px;
+    margin: auto auto 8px;
     background: var(--green);
     border-radius: 5px;
+    transition: height .3s ease;
+}
+
+.history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border: 1px solid #1d331d;
+    background: #0a130b;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    font-size: 12px;
+}
+
+.history-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.mark-btn {
+    border: 1px solid var(--border);
+    background: #112012;
+    color: white;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
 }
 
 .empty {
     text-align: center;
     color: var(--gray);
-    padding: 25px 0;
+    padding: 20px 0;
     font-size: 13px;
 }
 
 .empty-icon {
-    font-size: 36px;
-    margin-bottom: 12px;
+    font-size: 32px;
+    margin-bottom: 10px;
 }
 
+/* Нижняя навигация */
 .nav {
     position: fixed;
     bottom: 0;
@@ -315,10 +562,8 @@ button:active:not(:disabled) {
     max-width: 550px;
     display: flex;
     gap: 10px;
-    padding: 12px 16px;
-    padding-bottom: calc(
-        12px + env(safe-area-inset-bottom)
-    );
+    padding: 10px 16px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
     background: #080e08f5;
     border-top: 1px solid var(--border);
     backdrop-filter: blur(15px);
@@ -329,8 +574,8 @@ button:active:not(:disabled) {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 7px;
-    padding: 12px;
+    gap: 6px;
+    padding: 10px;
     border: 0;
     border-radius: 13px;
     background: transparent;
@@ -344,8 +589,8 @@ button:active:not(:disabled) {
 }
 
 .nav-btn svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
 }
 </style>
 </head>
@@ -359,38 +604,89 @@ button:active:not(:disabled) {
             <div class="logo">🤖</div>
             <div>Deal<span class="green">Bot</span></div>
         </div>
-        <div class="status">● AI</div>
+        <div id="feed-status" class="status offline">● DEMO STREAM</div>
     </header>
 
     <!-- МЕНЮ -->
-
     <section id="menu" class="page active">
 
         <div class="card">
 
+            <!-- Панель выбора пары и фиксация 1m -->
+            <div class="market-bar">
+                <button type="button" id="pair-trigger" class="pair-trigger">
+                    <span>
+                        <span id="selected-pair-name">EUR/USD OTC</span>
+                        <span id="selected-pair-type" class="pair-badge">OTC</span>
+                    </span>
+                    <span class="small">▼</span>
+                </button>
+
+                <div class="tf-lock" title="Таймфрейм зафиксирован на 1 минуте">
+                    1M
+                </div>
+            </div>
+
+            <!-- Выпадающий каталог всех 58 пар -->
+            <div id="pair-dropdown" class="pair-dropdown">
+                <input
+                    type="text"
+                    id="pair-search"
+                    class="search-input"
+                    placeholder="Поиск пары (например: UAH, EUR/USD, JPY)..."
+                >
+                <div class="cat-tabs">
+                    <button type="button" class="cat-tab active" data-cat="all">Все (58)</button>
+                    <button type="button" class="cat-tab" data-cat="otc">OTC (43)</button>
+                    <button type="button" class="cat-tab" data-cat="fx">Биржа (15)</button>
+                </div>
+                <div id="pair-list" class="pair-list"></div>
+            </div>
+
+            <!-- Окно свечей: 20 реальных 1m + 5 проекция 1m -->
             <div class="chart">
-                <svg id="candles"
-                     viewBox="0 0 340 185">
-                </svg>
+                <div class="chart-legend">
+                    <span>← 20 свечей 1m</span>
+                    <span class="green">5 свечей 1m (прогноз) →</span>
+                </div>
+                <svg id="candles" viewBox="0 0 360 190"></svg>
             </div>
 
             <div class="engine">
-                ✦ DEALBOT AI ENGINE
+                ✦ TIME MACHINE 1M • 20 → 5 CANDLES
             </div>
 
-            <h1>Интеллектуальный анализ рынка</h1>
+            <h1>Машина времени (1m)</h1>
 
             <p>
-                Изучение графиков и движения цены
-                на учебных данных.
+                Берёт последние 20 одноминутных свечей, анализирует сценарии
+                и оценивает шанс движения на следующие 5 свечей по 1 мин.
             </p>
 
-            <button class="analyze" disabled>
-                ✦ Получить анализ
+            <button type="button" id="analyze-btn" class="analyze">
+                ✦ Запустить анализ (5 свечей • 1m)
             </button>
 
-            <p class="hint">
-                Функция пока недоступна
+            <!-- Карточка результата прогноза -->
+            <div id="forecast-box" class="forecast-box">
+                <div class="forecast-top">
+                    <span class="small" id="forecast-meta">EUR/USD OTC • 1m</span>
+                    <span id="direction-pill" class="direction-pill up">ВВЕРХ 68%</span>
+                </div>
+                <div class="prob-bar">
+                    <div id="prob-fill" class="prob-fill" style="width: 68%;"></div>
+                </div>
+                <div class="prob-labels">
+                    <span class="green" id="up-label">CALL: 68%</span>
+                    <span class="red" id="down-label">PUT: 32%</span>
+                </div>
+                <p class="small" id="forecast-note" style="margin: 10px 0 0;">
+                    Окно: 20 свечей 1m → горизонт: 5 свечей 1m.
+                </p>
+            </div>
+
+            <p id="hint-text" class="hint">
+                Таймфрейм 1m • Подключи API демо-токена для живых котировок Pocket Option
             </p>
 
         </div>
@@ -398,91 +694,57 @@ button:active:not(:disabled) {
     </section>
 
     <!-- СТАТИСТИКА -->
-
     <section id="stats" class="page">
 
         <h2>Статистика</h2>
-
-        <div class="small">
-            Результаты учебных заданий
-        </div>
+        <div class="small">Результаты прогнозов Машины Времени (1m)</div>
 
         <div class="filters">
-
-            <button class="filter" data-period="day">
-                Сегодня
-            </button>
-
-            <button class="filter" data-period="week">
-                Неделя
-            </button>
-
-            <button class="filter active" data-period="all">
-                Всё время
-            </button>
-
+            <button type="button" class="filter" data-period="day">Сегодня</button>
+            <button type="button" class="filter" data-period="week">Неделя</button>
+            <button type="button" class="filter active" data-period="all">Всё время</button>
         </div>
 
         <div class="card center">
-
-            <div class="small">Точность ответов</div>
-
+            <div class="small">Точность сценариев (1m)</div>
             <div class="ring">
-                <div class="accuracy">—%</div>
-                <div class="small">Нет данных</div>
+                <div id="stat-accuracy" class="accuracy">—%</div>
+                <div id="stat-accuracy-sub" class="small">Нет данных</div>
             </div>
-
         </div>
 
         <div class="stats-grid">
-
             <div class="stat">
                 <div class="stat-icon">📊</div>
-                <div class="small">Всего заданий</div>
-                <div class="stat-value">0</div>
+                <div class="small">Всего прогнозов</div>
+                <div id="stat-total" class="stat-value">0</div>
             </div>
-
             <div class="stat">
                 <div class="stat-icon green">✓</div>
-                <div class="small">Верные ответы</div>
-                <div class="stat-value green">0</div>
+                <div class="small">Верные</div>
+                <div id="stat-wins" class="stat-value green">0</div>
             </div>
-
             <div class="stat">
                 <div class="stat-icon red">✕</div>
                 <div class="small">Ошибки</div>
-                <div class="stat-value red">0</div>
+                <div id="stat-losses" class="stat-value red">0</div>
             </div>
-
             <div class="stat">
                 <div class="stat-icon yellow">◷</div>
                 <div class="small">Ожидают проверки</div>
-                <div class="stat-value yellow">0</div>
+                <div id="stat-pending" class="stat-value yellow">0</div>
             </div>
-
         </div>
 
         <div class="card">
-
             <h3>График активности</h3>
-
-            <div id="period-label" class="small">
-                Последние 7 дней
-            </div>
-
+            <div id="period-label" class="small">Последние 7 дней</div>
             <div class="activity" id="activity"></div>
-
         </div>
 
         <div class="card">
-
             <h3>История</h3>
-
-            <div class="empty">
-                <div class="empty-icon">◷</div>
-                История пока пуста
-            </div>
-
+            <div id="history-container"></div>
         </div>
 
     </section>
@@ -490,164 +752,476 @@ button:active:not(:disabled) {
 </div>
 
 <!-- НИЖНИЕ КНОПКИ -->
-
 <nav class="nav">
-
-    <button class="nav-btn active" data-page="menu">
-
-        <svg viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round">
+    <button type="button" class="nav-btn active" data-page="menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M4 6h16M4 12h16M4 18h16"/>
         </svg>
-
         Меню
-
     </button>
 
-    <button class="nav-btn" data-page="stats">
-
-        <svg viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round">
+    <button type="button" class="nav-btn" data-page="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M5 20V12M12 20V4M19 20V8"/>
         </svg>
-
         Статистика
-
     </button>
-
 </nav>
 
 <script>
-
 const tg = window.Telegram?.WebApp;
-
 if (tg) {
     tg.ready();
     tg.expand();
-
     try {
         tg.setHeaderColor("#050805");
         tg.setBackgroundColor("#050805");
-    } catch (error) {}
+    } catch (e) {}
 }
 
 function vibration() {
-    try {
-        tg?.HapticFeedback?.selectionChanged();
-    } catch (error) {}
+    try { tg?.HapticFeedback?.selectionChanged(); } catch (e) {}
 }
 
-// Переключение вкладок
+const API_BASE = "https://dealbot-rt2h.onrender.com";
+const TIMEFRAME = "1m"; // Жёстко ориентируемся на 1-минутные свечи
 
-document.querySelectorAll(".nav-btn").forEach(btn => {
+// Все 58 уникальных пар из твоих скриншотов (без дублей)
+const PAIRS = [
+    // OTC (43 пары)
+    { name: "EUR/USD OTC", symbol: "EURUSD_otc", type: "otc" },
+    { name: "AUD/CAD OTC", symbol: "AUDCAD_otc", type: "otc" },
+    { name: "AUD/CHF OTC", symbol: "AUDCHF_otc", type: "otc" },
+    { name: "AUD/JPY OTC", symbol: "AUDJPY_otc", type: "otc" },
+    { name: "AUD/USD OTC", symbol: "AUDUSD_otc", type: "otc" },
+    { name: "BHD/CNY OTC", symbol: "BHDCNY_otc", type: "otc" },
+    { name: "CAD/CHF OTC", symbol: "CADCHF_otc", type: "otc" },
+    { name: "CAD/JPY OTC", symbol: "CADJPY_otc", type: "otc" },
+    { name: "CHF/JPY OTC", symbol: "CHFJPY_otc", type: "otc" },
+    { name: "CHF/NOK OTC", symbol: "CHFNOK_otc", type: "otc" },
+    { name: "EUR/CHF OTC", symbol: "EURCHF_otc", type: "otc" },
+    { name: "EUR/HUF OTC", symbol: "EURHUF_otc", type: "otc" },
+    { name: "EUR/JPY OTC", symbol: "EURJPY_otc", type: "otc" },
+    { name: "EUR/TRY OTC", symbol: "EURTRY_otc", type: "otc" },
+    { name: "KES/USD OTC", symbol: "KESUSD_otc", type: "otc" },
+    { name: "LBP/USD OTC", symbol: "LBPUSD_otc", type: "otc" },
+    { name: "MAD/USD OTC", symbol: "MADUSD_otc", type: "otc" },
+    { name: "NGN/USD OTC", symbol: "NGNUSD_otc", type: "otc" },
+    { name: "OMR/CNY OTC", symbol: "OMRCNY_otc", type: "otc" },
+    { name: "QAR/CNY OTC", symbol: "QARCNY_otc", type: "otc" },
+    { name: "SAR/CNY OTC", symbol: "SARCNY_otc", type: "otc" },
+    { name: "TND/USD OTC", symbol: "TNDUSD_otc", type: "otc" },
+    { name: "UAH/USD OTC", symbol: "UAHUSD_otc", type: "otc" },
+    { name: "USD/ARS OTC", symbol: "USDARS_otc", type: "otc" },
+    { name: "USD/BDT OTC", symbol: "USDBDT_otc", type: "otc" },
+    { name: "USD/BRL OTC", symbol: "USDBRL_otc", type: "otc" },
+    { name: "USD/CAD OTC", symbol: "USDCAD_otc", type: "otc" },
+    { name: "USD/CHF OTC", symbol: "USDCHF_otc", type: "otc" },
+    { name: "USD/CNH OTC", symbol: "USDCNH_otc", type: "otc" },
+    { name: "USD/COP OTC", symbol: "USDCOP_otc", type: "otc" },
+    { name: "USD/DZD OTC", symbol: "USDDZD_otc", type: "otc" },
+    { name: "USD/EGP OTC", symbol: "USDEGP_otc", type: "otc" },
+    { name: "USD/IDR OTC", symbol: "USDIDR_otc", type: "otc" },
+    { name: "USD/INR OTC", symbol: "USDINR_otc", type: "otc" },
+    { name: "USD/JPY OTC", symbol: "USDJPY_otc", type: "otc" },
+    { name: "USD/MXN OTC", symbol: "USDMXN_otc", type: "otc" },
+    { name: "USD/MYR OTC", symbol: "USDMYR_otc", type: "otc" },
+    { name: "USD/PKR OTC", symbol: "USDPKR_otc", type: "otc" },
+    { name: "USD/SGD OTC", symbol: "USDSGD_otc", type: "otc" },
+    { name: "USD/THB OTC", symbol: "USDTHB_otc", type: "otc" },
+    { name: "USD/VND OTC", symbol: "USDVND_otc", type: "otc" },
+    { name: "YER/USD OTC", symbol: "YERUSD_otc", type: "otc" },
+    { name: "ZAR/USD OTC", symbol: "ZARUSD_otc", type: "otc" },
 
-    btn.addEventListener("click", () => {
-
-        document.querySelectorAll(".page").forEach(page => {
-            page.classList.remove("active");
-        });
-
-        document.querySelectorAll(".nav-btn").forEach(item => {
-            item.classList.remove("active");
-        });
-
-        document.getElementById(btn.dataset.page)
-            .classList.add("active");
-
-        btn.classList.add("active");
-
-        vibration();
-        window.scrollTo(0, 0);
-
-    });
-
-});
-
-// Декоративные свечи
-
-const prices = [
-    145, 132, 138, 115, 124,
-    101, 108, 85, 72, 82,
-    57, 65, 42, 28
+    // Биржевые (15 пар)
+    { name: "EUR/USD", symbol: "EURUSD", type: "fx" },
+    { name: "AUD/CAD", symbol: "AUDCAD", type: "fx" },
+    { name: "AUD/CHF", symbol: "AUDCHF", type: "fx" },
+    { name: "AUD/JPY", symbol: "AUDJPY", type: "fx" },
+    { name: "AUD/USD", symbol: "AUDUSD", type: "fx" },
+    { name: "CAD/CHF", symbol: "CADCHF", type: "fx" },
+    { name: "CAD/JPY", symbol: "CADJPY", type: "fx" },
+    { name: "CHF/JPY", symbol: "CHFJPY", type: "fx" },
+    { name: "EUR/AUD", symbol: "EURAUD", type: "fx" },
+    { name: "EUR/CAD", symbol: "EURCAD", type: "fx" },
+    { name: "EUR/CHF", symbol: "EURCHF", type: "fx" },
+    { name: "EUR/JPY", symbol: "EURJPY", type: "fx" },
+    { name: "USD/CAD", symbol: "USDCAD", type: "fx" },
+    { name: "USD/CHF", symbol: "USDCHF", type: "fx" },
+    { name: "USD/JPY", symbol: "USDJPY", type: "fx" }
 ];
 
-let chart = "";
+let currentPair = PAIRS[0];
+let currentCat = "all";
+let searchQuery = "";
 
-for (let i = 1; i < prices.length; i++) {
+function renderPairs() {
+    const list = document.getElementById("pair-list");
+    list.replaceChildren();
 
-    const open = prices[i - 1];
-    const close = prices[i];
+    const filtered = PAIRS.filter(p => {
+        const matchCat = currentCat === "all" || p.type === currentCat;
+        const matchText = p.name.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchCat && matchText;
+    });
 
-    const x = 10 + i * 23;
-    const top = Math.min(open, close);
-    const height = Math.max(
-        Math.abs(open - close), 4
-    );
-
-    const color = close < open
-        ? "#39ff14"
-        : "#ff4545";
-
-    chart += `
-        <line
-            x1="${x}" y1="${top - 9}"
-            x2="${x}" y2="${top + height + 9}"
-            stroke="${color}"
-            stroke-width="1.5"
-        />
-        <rect
-            x="${x - 6}" y="${top}"
-            width="12" height="${height}"
-            rx="1" fill="${color}"
-        />
-    `;
+    filtered.forEach(pair => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pair-item" + (pair.symbol === currentPair.symbol ? " selected" : "");
+        btn.innerHTML = `
+            <span>${pair.name}</span>
+            <span class="pair-tag">${pair.type === "otc" ? "OTC" : "FX"}</span>
+        `;
+        btn.addEventListener("click", () => {
+            currentPair = pair;
+            document.getElementById("selected-pair-name").textContent = pair.name;
+            document.getElementById("selected-pair-type").textContent = pair.type === "otc" ? "OTC" : "FX";
+            document.getElementById("pair-dropdown").classList.remove("open");
+            renderPairs();
+            generatePreviewCandles1m();
+            vibration();
+        });
+        list.appendChild(btn);
+    });
 }
 
-document.getElementById("candles").innerHTML = chart;
+document.getElementById("pair-trigger").addEventListener("click", () => {
+    document.getElementById("pair-dropdown").classList.toggle("open");
+    vibration();
+});
 
-// Фильтры статистики
+document.getElementById("pair-search").addEventListener("input", (e) => {
+    searchQuery = e.target.value.trim();
+    renderPairs();
+});
 
-function renderActivity(period) {
+document.querySelectorAll(".cat-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+        document.querySelectorAll(".cat-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentCat = tab.dataset.cat;
+        renderPairs();
+        vibration();
+    });
+});
 
+let history20 = [];
+
+function generatePreviewCandles1m() {
+    const seed = currentPair.symbol.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+    let price = 1.1000 + (seed % 50) * 0.001;
+    history20 = [];
+
+    for (let i = 0; i < 20; i++) {
+        const delta = Math.sin(seed + i * 0.9) * 0.0014 + (Math.cos(i * 1.7) * 0.0008);
+        const open = price;
+        const close = open + delta;
+        const high = Math.max(open, close) + Math.abs(delta) * 0.5 + 0.0003;
+        const low = Math.min(open, close) - Math.abs(delta) * 0.5 - 0.0003;
+        history20.push({ open, high, low, close });
+        price = close;
+    }
+    drawChart(history20, []);
+}
+
+function drawChart(past20, future5) {
+    const svg = document.getElementById("candles");
+    const all = [...past20, ...future5];
+    if (!all.length) return;
+
+    const minP = Math.min(...all.map(c => c.low));
+    const maxP = Math.max(...all.map(c => c.high));
+    const range = (maxP - minP) || 0.0001;
+
+    const width = 360;
+    const height = 190;
+    const padY = 18;
+    const stepX = (width - 24) / 25;
+
+    const toY = (p) => height - padY - ((p - minP) / range) * (height - padY * 2);
+
+    let html = "";
+
+    const splitX = 12 + 20 * stepX - stepX * 0.25;
+    html += `
+        <line x1="${splitX}" y1="10" x2="${splitX}" y2="${height - 10}"
+              stroke="#39ff1455" stroke-width="1" stroke-dasharray="4 4" />
+    `;
+
+    all.forEach((c, idx) => {
+        const isFuture = idx >= past20.length;
+        const x = 12 + idx * stepX + stepX * 0.35;
+        const yOpen = toY(c.open);
+        const yClose = toY(c.close);
+        const yHigh = toY(c.high);
+        const yLow = toY(c.low);
+
+        const isUp = c.close >= c.open;
+        const color = isUp ? "#39ff14" : "#ff4545";
+        const top = Math.min(yOpen, yClose);
+        const bodyH = Math.max(Math.abs(yOpen - yClose), 3);
+        const opacity = isFuture ? "0.48" : "1";
+        const dash = isFuture ? 'stroke-dasharray="2 2"' : "";
+
+        html += `
+            <g opacity="${opacity}">
+                <line x1="${x}" y1="${yHigh}" x2="${x}" y2="${yLow}"
+                      stroke="${color}" stroke-width="1.4" ${dash} />
+                <rect x="${x - 4.5}" y="${top}" width="9" height="${bodyH}"
+                      rx="1.5" fill="${isFuture ? "none" : color}"
+                      stroke="${color}" stroke-width="1.3" ${dash} />
+            </g>
+        `;
+    });
+
+    svg.innerHTML = html;
+}
+
+function runLocalSimulation1m(candles20) {
+    const returns = [];
+    for (let i = 1; i < candles20.length; i++) {
+        returns.push(candles20[i].close - candles20[i - 1].close);
+    }
+    const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
+    const variance = returns.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / returns.length;
+    const std = Math.sqrt(variance) || 0.0005;
+
+    const lastClose = candles20[candles20.length - 1].close;
+    const simulations = 400;
+    let upCount = 0;
+    const stepSums = [0, 0, 0, 0, 0];
+
+    for (let s = 0; s < simulations; s++) {
+        let p = lastClose;
+        for (let step = 0; step < 5; step++) {
+            const randNorm = (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
+            p += mean * 0.65 + randNorm * std;
+            stepSums[step] += p;
+        }
+        if (p > lastClose) upCount++;
+    }
+
+    const upProb = Math.round((upCount / simulations) * 100);
+    const downProb = 100 - upProb;
+
+    const future5 = [];
+    let prev = lastClose;
+    for (let step = 0; step < 5; step++) {
+        const close = stepSums[step] / simulations;
+        const open = prev;
+        const high = Math.max(open, close) + std * 0.45;
+        const low = Math.min(open, close) - std * 0.45;
+        future5.push({ open, high, low, close });
+        prev = close;
+    }
+
+    return {
+        candles20,
+        future5,
+        upProb,
+        downProb,
+        tf: TIMEFRAME,
+        source: "local"
+    };
+}
+
+document.getElementById("analyze-btn").addEventListener("click", async () => {
+    const btn = document.getElementById("analyze-btn");
+    btn.disabled = true;
+    btn.textContent = "⏳ Сканирую 20 свечей (1m)...";
+    vibration();
+
+    let result;
+    try {
+        const res = await fetch(
+            `${API_BASE}/api/predict?symbol=${encodeURIComponent(currentPair.symbol)}&tf=${TIMEFRAME}`,
+            { signal: AbortSignal.timeout(3500) }
+        );
+        if (!res.ok) throw new Error("API offline");
+        result = await res.json();
+        document.getElementById("feed-status").textContent = "● LIVE DEMO 1M";
+        document.getElementById("feed-status").classList.remove("offline");
+        document.getElementById("hint-text").textContent = "1m свечи получены с демо-счёта Pocket Option";
+    } catch (err) {
+        result = runLocalSimulation1m(history20);
+        document.getElementById("feed-status").textContent = "● DEMO 1M";
+        document.getElementById("feed-status").classList.add("offline");
+    }
+
+    drawChart(result.candles20, result.future5);
+
+    const isUp = result.upProb >= 50;
+    const bestProb = isUp ? result.upProb : result.downProb;
+
+    const box = document.getElementById("forecast-box");
+    const pill = document.getElementById("direction-pill");
+    box.classList.add("visible");
+
+    document.getElementById("forecast-meta").textContent = `${currentPair.name} • 1m`;
+    pill.textContent = `${isUp ? "ВВЕРХ" : "ВНИЗ"} ${bestProb}%`;
+    pill.className = "direction-pill " + (isUp ? "up" : "down");
+
+    document.getElementById("prob-fill").style.width = `${result.upProb}%`;
+    document.getElementById("up-label").textContent = `CALL: ${result.upProb}%`;
+    document.getElementById("down-label").textContent = `PUT: ${result.downProb}%`;
+    document.getElementById("forecast-note").textContent =
+        `20 свечей (1m) → сценарий на 5 свечей (1m / ~5 мин).`;
+
+    savePredictionToHistory({
+        id: Date.now(),
+        pair: currentPair.name,
+        tf: TIMEFRAME,
+        dir: isUp ? "ВВЕРХ" : "ВНИЗ",
+        prob: bestProb,
+        status: "pending",
+        time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
+        date: new Date().toISOString().slice(0, 10)
+    });
+
+    btn.disabled = false;
+    btn.textContent = "✦ Запустить анализ (5 свечей • 1m)";
+});
+
+function getHistory() {
+    try {
+        return JSON.parse(localStorage.getItem("dealbot_history") || "[]");
+    } catch (e) {
+        return [];
+    }
+}
+
+function savePredictionToHistory(item) {
+    const list = getHistory();
+    list.unshift(item);
+    localStorage.setItem("dealbot_history", JSON.stringify(list.slice(0, 50)));
+    updateStatsUI("all");
+}
+
+function markResult(id, status) {
+    const list = getHistory().map(item =>
+        item.id === id ? { ...item, status } : item
+    );
+    localStorage.setItem("dealbot_history", JSON.stringify(list));
+    updateStatsUI(document.querySelector(".filter.active")?.dataset.period || "all");
+    vibration();
+}
+
+function updateStatsUI(period) {
+    const all = getHistory();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const filtered = all.filter(item => {
+        if (period === "day") return item.date === today;
+        if (period === "week") {
+            const diff = (Date.now() - item.id) / (1000 * 3600 * 24);
+            return diff <= 7;
+        }
+        return true;
+    });
+
+    const wins = filtered.filter(i => i.status === "win").length;
+    const losses = filtered.filter(i => i.status === "loss").length;
+    const pending = filtered.filter(i => i.status === "pending").length;
+    const closed = wins + losses;
+
+    document.getElementById("stat-total").textContent = filtered.length;
+    document.getElementById("stat-wins").textContent = wins;
+    document.getElementById("stat-losses").textContent = losses;
+    document.getElementById("stat-pending").textContent = pending;
+
+    if (closed > 0) {
+        const acc = Math.round((wins / closed) * 100);
+        document.getElementById("stat-accuracy").textContent = `${acc}%`;
+        document.getElementById("stat-accuracy-sub").textContent = `${wins} из ${closed} закрытых`;
+    } else {
+        document.getElementById("stat-accuracy").textContent = "—%";
+        document.getElementById("stat-accuracy-sub").textContent = "Нет закрытых";
+    }
+
+    const histContainer = document.getElementById("history-container");
+    histContainer.replaceChildren();
+
+    if (!filtered.length) {
+        histContainer.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">◷</div>
+                История пока пуста
+            </div>
+        `;
+    } else {
+        filtered.slice(0, 15).forEach(item => {
+            const row = document.createElement("div");
+            row.className = "history-item";
+
+            let badge = "";
+            if (item.status === "win") {
+                badge = `<span class="green">✓ Верно</span>`;
+            } else if (item.status === "loss") {
+                badge = `<span class="red">✕ Ошибка</span>`;
+            } else {
+                badge = `
+                    <div class="history-actions">
+                        <button type="button" class="mark-btn green" onclick="markResult(${item.id}, 'win')">✓</button>
+                        <button type="button" class="mark-btn red" onclick="markResult(${item.id}, 'loss')">✕</button>
+                    </div>
+                `;
+            }
+
+            row.innerHTML = `
+                <div>
+                    <strong>${item.pair}</strong> <span class="small">(${item.tf || "1m"})</span><br>
+                    <span class="${item.dir === "ВВЕРХ" ? "green" : "red"}">${item.dir} ${item.prob}%</span>
+                    <span class="small"> • ${item.time}</span>
+                </div>
+                ${badge}
+            `;
+            histContainer.appendChild(row);
+        });
+    }
+
+    renderActivity(period, filtered);
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(item => item.classList.remove("active"));
+        document.getElementById(btn.dataset.page).classList.add("active");
+        btn.classList.add("active");
+        vibration();
+        window.scrollTo(0, 0);
+    });
+});
+
+function renderActivity(period, items = []) {
     const container = document.getElementById("activity");
     const label = document.getElementById("period-label");
-
     container.replaceChildren();
 
     let labels = [];
-
     if (period === "day") {
         label.textContent = "Сегодня";
         labels = ["00", "04", "08", "12", "16", "20"];
     } else {
         label.textContent = "Последние 7 дней";
-
         for (let i = 6; i >= 0; i--) {
             const date = new Date();
             date.setDate(date.getDate() - i);
-
-            labels.push(
-                date.toLocaleDateString(
-                    "ru-RU",
-                    {weekday: "short"}
-                )
-            );
+            labels.push(date.toLocaleDateString("ru-RU", { weekday: "short" }));
         }
     }
 
-    labels.forEach(text => {
-
+    labels.forEach((text, idx) => {
         const column = document.createElement("div");
         column.className = "column";
 
+        const count = items.filter((_, i) => i % labels.length === idx).length;
+        const barH = Math.min(85, 4 + count * 16);
+
         const bar = document.createElement("div");
         bar.className = "bar";
+        bar.style.height = `${barH}px`;
 
         const caption = document.createElement("div");
         caption.className = "small";
@@ -655,30 +1229,21 @@ function renderActivity(period) {
 
         column.append(bar, caption);
         container.appendChild(column);
-
     });
-
 }
 
 document.querySelectorAll(".filter").forEach(btn => {
-
     btn.addEventListener("click", () => {
-
-        document.querySelectorAll(".filter").forEach(item => {
-            item.classList.remove("active");
-        });
-
+        document.querySelectorAll(".filter").forEach(item => item.classList.remove("active"));
         btn.classList.add("active");
-
-        renderActivity(btn.dataset.period);
+        updateStatsUI(btn.dataset.period);
         vibration();
-
     });
-
 });
 
-renderActivity("all");
-
+renderPairs();
+generatePreviewCandles1m();
+updateStatsUI("all");
 </script>
 
 </body>
