@@ -84,6 +84,28 @@ button, select, input {
     margin-top: 4px;
 }
 
+.token-banner {
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    border: 1px solid var(--border);
+    background: #0c1b10;
+}
+
+.token-banner.token-active {
+    background: #0e2913;
+    border-color: #399f2d;
+    color: #b7ffae;
+}
+
+.token-banner.token-bad {
+    background: #2e0d13;
+    border-color: var(--red);
+    color: #ffc2ca;
+}
+
 .profile {
     display: flex;
     align-items: center;
@@ -399,6 +421,8 @@ input[type="range"] {
         </div>
     </div>
 
+    <div class="token-banner" id="tokenBanner" hidden></div>
+
     <div class="stats">
         <div class="stat">
             <strong id="statTotal">0</strong>
@@ -507,6 +531,29 @@ let allCandles200 = [];
 let currentSource = "LOADING";
 let historyItems = [];
 
+function renderTokenBanner(data) {
+    const banner = $("tokenBanner");
+    if (!banner) return;
+
+    const status = data?.token_status;
+    if (!status) {
+        banner.hidden = true;
+        return;
+    }
+
+    banner.hidden = false;
+    banner.classList.remove("token-active", "token-bad");
+
+    if (status === "active") {
+        banner.classList.add("token-active");
+        const staleNote = data.stale ? " (используются кэшированные свечи)" : "";
+        banner.textContent = `✅ ${data.status_message || "Токен работает"}${staleNote}`;
+    } else {
+        banner.classList.add("token-bad");
+        banner.textContent = `❌ ${data.alert || data.status_message || "Токен отключён или протух"}`;
+    }
+}
+
 function showPage(page) {
     ["home", "timemachine", "history"].forEach(id => $(id).hidden = id !== page);
     $("navHome").classList.toggle("active", page === "home");
@@ -548,17 +595,30 @@ function drawChart(containerId, candles, labelText) {
 
 async function loadCandles() {
     const pair = $("pair").value;
-    $("feedStatus").textContent = "● ЗАГРУЗКА 200 СВЕЧЕЙ (1М)...";
+    $("feedStatus").textContent = "● ЗАГРУЗКА СВЕЧЕЙ (1М)...";
     try {
         const res = await fetch(`/api/candles?pair=${encodeURIComponent(pair)}`);
         const data = await res.json();
-        allCandles200 = data.candles || [];
-        currentSource = data.source || "UNKNOWN";
-        $("feedStatus").textContent = `● ${currentSource} • 1М`;
-        drawChart("liveChart", allCandles200, `${pair} • 1М • ${currentSource}`);
-        updateTimeMachine();
+        renderTokenBanner(data);
+
+        if (data.candles && data.candles.length) {
+            allCandles200 = data.candles;
+        }
+        currentSource = data.source || (data.token_status === "active" ? "POCKET_OPTION_LIVE" : "NO_TOKEN");
+        $("feedStatus").textContent = data.token_status === "active"
+            ? `● ${currentSource} • 1М`
+            : `● ${data.status_message || "ТОКЕН ОТКЛЮЧЁН"}`;
+
+        if (allCandles200.length) {
+            drawChart("liveChart", allCandles200, `${pair} • 1М • ${currentSource}`);
+            updateTimeMachine();
+        }
     } catch (err) {
         $("feedStatus").textContent = "● ОШИБКА ПОДКЛЮЧЕНИЯ К СЕРВЕРУ";
+        renderTokenBanner({
+            token_status: "disconnected",
+            alert: "Не удалось связаться с сервером для проверки статуса токена."
+        });
     }
 }
 
@@ -600,6 +660,14 @@ async function runAnalysis(mode) {
             })
         });
         const data = await res.json();
+        renderTokenBanner(data);
+        if (data.source) {
+            currentSource = data.source;
+        }
+        $("feedStatus").textContent = data.token_status === "active"
+            ? `● ${currentSource} • 1М`
+            : `● ${data.status_message || "ТОКЕН ОТКЛЮЧЁН"}`;
+
         historyItems = data.history || [];
         renderStats();
         renderAnalysisResult(panel, data);
@@ -628,10 +696,11 @@ function renderAnalysisResult(panel, data) {
                 <span class="signal-pill signal-${sig}">${sig}</span>
             </div>
             <div class="muted">${arb.summary || ""}</div>
+            ${data.signal_id ? `
             <div class="outcome-bar">
                 <button class="btn-win" onclick="markOutcome(${data.signal_id}, 'WIN')">Зашла в ПЛЮС (WIN)</button>
                 <button class="btn-loss" onclick="markOutcome(${data.signal_id}, 'LOSS')">Зашла в МИНУС (LOSS)</button>
-            </div>
+            </div>` : ""}
         </div>
         <h3>Голоса 10 ИИ-ролей:</h3>
         <div id="votesContainer"></div>
