@@ -1,5 +1,7 @@
 import os
 import json
+import math
+import random
 import sqlite3
 import asyncio
 from datetime import datetime, timezone
@@ -146,6 +148,74 @@ def _compact_candles(candles: list[dict]) -> list[list[float]]:
     ]
 
 
+def project_forward_1m(candles: list[dict], steps_ahead: int = 3, paths: int = 300) -> dict:
+    """Лёгкая проекция вероятных траекторий на следующие свечи 1m по текущему импульсу и волатильности."""
+    recent = candles[-30:] if len(candles) >= 30 else candles
+    closes = [float(c["close"]) for c in recent if float(c["close"]) > 0]
+    if len(closes) < 5:
+        return {"enabled": False, "steps_ahead": steps_ahead, "paths": 0}
+
+    returns = []
+    for i in range(1, len(closes)):
+        prev = closes[i - 1]
+        if prev > 0:
+            returns.append((closes[i] - prev) / prev)
+
+    if not returns:
+        return {"enabled": False, "steps_ahead": steps_ahead, "paths": 0}
+
+    # Умеренный учёт недавнего сдвига (по последним 10 шагам сильнее, чем по всему окну)
+    short_ret = returns[-10:] if len(returns) >= 10 else returns
+    mean_ret = 0.65 * (sum(short_ret) / len(short_ret)) + 0.35 * (sum(returns) / len(returns))
+
+    avg_all = sum(returns) / len(returns)
+    variance = sum((r - avg_all) ** 2 for r in returns) / len(returns)
+    vol = max(math.sqrt(variance), 1e-6)
+
+    rng = random.Random(42 + int(closes[-1] * 1e6))
+    up_count = 0
+    down_count = 0
+    flat_count = 0
+    end_prices = []
+    flat_threshold = max(vol * 0.25, 1e-6)
+
+    for _ in range(paths):
+        price = closes[-1]
+        for _ in range(steps_ahead):
+            shock = rng.gauss(mean_ret, vol)
+            price = max(1e-9, price * (1.0 + shock))
+        end_prices.append(price)
+        diff_rel = (price - closes[-1]) / closes[-1]
+        if diff_rel > flat_threshold:
+            up_count += 1
+        elif diff_rel < -flat_threshold:
+            down_count += 1
+        else:
+            flat_count += 1
+
+    end_prices.sort()
+    p10 = end_prices[int(0.10 * (paths - 1))]
+    p50 = end_prices[int(0.50 * (paths - 1))]
+    p90 = end_prices[int(0.90 * (paths - 1))]
+
+    up_pct = round(up_count * 100.0 / paths, 1)
+    down_pct = round(down_count * 100.0 / paths, 1)
+    flat_pct = round(100.0 - up_pct - down_pct, 1)
+
+    return {
+        "enabled": True,
+        "steps_ahead": steps_ahead,
+        "paths": paths,
+        "last_close": closes[-1],
+        "up_pct": up_pct,
+        "down_pct": down_pct,
+        "flat_pct": flat_pct,
+        "median_price": round(p50, 6),
+        "band_10_90": [round(p10, 6), round(p90, 6)],
+        "vol_pct": round(vol * 100.0, 4),
+    }
+
+
 def _extract_json(text: str) -> dict:
     raw = (text or "").strip()
     if raw.startswith("```"):
@@ -186,7 +256,14 @@ def _wait_votes(reason: str) -> list[dict]:
     ]
 
 
-def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list[dict], recent_history: list[dict]) -> tuple[list[dict], dict]:
+def analyze_with_gemini_1m(
+    pair: str,
+    timeframe: str,
+    source: str,
+    candles: list[dict],
+    recent_history: list[dict],
+    projection: dict,
+) -> tuple[list[dict], dict]:
     history_candles = candles[-CANDLES_LIMIT:] if candles else []
 
     if gemini_client is None or genai_types is None:
@@ -218,12 +295,13 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
 
     system_prompt = (
         f"Ты — единый аналитический движок Gemini для оценки рынка по 1-минутным свечам (1m). "
-        f"Опирайся ТОЛЬКО на переданные {CANDLES_LIMIT} свечей в формате [open,high,low,close], источник данных и историю сделок. "
+        f"Опирайся ТОЛЬКО на переданные {CANDLES_LIMIT} свечей в формате [open,high,low,close], расчёт проекции следующих свечей, источник данных и историю сделок. "
+        "Проекция вперёд — это вероятностный расчёт по текущему импульсу и волатильности, а не гарантия будущего. "
         "Запрещено выдумывать цены, уровни или факты, которых нет во входных данных. "
         f"Внутри одного ответа ты сам выполняешь все 10 ролей по {CANDLES_LIMIT} свечам 1m: "
         "1) Тренд, 2) Свечной анализ, 3) Уровни поддержки/сопротивления, "
         "4) Импульс, 5) Волатильность и шум, 6) Специфика OTC/пары и шпили, 7) Точка входа на текущей 1m-свече, "
-        "8) Сверка с прошлыми сделками WIN/LOSS, 9) Риск-контроль (WAIT при высоком шуме/флэте), 10) Контр-сценарий/ловушка толпы. "
+        "8) Сверка с прошлыми сделками WIN/LOSS и проекцией вперёд, 9) Риск-контроль (WAIT при высоком шуме/флэте/широком разбросе), 10) Контр-сценарий/ловушка толпы. "
         "После оценки всех 10 ролей выдай ОДИН итоговый ответ, куда с большей вероятностью пойдёт рынок: "
         "BUY (вероятнее рост), SELL (вероятнее падение) или WAIT (лучше пропустить вход). "
         "Отвечай строго валидным JSON без лишнего текста."
@@ -233,6 +311,7 @@ def analyze_with_gemini_1m(pair: str, timeframe: str, source: str, candles: list
         f"Пара: {pair}\n"
         f"ТФ: {timeframe}\n"
         f"Источник: {source}\n"
+        f"Проекция на {projection.get('steps_ahead', 3)} свечи вперёд: {json.dumps(projection, ensure_ascii=False, separators=(',', ':'))}\n"
         f"Свечей: {len(compact_series)} ([open,high,low,close] от старых к новым)\n"
         f"Последняя свеча: {json.dumps(compact_last, separators=(',', ':'))}\n"
         f"Свечи: {json.dumps(compact_series, separators=(',', ':'))}\n"
@@ -356,8 +435,11 @@ def api_analyze():
         candles, source = get_candles_1m(pair)
 
     history_candles = candles[-CANDLES_LIMIT:]
+    projection = project_forward_1m(history_candles, steps_ahead=3, paths=300)
     recent_history = get_recent_signals(limit=30)
-    votes, arbiter = analyze_with_gemini_1m(pair, FIXED_TIMEFRAME, source, history_candles, recent_history)
+    votes, arbiter = analyze_with_gemini_1m(
+        pair, FIXED_TIMEFRAME, source, history_candles, recent_history, projection
+    )
     entry_price = history_candles[-1]["close"] if history_candles else None
     signal_id = save_signal(pair, FIXED_TIMEFRAME, mode, arbiter, entry_price)
 
@@ -366,6 +448,7 @@ def api_analyze():
         "pair": pair,
         "timeframe": FIXED_TIMEFRAME,
         "source": source,
+        "projection": projection,
         "arbiter": arbiter,
         "votes": votes,
         "history": get_recent_signals(limit=30),
