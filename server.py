@@ -1,9 +1,13 @@
 import os
 import json
 import math
+import time
 import random
 import sqlite3
 import asyncio
+import urllib.request
+import urllib.parse
+import concurrent.futures
 from datetime import datetime, timezone
 from flask import Flask, request, jsonify, send_from_directory
 
@@ -24,10 +28,14 @@ app = Flask(__name__, static_folder=".", static_url_path="")
 DB_PATH = "dealbot_memory.db"
 FIXED_TIMEFRAME = "1m"
 CANDLES_LIMIT = 100
+PO_TIMEOUT_SEC = float(os.environ.get("PO_TIMEOUT_SEC", "7.0"))
+PO_CACHE_TTL_SEC = float(os.environ.get("PO_CACHE_TTL_SEC", "15.0"))
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 PO_SSID = os.environ.get("PO_SSID", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 if not GEMINI_API_KEY.isascii():
     GEMINI_API_KEY = ""
@@ -36,6 +44,9 @@ if not PO_SSID.isascii():
     PO_SSID = ""
 
 gemini_client = genai.Client(api_key=GEMINI_API_KEY) if (genai and GEMINI_API_KEY) else None
+
+_CANDLES_CACHE: dict[str, dict] = {}
+_LAST_TOKEN_STATE = "unknown"
 
 ROLE_SPECS = [
     {"id": "trend", "name": "1. Тренд-аналитик"},
@@ -49,6 +60,22 @@ ROLE_SPECS = [
     {"id": "risk_manager", "name": "9. Риск-менеджер"},
     {"id": "contrarian", "name": "10. Контр-аналитик"},
 ]
+
+
+def notify_telegram(text: str):
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return
+    try:
+        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+        payload = urllib.parse.urlencode({
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": text,
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, method="POST")
+        with urllib.request.urlopen(req, timeout=5):
+            pass
+    except Exception:
+        pass
 
 
 def init_db():
@@ -117,7 +144,7 @@ async def fetch_po_candles_async(pair: str, count: int = CANDLES_LIMIT) -> tuple
 
     asset = normalize_po_asset(pair)
     api = PocketOptionAsync(PO_SSID)
-    await asyncio.sleep(1)
+    await asyncio.sleep(0.5)
     raw = await api.get_candles(asset, 60, count)
     candles = []
     for c in raw[-count:]:
@@ -132,8 +159,100 @@ async def fetch_po_candles_async(pair: str, count: int = CANDLES_LIMIT) -> tuple
     return candles, "POCKET_OPTION_LIVE"
 
 
+def _run_po_once(pair: str, count: int) -> tuple[list[dict], str]:
+    return asyncio.run(fetch_po_candles_async(pair, count))
+
+
+def fetch_candles_with_status(pair: str, force_fresh: bool = False) -> dict:
+    global _LAST_TOKEN_STATE
+    now = time.monotonic()
+    cache_key = normalize_po_asset(pair)
+    cached = _CANDLES_CACHE.get(cache_key)
+
+    if not PO_SSID:
+        prev = _LAST_TOKEN_STATE
+        _LAST_TOKEN_STATE = "missing"
+        msg = "Подключите токен PO_SSID для работы по настоящему графику и обновите настройки на сервере."
+        if prev != "missing":
+            notify_telegram(f"⚠️ {msg}")
+        return {
+            "ok": False,
+            "stale": True,
+            "candles": cached["candles"] if cached else [],
+            "source": "NO_TOKEN",
+            "token_status": "missing",
+            "status_message": "Токен не подключён",
+            "alert": msg,
+            "error": "PO_SSID не задан",
+        }
+
+    if (
+        not force_fresh
+        and cached
+        and cached.get("candles")
+        and (now - cached.get("fetched_at", 0.0)) <= PO_CACHE_TTL_SEC
+    ):
+        _LAST_TOKEN_STATE = "active"
+        return {
+            "ok": True,
+            "stale": False,
+            "candles": cached["candles"],
+            "source": cached.get("source", "POCKET_OPTION_LIVE"),
+            "token_status": "active",
+            "status_message": "Токен работает — график актуален",
+            "alert": "",
+            "error": "",
+        }
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(_run_po_once, pair, CANDLES_LIMIT)
+            candles, source = future.result(timeout=PO_TIMEOUT_SEC)
+
+        _CANDLES_CACHE[cache_key] = {
+            "candles": candles,
+            "source": source,
+            "fetched_at": now,
+        }
+        _LAST_TOKEN_STATE = "active"
+        return {
+            "ok": True,
+            "stale": False,
+            "candles": candles,
+            "source": source,
+            "token_status": "active",
+            "status_message": "Токен работает — свечи получены",
+            "alert": "",
+            "error": "",
+        }
+    except Exception as exc:
+        prev = _LAST_TOKEN_STATE
+        _LAST_TOKEN_STATE = "disconnected"
+        err_str = str(exc) or type(exc).__name__
+        alert_msg = (
+            f"Токен отключён или протух ({err_str}). "
+            "Подключите новый PO_SSID и закройте параллельную вкладку в браузере."
+        )
+        if prev != "disconnected":
+            notify_telegram(f"⚠️ {alert_msg}")
+
+        return {
+            "ok": False,
+            "stale": True,
+            "candles": cached["candles"] if cached else [],
+            "source": "cache_stale" if cached else "TOKEN_DISCONNECTED",
+            "token_status": "disconnected",
+            "status_message": "Токен отключён или недействителен",
+            "alert": alert_msg,
+            "error": err_str,
+        }
+
+
 def get_candles_1m(pair: str) -> tuple[list[dict], str]:
-    return asyncio.run(fetch_po_candles_async(pair, CANDLES_LIMIT))
+    res = fetch_candles_with_status(pair, force_fresh=False)
+    if not res["ok"]:
+        raise RuntimeError(res["alert"] or res["error"] or "Не удалось получить свечи 1m.")
+    return res["candles"], res["source"]
 
 
 def _compact_candles(candles: list[dict]) -> list[list[float]]:
@@ -149,7 +268,6 @@ def _compact_candles(candles: list[dict]) -> list[list[float]]:
 
 
 def project_forward_1m(candles: list[dict], steps_ahead: int = 3, paths: int = 300) -> dict:
-    """Лёгкая проекция вероятных траекторий на следующие свечи 1m по текущему импульсу и волатильности."""
     recent = candles[-30:] if len(candles) >= 30 else candles
     closes = [float(c["close"]) for c in recent if float(c["close"]) > 0]
     if len(closes) < 5:
@@ -164,7 +282,6 @@ def project_forward_1m(candles: list[dict], steps_ahead: int = 3, paths: int = 3
     if not returns:
         return {"enabled": False, "steps_ahead": steps_ahead, "paths": 0}
 
-    # Умеренный учёт недавнего сдвига (по последним 10 шагам сильнее, чем по всему окну)
     short_ret = returns[-10:] if len(returns) >= 10 else returns
     mean_ret = 0.65 * (sum(short_ret) / len(short_ret)) + 0.35 * (sum(returns) / len(returns))
 
@@ -410,16 +527,43 @@ def index():
     return send_from_directory(".", "index.html")
 
 
+@app.get("/api/token-status")
+def api_token_status():
+    pair = request.args.get("pair", "EUR/USD")
+    status_data = fetch_candles_with_status(pair, force_fresh=False)
+    return jsonify({
+        "pair": pair,
+        "token_status": status_data["token_status"],
+        "status_message": status_data["status_message"],
+        "alert": status_data["alert"],
+        "stale": status_data["stale"],
+        "source": status_data["source"],
+    })
+
+
 @app.get("/api/candles")
 def api_candles():
     pair = request.args.get("pair", "EUR/USD")
-    candles, source = get_candles_1m(pair)
+    status_data = fetch_candles_with_status(pair, force_fresh=False)
+    if not status_data["ok"] and not status_data["candles"]:
+        return jsonify({
+            "error": status_data["alert"],
+            "token_status": status_data["token_status"],
+            "status_message": status_data["status_message"],
+            "alert": status_data["alert"],
+        }), 503
+
+    candles = status_data["candles"]
     return jsonify({
         "pair": pair,
         "timeframe": FIXED_TIMEFRAME,
-        "source": source,
+        "source": status_data["source"],
         "count": len(candles),
         "candles": candles,
+        "token_status": status_data["token_status"],
+        "status_message": status_data["status_message"],
+        "alert": status_data["alert"],
+        "stale": status_data["stale"],
     })
 
 
@@ -428,19 +572,52 @@ def api_analyze():
     data = request.get_json(silent=True) or {}
     pair = str(data.get("pair", "EUR/USD"))
     mode = str(data.get("mode", "live"))
-    candles = data.get("candles")
-    source = str(data.get("source", "POCKET_OPTION_LIVE"))
+    incoming_candles = data.get("candles")
 
-    if not isinstance(candles, list) or len(candles) < CANDLES_LIMIT:
-        candles, source = get_candles_1m(pair)
+    status_data = fetch_candles_with_status(pair, force_fresh=False)
 
-    history_candles = candles[-CANDLES_LIMIT:]
+    if isinstance(incoming_candles, list) and len(incoming_candles) >= CANDLES_LIMIT:
+        candles = incoming_candles[-CANDLES_LIMIT:]
+        source = str(data.get("source", status_data["source"]))
+    else:
+        candles = status_data["candles"]
+        source = status_data["source"]
+
+    history_candles = candles[-CANDLES_LIMIT:] if candles else []
+
+    # Если свежих свечей нет и токен отвалился, не тратим лишний вызов Gemini на пустых/битых данных
+    if not status_data["ok"] and len(history_candles) < CANDLES_LIMIT:
+        reason = status_data["alert"] or "Токен отключён или недействителен."
+        arbiter = {
+            "final_signal": "WAIT",
+            "confidence": 0,
+            "summary": reason,
+        }
+        return jsonify({
+            "signal_id": None,
+            "pair": pair,
+            "timeframe": FIXED_TIMEFRAME,
+            "source": source,
+            "token_status": status_data["token_status"],
+            "status_message": status_data["status_message"],
+            "alert": status_data["alert"],
+            "stale": True,
+            "projection": {"enabled": False, "steps_ahead": 3, "paths": 0},
+            "arbiter": arbiter,
+            "votes": _wait_votes(reason),
+            "history": get_recent_signals(limit=30),
+        })
+
     projection = project_forward_1m(history_candles, steps_ahead=3, paths=300)
     recent_history = get_recent_signals(limit=30)
     votes, arbiter = analyze_with_gemini_1m(
         pair, FIXED_TIMEFRAME, source, history_candles, recent_history, projection
     )
-    entry_price = history_candles[-1]["close"] if history_candles else None
+
+    if status_data["stale"]:
+        arbiter["summary"] = f"[ВНИМАНИЕ: токен отключён, данные кэша] {arbiter['summary']}"
+
+    entry_price = float(history_candles[-1]["close"]) if history_candles else None
     signal_id = save_signal(pair, FIXED_TIMEFRAME, mode, arbiter, entry_price)
 
     return jsonify({
@@ -448,6 +625,10 @@ def api_analyze():
         "pair": pair,
         "timeframe": FIXED_TIMEFRAME,
         "source": source,
+        "token_status": status_data["token_status"],
+        "status_message": status_data["status_message"],
+        "alert": status_data["alert"],
+        "stale": status_data["stale"],
         "projection": projection,
         "arbiter": arbiter,
         "votes": votes,
