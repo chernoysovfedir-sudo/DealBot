@@ -856,14 +856,16 @@ let currentPair = PAIRS[0];
 let currentCat = "all";
 let searchQuery = "";
 let currentPeriod = "all";
-let marketRequestSeq = 0;
+let activePairGeneration = 0;
+let activeAnalysisId = 0;
 let candles20 = [];
 let future5 = [];
 let lastPrice = null;
 
 function resetPairState(pair) {
     currentPair = pair;
-    marketRequestSeq += 1;
+    activePairGeneration += 1;
+    activeAnalysisId += 1;
     candles20 = [];
     future5 = [];
     lastPrice = null;
@@ -903,7 +905,7 @@ function renderPairs() {
             resetPairState(pair);
             document.getElementById("pair-dropdown").classList.remove("open");
             renderPairs();
-            loadLiveMarket1m();
+            fetchAndApplyQuote(pair, activePairGeneration);
             vibration();
         });
         list.appendChild(btn);
@@ -1007,31 +1009,64 @@ function drawChart(past20, next5) {
     svg.innerHTML = svgContent;
 }
 
-function project5CandlesFrom20(series20) {
-    const diffs = [];
-    for (let i = 1; i < series20.length; i++) {
-        diffs.push(series20[i].close - series20[i - 1].close);
+function calcEma(values, period) {
+    if (!values.length) return 0;
+    const k = 2 / (period + 1);
+    let ema = values[0];
+    for (let i = 1; i < values.length; i++) {
+        ema = values[i] * k + ema * (1 - k);
     }
-    const mean = diffs.reduce((a, b) => a + b, 0) / Math.max(diffs.length, 1);
-    const variance = diffs.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(diffs.length, 1);
-    const std = Math.sqrt(variance) || 0.0004;
+    return ema;
+}
 
-    const startPrice = series20[series20.length - 1].close;
-    const runs = 400;
+function gaussianNoise() {
+    const u1 = Math.max(Math.random(), 1e-7);
+    const u2 = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+}
+
+function project5CandlesFrom20(series20) {
+    const closes = series20.map(c => c.close);
+    const diffs = [];
+    for (let i = 1; i < closes.length; i++) {
+        diffs.push(closes[i] - closes[i - 1]);
+    }
+
+    const fastEma = calcEma(closes.slice(-8), 4);
+    const slowEma = calcEma(closes, 14);
+    const trendSlope = (fastEma - slowEma) / Math.max(closes.length, 1);
+
+    const recentDiffs = diffs.slice(-14);
+    let gains = 0;
+    let losses = 0;
+    for (const d of recentDiffs) {
+        if (d > 0) gains += d;
+        else losses += Math.abs(d);
+    }
+    const osc = (gains + losses) > 0 ? (gains - losses) / (gains + losses) : 0;
+
+    const meanDiff = diffs.reduce((a, b) => a + b, 0) / Math.max(diffs.length, 1);
+    const variance = diffs.reduce((a, b) => a + Math.pow(b - meanDiff, 2), 0) / Math.max(diffs.length, 1);
+    const sigma = Math.max(Math.sqrt(variance) * 0.85, 0.00015);
+    const baseDrift = trendSlope * 0.55 - osc * sigma * 0.22;
+
+    const startPrice = closes[closes.length - 1];
+    const runs = 600;
     let upCount = 0;
     const stepTotals = [0, 0, 0, 0, 0];
 
     for (let r = 0; r < runs; r++) {
         let p = startPrice;
+        let drift = baseDrift;
         for (let s = 0; s < 5; s++) {
-            const z = (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
-            p += mean * 0.65 + z * std;
+            drift *= 0.82;
+            p = Math.max(1e-6, p + drift + gaussianNoise() * sigma);
             stepTotals[s] += p;
         }
         if (p > startPrice) upCount++;
     }
 
-    const upProb = Math.round((upCount / runs) * 100);
+    const upProb = Math.max(5, Math.min(95, Math.round((upCount / runs) * 100)));
     const downProb = 100 - upProb;
 
     const proj5 = [];
@@ -1039,8 +1074,9 @@ function project5CandlesFrom20(series20) {
     for (let s = 0; s < 5; s++) {
         const close = stepTotals[s] / runs;
         const open = prevClose;
-        const high = Math.max(open, close) + std * 0.45;
-        const low = Math.min(open, close) - std * 0.45;
+        const wick = Math.max(Math.abs(close - open) * 0.35, sigma * 0.35);
+        const high = Math.max(open, close) + wick;
+        const low = Math.max(1e-6, Math.min(open, close) - wick);
         proj5.push({ open, high, low, close });
         prevClose = close;
     }
@@ -1048,23 +1084,22 @@ function project5CandlesFrom20(series20) {
     return { proj5, upProb, downProb };
 }
 
-async function loadLiveMarket1m() {
-    const seq = ++marketRequestSeq;
-    const targetPair = currentPair;
+async function fetchAndApplyQuote(targetPair = currentPair, gen = activePairGeneration) {
     const statusEl = document.getElementById("feed-status");
     const priceEl = document.getElementById("live-price");
     const metaEl = document.getElementById("quote-meta");
     const hintEl = document.getElementById("hint-text");
 
+    let liveApplied = false;
     try {
         const res = await fetch(
             `${API_BASE}/api/quote?symbol=${encodeURIComponent(targetPair.symbol)}`,
             { signal: AbortSignal.timeout(3000) }
         );
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
-        if (seq !== marketRequestSeq || currentPair.symbol !== targetPair.symbol) {
-            return;
+        if (gen !== activePairGeneration || currentPair.symbol !== targetPair.symbol) {
+            return { isLive: false, candles: candles20 };
         }
 
         if (res.ok && data.live && data.quote && Number.isFinite(Number(data.quote.price))) {
@@ -1084,76 +1119,75 @@ async function loadLiveMarket1m() {
             } else if (!candles20.length) {
                 candles20 = createBaseline20Candles1m(targetPair, p);
             }
-            drawChart(candles20, future5);
-            return;
+            liveApplied = true;
         }
     } catch (err) {
-        if (seq !== marketRequestSeq || currentPair.symbol !== targetPair.symbol) {
-            return;
+        if (gen !== activePairGeneration || currentPair.symbol !== targetPair.symbol) {
+            return { isLive: false, candles: candles20 };
         }
     }
 
-    if (!candles20.length) {
-        candles20 = createBaseline20Candles1m(targetPair);
+    if (!liveApplied) {
+        if (!candles20.length) {
+            candles20 = createBaseline20Candles1m(targetPair);
+        }
+        const fallbackP = candles20[candles20.length - 1].close;
+        priceEl.textContent = fallbackP.toFixed(5);
+        priceEl.className = "live-price green";
+        metaEl.textContent = `${targetPair.name} • DEMO 1m`;
+        statusEl.textContent = "● DEMO 1M";
+        statusEl.classList.add("offline");
+        hintEl.textContent = `Таймфрейм 1m • ${targetPair.name} • Подключи поток демо-токена на Render для живых цен`;
     }
-    const fallbackP = candles20[candles20.length - 1].close;
-    priceEl.textContent = fallbackP.toFixed(5);
-    priceEl.className = "live-price green";
-    metaEl.textContent = `${targetPair.name} • DEMO 1m`;
-    statusEl.textContent = "● DEMO 1M";
-    statusEl.classList.add("offline");
-    hintEl.textContent = `Таймфрейм 1m • ${targetPair.name} • Подключи поток демо-токена на Render для живых цен`;
+
     drawChart(candles20, future5);
+    return { isLive: liveApplied, candles: candles20 };
 }
 
 document.getElementById("analyze-btn").addEventListener("click", async () => {
     const btn = document.getElementById("analyze-btn");
-    const seq = ++marketRequestSeq;
+    const gen = activePairGeneration;
+    const analysisId = ++activeAnalysisId;
     const targetPair = currentPair;
+
+    const isStale = () =>
+        gen !== activePairGeneration ||
+        analysisId !== activeAnalysisId ||
+        currentPair.symbol !== targetPair.symbol;
 
     btn.disabled = true;
     btn.textContent = `⏳ Строю проекцию ${targetPair.name} (20 → 5 • 1m)...`;
     vibration();
 
-    await loadLiveMarket1m();
-    if (seq !== marketRequestSeq || currentPair.symbol !== targetPair.symbol) {
-        btn.disabled = false;
-        btn.textContent = "✦ Запустить анализ (5 свечей • 1m)";
-        return;
+    const quoteState = await fetchAndApplyQuote(targetPair, gen);
+    if (isStale()) return;
+
+    let result = null;
+    if (quoteState.isLive && candles20.length >= 20) {
+        try {
+            const res = await fetch(
+                `${API_BASE}/api/predict?symbol=${encodeURIComponent(targetPair.symbol)}&tf=${TIMEFRAME}`,
+                { signal: AbortSignal.timeout(3500) }
+            );
+            const data = await res.json().catch(() => ({}));
+            if (isStale()) return;
+
+            if (res.ok && data.live && Array.isArray(data.future5) && data.future5.length === 5) {
+                if (Array.isArray(data.candles20) && data.candles20.length >= 2) {
+                    candles20 = data.candles20.slice(-20);
+                }
+                result = {
+                    proj5: data.future5,
+                    upProb: Number(data.upProb),
+                    downProb: Number(data.downProb)
+                };
+            }
+        } catch (err) {
+            if (isStale()) return;
+        }
     }
 
-    let result;
-    try {
-        const res = await fetch(
-            `${API_BASE}/api/predict?symbol=${encodeURIComponent(targetPair.symbol)}&tf=${TIMEFRAME}`,
-            { signal: AbortSignal.timeout(3500) }
-        );
-        const data = await res.json();
-
-        if (seq !== marketRequestSeq || currentPair.symbol !== targetPair.symbol) {
-            btn.disabled = false;
-            btn.textContent = "✦ Запустить анализ (5 свечей • 1m)";
-            return;
-        }
-
-        if (res.ok && data.live && Array.isArray(data.future5) && data.future5.length === 5) {
-            if (Array.isArray(data.candles20) && data.candles20.length >= 2) {
-                candles20 = data.candles20.slice(-20);
-            }
-            result = {
-                proj5: data.future5,
-                upProb: Number(data.upProb),
-                downProb: Number(data.downProb)
-            };
-        } else {
-            result = project5CandlesFrom20(candles20);
-        }
-    } catch (err) {
-        if (seq !== marketRequestSeq || currentPair.symbol !== targetPair.symbol) {
-            btn.disabled = false;
-            btn.textContent = "✦ Запустить анализ (5 свечей • 1m)";
-            return;
-        }
+    if (!result) {
         result = project5CandlesFrom20(candles20);
     }
 
@@ -1175,7 +1209,7 @@ document.getElementById("analyze-btn").addEventListener("click", async () => {
     document.getElementById("up-label").textContent = `CALL: ${result.upProb}%`;
     document.getElementById("down-label").textContent = `PUT: ${result.downProb}%`;
     document.getElementById("forecast-note").textContent =
-        `По 20 свечам 1m (${targetPair.name}) построено 5 свечей проекции вперёд.`;
+        `По ${candles20.length} свечам 1m (${targetPair.name}) построено 5 свечей проекции вперёд.`;
 
     savePredictionToHistory({
         id: Date.now(),
@@ -1189,8 +1223,10 @@ document.getElementById("analyze-btn").addEventListener("click", async () => {
         date: new Date().toISOString().slice(0, 10)
     });
 
-    btn.disabled = false;
-    btn.textContent = "✦ Запустить анализ (5 свечей • 1m)";
+    if (analysisId === activeAnalysisId) {
+        btn.disabled = false;
+        btn.textContent = "✦ Запустить анализ (5 свечей • 1m)";
+    }
 });
 
 function getHistory() {
@@ -1363,9 +1399,11 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
 });
 
 renderPairs();
-loadLiveMarket1m();
+fetchAndApplyQuote(currentPair, activePairGeneration);
 updateStatsUI("all");
-setInterval(loadLiveMarket1m, 5000);
+setInterval(() => {
+    fetchAndApplyQuote(currentPair, activePairGeneration);
+}, 5000);
 </script>
 </body>
 </html>
