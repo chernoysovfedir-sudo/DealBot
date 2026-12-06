@@ -20,6 +20,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram.error import Conflict
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 logging.basicConfig(
@@ -27,6 +28,7 @@ logging.basicConfig(
     level=logging.INFO,
 )
 logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("telegram.ext._updater").setLevel(logging.CRITICAL)
 
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
 PO_DEMO_TOKEN = os.getenv("PO_DEMO_TOKEN", "").strip()
@@ -873,6 +875,13 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
 
+async def _tg_error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    if isinstance(context.error, Conflict):
+        logging.warning("Telegram getUpdates Conflict: используется другой активный экземпляр бота")
+        return
+    logging.warning("Ошибка Telegram бота: %s", context.error)
+
+
 async def root_endpoint(request: Request):
     return JSONResponse({
         "ok": True,
@@ -1041,6 +1050,7 @@ async def app_lifespan(app: Starlette):
     if TOKEN:
         tg_app = Application.builder().token(TOKEN).build()
         tg_app.add_handler(CommandHandler("start", start))
+        tg_app.add_error_handler(_tg_error_handler)
         await tg_app.initialize()
         await tg_app.start()
         if tg_app.updater:
@@ -1057,9 +1067,15 @@ async def app_lifespan(app: Starlette):
             pass
         if tg_app is not None:
             if tg_app.updater:
-                await tg_app.updater.stop()
-            await tg_app.stop()
-            await tg_app.shutdown()
+                try:
+                    await tg_app.updater.stop()
+                except Exception:
+                    pass
+            try:
+                await tg_app.stop()
+                await tg_app.shutdown()
+            except Exception:
+                pass
 
 
 web_app = Starlette(
