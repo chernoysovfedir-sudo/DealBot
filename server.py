@@ -32,8 +32,6 @@ logging.getLogger("telegram.ext._updater").setLevel(logging.CRITICAL)
 
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
 PO_DEMO_TOKEN = os.getenv("PO_DEMO_TOKEN", "").strip()
-PO_UID = os.getenv("PO_UID", "").strip()
-PO_COOKIE = os.getenv("PO_COOKIE", "").strip()
 PO_WS_URL = os.getenv(
     "PO_WS_URL",
     "wss://demo-api-eu.po.market/socket.io/?EIO=4&transport=websocket",
@@ -634,9 +632,6 @@ def _build_ws_connect_kwargs() -> dict:
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         ),
     }
-    if PO_COOKIE:
-        headers["Cookie"] = PO_COOKIE
-
     sig = inspect.signature(websockets.connect)
     if "additional_headers" in sig.parameters:
         kwargs["additional_headers"] = headers
@@ -651,9 +646,6 @@ async def _send_auth_and_candle_subscriptions(ws, is_socketio: bool):
         "token": PO_DEMO_TOKEN,
         "isDemo": 1,
     }
-    if PO_UID:
-        session_payload["uid"] = PO_UID
-
     if is_socketio:
         await ws.send("42" + json.dumps(["auth", session_payload]))
         await ws.send("42" + json.dumps(["session", session_payload]))
@@ -678,7 +670,7 @@ async def candle_stream_worker(stop_event: asyncio.Event):
         return
 
     connect_kwargs = _build_ws_connect_kwargs()
-    backoff_sec = 5.0
+    backoff_sec = 10.0
 
     while not stop_event.is_set():
         try:
@@ -687,7 +679,7 @@ async def candle_stream_worker(stop_event: asyncio.Event):
                 market_store.connected = True
                 market_store.authenticated = False
                 market_store.last_error = None
-                backoff_sec = 5.0
+                backoff_sec = 10.0
                 logged_frames = 0
                 logging.info("WS подключён к %s, отправка авторизации...", PO_WS_URL)
 
@@ -699,32 +691,29 @@ async def candle_stream_worker(stop_event: asyncio.Event):
                         break
 
                     if isinstance(raw_msg, (bytes, bytearray)):
-                        if logged_frames < 8:
+                        if logged_frames < 6:
                             logged_frames += 1
-                            preview = bytes(raw_msg)[:200].decode("utf-8", errors="replace")
-                            logging.info("WS бинарный фрейм (%d байт): %s", len(raw_msg), preview)
+                            preview = bytes(raw_msg)[:180].decode("utf-8", errors="replace")
+                            logging.info("WS бинарный (%dB): %s", len(raw_msg), preview)
                         data = _parse_ws_message(raw_msg)
                         if data is not None:
                             if not market_store.authenticated and _is_explicit_auth_confirmation(data):
                                 market_store.authenticated = True
-                                logging.info("WS авторизация подтверждена в бинарном фрейме")
+                                logging.info("WS авторизация подтверждена")
                             if market_store.authenticated:
                                 _ingest_real_market_payload(data)
                         continue
 
-                    msg_str = str(raw_msg)
-                    stripped = msg_str.strip()
+                    stripped = str(raw_msg).strip()
 
                     if stripped == "2":
                         await ws.send("3")
                         continue
 
                     if stripped == "41":
-                        logging.warning("WS получил Socket.IO disconnect (41), повторный вход в пространство...")
-                        market_store.authenticated = False
-                        if is_socketio:
-                            await ws.send("40")
-                        continue
+                        logging.warning("WS получил Socket.IO disconnect (41)")
+                        market_store.reset_stream_state("Socket.IO disconnect (41)")
+                        break
 
                     if stripped.startswith("0{"):
                         if is_socketio:
@@ -738,7 +727,7 @@ async def candle_stream_worker(stop_event: asyncio.Event):
 
                     if not market_store.authenticated and logged_frames < 8:
                         logged_frames += 1
-                        logging.info("WS входящее: %s", stripped[:240])
+                        logging.info("WS текст: %s", stripped[:240])
 
                     data = _parse_ws_message(stripped)
                     if _is_explicit_auth_confirmation(data):
@@ -757,7 +746,7 @@ async def candle_stream_worker(stop_event: asyncio.Event):
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=backoff_sec)
             except asyncio.TimeoutError:
-                backoff_sec = min(30.0, backoff_sec * 1.3)
+                backoff_sec = min(30.0, backoff_sec * 1.25)
 
     market_store.reset_stream_state()
 
