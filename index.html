@@ -1,14 +1,18 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050805">
-<title>DealBot — Закрытые свечи 1m</title>
+
+<title>DealBot</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
+
 :root {
     --green: #39ff14;
     --bg: #050805;
@@ -16,7 +20,6 @@
     --border: #294829;
     --gray: #92a193;
     --red: #ff4545;
-    --yellow: #ffd54a;
 }
 
 * {
@@ -69,27 +72,8 @@ header {
     box-shadow: 0 0 18px #39ff1425;
 }
 
-.green { color: var(--green); }
-.red { color: var(--red); }
-.yellow { color: var(--yellow); }
-
-.status {
-    border: 1px solid var(--border);
+.green {
     color: var(--green);
-    background: #142810;
-    padding: 7px 12px;
-    border-radius: 30px;
-    font-size: 11px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-}
-
-.status.offline {
-    color: var(--yellow);
-    border-color: #5c4b14;
-    background: #211b08;
 }
 
 .page {
@@ -103,7 +87,11 @@ header {
 .card {
     padding: 18px;
     border: 1px solid var(--border);
-    background: linear-gradient(145deg, #102010, #090e09);
+    background: linear-gradient(
+        145deg,
+        #102010,
+        #090e09
+    );
     border-radius: 22px;
     margin-bottom: 14px;
 }
@@ -112,7 +100,6 @@ header {
     display: flex;
     gap: 8px;
     margin-bottom: 12px;
-    align-items: stretch;
 }
 
 .pair-trigger {
@@ -140,19 +127,6 @@ header {
     background: #173314;
     color: var(--green);
     margin-left: 6px;
-}
-
-.tf-lock {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #122410;
-    border: 1px solid var(--green);
-    color: var(--green);
-    border-radius: 14px;
-    padding: 0 14px;
-    font-size: 12px;
-    font-weight: 900;
 }
 
 .pair-dropdown {
@@ -249,61 +223,13 @@ header {
     color: var(--gray);
 }
 
-.live-strip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #071008;
-    border: 1px solid #1e351e;
-    border-radius: 14px;
-    padding: 10px 14px;
-    margin-bottom: 12px;
-}
-
-.live-price {
-    font-size: 20px;
-    font-weight: 900;
-}
-
-.chart {
-    background-color: #060d06;
-    background-image:
-        linear-gradient(#20352055 1px, transparent 1px),
-        linear-gradient(90deg, #20352055 1px, transparent 1px);
-    background-size: 25px 25px;
-    border-radius: 14px;
-    overflow: hidden;
-    border: 1px solid #1b321b;
-}
-
-.chart svg {
-    width: 100%;
-    display: block;
-}
-
-.chart-legend {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    color: var(--gray);
-    padding: 8px 10px 4px;
-}
-
-.engine {
-    color: var(--green);
-    letter-spacing: 2px;
-    font-size: 10px;
-    margin-top: 16px;
-}
-
 h1 {
     font-size: 22px;
-    line-height: 1.3;
     margin: 8px 0;
 }
 
 h2 {
-    margin: 0 0 10px;
+    margin: 0 0 14px;
     font-size: 24px;
 }
 
@@ -329,222 +255,31 @@ button {
     cursor: pointer;
 }
 
-.analyze {
+.action {
     width: 100%;
-    padding: 16px;
-    background: linear-gradient(110deg, #27d500, #65ff31);
-    color: #061000;
+    padding: 15px;
     border: 0;
     border-radius: 14px;
-    font-size: 15px;
+    background: linear-gradient(
+        110deg,
+        #27d500,
+        #65ff31
+    );
+    color: #061000;
     font-weight: bold;
+    font-size: 14px;
     box-shadow: 0 0 20px #39ff1425;
 }
 
-.analyze:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
+.action:disabled {
+    opacity: .5;
+    cursor: default;
 }
 
-.notice-box {
-    display: none;
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 14px;
-    background: #1d1706;
-    border: 1px solid #695414;
-    color: var(--yellow);
-    font-size: 12px;
-    line-height: 1.45;
-}
-
-.notice-box.visible {
-    display: block;
-}
-
-.forecast-box {
-    display: none;
-    margin-top: 14px;
-    padding: 14px;
-    border-radius: 16px;
-    background: #081209;
-    border: 1px solid var(--border);
-}
-
-.forecast-box.visible {
-    display: block;
-}
-
-.forecast-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-}
-
-.direction-pill {
-    font-size: 14px;
-    font-weight: 900;
-    padding: 6px 12px;
-    border-radius: 10px;
-}
-
-.direction-pill.up {
-    background: #143610;
-    color: var(--green);
-    border: 1px solid var(--green);
-}
-
-.direction-pill.down {
-    background: #361010;
-    color: var(--red);
-    border: 1px solid var(--red);
-}
-
-.prob-bar {
-    height: 8px;
-    background: #2b1414;
-    border-radius: 6px;
-    overflow: hidden;
-    margin: 8px 0;
-}
-
-.prob-fill {
-    height: 100%;
-    background: var(--green);
-}
-
-.prob-labels {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    font-weight: bold;
-}
-
-.metrics-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-.metric-box {
-    background: #060d07;
-    border: 1px solid #1a301c;
-    border-radius: 11px;
-    padding: 9px 10px;
-    font-size: 11px;
-}
-
-.metric-title {
-    color: var(--gray);
-    margin-bottom: 3px;
-}
-
-.metric-val {
-    color: white;
-    font-weight: bold;
-    font-size: 12px;
-}
-
-.hint {
-    text-align: center;
-    font-size: 11px;
-    margin-top: 12px;
-    margin-bottom: 0;
-}
-
-.filters {
-    display: flex;
-    gap: 5px;
-    padding: 5px;
-    background: #101810;
-    border: 1px solid var(--border);
-    border-radius: 13px;
-    margin: 18px 0;
-}
-
-.filter {
-    flex: 1;
-    padding: 11px 3px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--gray);
-    font-size: 12px;
-}
-
-.filter.active {
-    background: #203b17;
-    color: var(--green);
-}
-
-.ring {
-    width: 155px;
-    height: 155px;
-    border: 10px solid #203b20;
-    border-radius: 50%;
-    margin: 20px auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.accuracy {
-    font-size: 38px;
-    color: var(--green);
-    font-weight: bold;
-}
-
-.center {
-    text-align: center;
-}
-
-.stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 14px;
-}
-
-.stat {
-    padding: 15px;
-    border: 1px solid var(--border);
-    border-radius: 17px;
-    background: var(--card);
-}
-
-.stat-icon {
-    font-size: 21px;
-    margin-bottom: 10px;
-}
-
-.stat-value {
-    font-size: 28px;
-    font-weight: bold;
-    margin-top: 6px;
-}
-
-.activity {
-    height: 110px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-around;
-    gap: 8px;
-}
-
-.column {
-    flex: 1;
-    text-align: center;
-}
-
-.bar {
-    width: 65%;
-    height: 4px;
-    margin: auto auto 8px;
-    background: var(--green);
-    border-radius: 5px;
+.note-input {
+    min-height: 90px;
+    resize: vertical;
+    font-family: inherit;
 }
 
 .history-item {
@@ -552,7 +287,7 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 12px;
     border: 1px solid #1d331d;
     background: #0a130b;
     border-radius: 12px;
@@ -560,16 +295,25 @@ button {
     font-size: 12px;
 }
 
-.history-status {
-    font-size: 11px;
-    font-weight: bold;
-    white-space: nowrap;
+.entry {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.delete-btn {
+    border: 1px solid #652424;
+    background: #241010;
+    color: var(--red);
+    padding: 8px 10px;
+    border-radius: 9px;
+    flex-shrink: 0;
 }
 
 .empty {
     text-align: center;
     color: var(--gray);
-    padding: 20px 0;
+    padding: 25px 0;
     font-size: 13px;
 }
 
@@ -588,7 +332,9 @@ button {
     display: flex;
     gap: 10px;
     padding: 10px 16px;
-    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    padding-bottom: calc(
+        10px + env(safe-area-inset-bottom)
+    );
     background: #080e08f5;
     border-top: 1px solid var(--border);
     backdrop-filter: blur(15px);
@@ -617,6 +363,7 @@ button {
     width: 22px;
     height: 22px;
 }
+
 </style>
 </head>
 
@@ -625,740 +372,744 @@ button {
 <div class="app">
 
     <header>
+
         <div class="brand">
             <div class="logo">🤖</div>
-            <div>Deal<span class="green">Bot</span></div>
+
+            <div>
+                Deal<span class="green">Bot</span>
+            </div>
         </div>
-        <div id="feed-status" class="status offline">● ОЖИДАНИЕ 1M</div>
+
     </header>
+
+    <!-- МЕНЮ -->
 
     <section id="menu" class="page active">
 
         <div class="card">
 
             <div class="market-bar">
-                <button type="button" id="pair-trigger" class="pair-trigger">
+
+                <button
+                    type="button"
+                    id="pair-trigger"
+                    class="pair-trigger"
+                >
+
                     <span>
-                        <span id="selected-pair-name">EUR/USD OTC</span>
-                        <span id="selected-pair-type" class="pair-badge">OTC</span>
+                        <span id="selected-pair-name">
+                            EUR/USD OTC
+                        </span>
+
+                        <span
+                            id="selected-pair-type"
+                            class="pair-badge"
+                        >
+                            OTC
+                        </span>
                     </span>
+
                     <span class="small">▼</span>
+
                 </button>
 
-                <div class="tf-lock" title="Таймфрейм зафиксирован на 1 минуте">1M</div>
             </div>
 
-            <div id="pair-dropdown" class="pair-dropdown">
+            <div
+                id="pair-dropdown"
+                class="pair-dropdown"
+            >
+
                 <input
                     type="text"
                     id="pair-search"
                     class="search-input"
-                    placeholder="Поиск пары (OTC или обычная)..."
+                    placeholder="Поиск валютной пары..."
                 >
+
                 <div class="cat-tabs">
-                    <button type="button" class="cat-tab active" data-cat="all">Все (58)</button>
-                    <button type="button" class="cat-tab" data-cat="otc">OTC (43)</button>
-                    <button type="button" class="cat-tab" data-cat="fx">Обычные (15)</button>
+
+                    <button
+                        type="button"
+                        class="cat-tab active"
+                        data-cat="all"
+                    >
+                        Все (58)
+                    </button>
+
+                    <button
+                        type="button"
+                        class="cat-tab"
+                        data-cat="otc"
+                    >
+                        OTC (43)
+                    </button>
+
+                    <button
+                        type="button"
+                        class="cat-tab"
+                        data-cat="fx"
+                    >
+                        Обычные (15)
+                    </button>
+
                 </div>
-                <div id="pair-list" class="pair-list"></div>
+
+                <div
+                    id="pair-list"
+                    class="pair-list"
+                ></div>
+
             </div>
 
-            <div class="live-strip">
-                <span class="small" id="quote-meta">EUR/USD OTC • 1m • 0/20 закрытых</span>
-                <span class="live-price green" id="live-price">—</span>
-            </div>
-
-            <div class="chart">
-                <div class="chart-legend">
-                    <span id="chart-left-label">Закрытые 1m свечи (0 / 20)</span>
-                    <span class="green">Только реальные свечи</span>
-                </div>
-                <svg id="candles" viewBox="0 0 360 195"></svg>
-            </div>
-
-            <div class="engine">
-                ✦ REAL 1M CANDLES • 20 CLOSED CANDLES
-            </div>
-
-            <h1>Срез по 20 закрытым свечам (1m)</h1>
+            <h1>Валютные пары</h1>
 
             <p>
-                Анализ запускается только при авторизованном потоке реальных свечей 1m,
-                20 закрытых свечах без пропусков и проверке результата на горизонте 300с.
-            </p>
-
-            <button type="button" id="analyze-btn" class="analyze">
-                ✦ Зафиксировать срез (20 закрытых • 1m)
-            </button>
-
-            <div id="notice-box" class="notice-box"></div>
-
-            <div id="forecast-box" class="forecast-box">
-                <div class="forecast-top">
-                    <span class="small" id="forecast-meta">EUR/USD OTC • 1m</span>
-                    <span id="direction-pill" class="direction-pill up">UP</span>
-                </div>
-                <div class="prob-bar">
-                    <div id="prob-fill" class="prob-fill" style="width: 0%;"></div>
-                </div>
-                <div class="prob-labels">
-                    <span class="green" id="up-label">+шагов (14): 0%</span>
-                    <span class="red" id="down-label">-шагов (14): 100%</span>
-                </div>
-
-                <div class="metrics-grid">
-                    <div class="metric-box">
-                        <div class="metric-title">Закрытые свечи (вверх / вниз)</div>
-                        <div class="metric-val" id="m-candles">—</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-title">Чистое движение (20m)</div>
-                        <div class="metric-val" id="m-move">—</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-title">ATR (True Range) / Вол.</div>
-                        <div class="metric-val" id="m-vol">—</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-title">RSI(14) / Задержка потока</div>
-                        <div class="metric-val" id="m-rsi">—</div>
-                    </div>
-                </div>
-            </div>
-
-            <p id="hint-text" class="hint">
-                Только реальные свечи • Таймфрейм 1m • Проверка на 300с
+                Выбранная пара:
+                <strong
+                    id="current-pair"
+                    class="green"
+                >
+                    EUR/USD OTC
+                </strong>
             </p>
 
         </div>
 
     </section>
 
-    <section id="stats" class="page">
+    <!-- СДЕЛКИ -->
 
-        <h2>Статистика</h2>
-        <div class="small">Фактические результаты по реальным срезам 1m (горизонт 300с)</div>
+    <section id="deals" class="page">
 
-        <div class="filters">
-            <button type="button" class="filter" data-period="day">Сегодня</button>
-            <button type="button" class="filter" data-period="week">Неделя</button>
-            <button type="button" class="filter active" data-period="all">Всё время</button>
-        </div>
+        <h2>Сделки</h2>
 
-        <div class="card center">
-            <div class="small">Доля совпадений на 300с (1m)</div>
-            <div class="ring">
-                <div id="stat-accuracy" class="accuracy">—%</div>
-                <div id="stat-accuracy-sub" class="small">Нет закрытых</div>
-            </div>
-        </div>
+        <div class="card">
 
-        <div class="stats-grid">
-            <div class="stat">
-                <div class="stat-icon">📊</div>
-                <div class="small">Всего срезов</div>
-                <div id="stat-total" class="stat-value">0</div>
-            </div>
-            <div class="stat">
-                <div class="stat-icon green">✓</div>
-                <div class="small">Совпадения</div>
-                <div id="stat-wins" class="stat-value green">0</div>
-            </div>
-            <div class="stat">
-                <div class="stat-icon red">✕</div>
-                <div class="small">Несовпадения</div>
-                <div id="stat-losses" class="stat-value red">0</div>
-            </div>
-            <div class="stat">
-                <div class="stat-icon yellow">◷</div>
-                <div class="small">Ожидают 300с</div>
-                <div id="stat-pending" class="stat-value yellow">0</div>
-            </div>
+            <h3>Личный журнал</h3>
+
+            <p>
+                Валютная пара:
+
+                <strong
+                    class="green"
+                    id="journal-pair"
+                >
+                    EUR/USD OTC
+                </strong>
+            </p>
+
+            <form id="note-form">
+
+                <textarea
+                    id="note-input"
+                    class="search-input note-input"
+                    placeholder="Введите заметку..."
+                    maxlength="500"
+                    required
+                ></textarea>
+
+                <button
+                    type="submit"
+                    id="save-note"
+                    class="action"
+                    disabled
+                >
+                    Сохранить запись
+                </button>
+
+            </form>
+
+            <p
+                id="storage-status"
+                class="small"
+                role="status"
+            ></p>
+
         </div>
 
         <div class="card">
-            <h3>График активности</h3>
-            <div id="period-label" class="small">Последние 7 дней</div>
-            <div class="activity" id="activity"></div>
-        </div>
 
-        <div class="card">
-            <h3>История срезов</h3>
+            <h3>История записей</h3>
+
             <div id="history-container"></div>
+
         </div>
 
     </section>
 
 </div>
 
+<!-- НИЖНЕЕ МЕНЮ -->
+
 <nav class="nav">
-    <button type="button" class="nav-btn active" data-page="menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+
+    <button
+        type="button"
+        class="nav-btn active"
+        data-page="menu"
+    >
+
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+        >
             <path d="M4 6h16M4 12h16M4 18h16"/>
         </svg>
+
         Меню
+
     </button>
 
-    <button type="button" class="nav-btn" data-page="stats">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <button
+        type="button"
+        class="nav-btn"
+        data-page="deals"
+    >
+
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+        >
             <path d="M5 20V12M12 20V4M19 20V8"/>
         </svg>
-        Статистика
+
+        Сделки
+
     </button>
+
 </nav>
 
 <script>
+
 const tg = window.Telegram?.WebApp;
-if (tg) {
-    tg.ready();
-    tg.expand();
-    try {
-        tg.setHeaderColor("#050805");
-        tg.setBackgroundColor("#050805");
-    } catch (e) {}
-}
+
+try {
+    tg?.ready();
+    tg?.expand();
+    tg?.setHeaderColor("#050805");
+    tg?.setBackgroundColor("#050805");
+} catch (e) {}
 
 function vibration() {
-    try { tg?.HapticFeedback?.selectionChanged(); } catch (e) {}
-}
 
-function resolveApiBase() {
-    const qParam = new URLSearchParams(window.location.search).get("api");
-    if (qParam && /^https?:\/\//i.test(qParam.trim())) {
-        return qParam.trim().replace(/\/+$/, "");
-    }
-    if (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") {
-        return `${window.location.protocol}//${window.location.hostname}:${window.location.port || 10000}`;
-    }
-    return "https://dealbot-rt2h.onrender.com";
-}
-
-const API_BASE = resolveApiBase();
-const TIMEFRAME = "1m";
-const REQUIRED_CLOSED_CANDLES = 20;
-const CLIENT_ID_KEY = "dealbot_client_id_v1";
-
-function getOrCreateClientId() {
     try {
-        let id = localStorage.getItem(CLIENT_ID_KEY);
-        if (!id) {
-            id = "cid_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now().toString(36);
-            localStorage.setItem(CLIENT_ID_KEY, id);
-        }
-        return id;
-    } catch (e) {
-        return "cid_session";
-    }
+        tg?.HapticFeedback?.selectionChanged();
+    } catch (e) {}
+
 }
 
-const CLIENT_ID = getOrCreateClientId();
-const STORAGE_KEY = `dealbot_live_experiments_v2_${CLIENT_ID}`;
 
-const PAIRS = [
-    { name: "EUR/USD OTC", symbol: "EURUSD_otc", type: "otc" },
-    { name: "AUD/CAD OTC", symbol: "AUDCAD_otc", type: "otc" },
-    { name: "AUD/CHF OTC", symbol: "AUDCHF_otc", type: "otc" },
-    { name: "AUD/JPY OTC", symbol: "AUDJPY_otc", type: "otc" },
-    { name: "AUD/USD OTC", symbol: "AUDUSD_otc", type: "otc" },
-    { name: "BHD/CNY OTC", symbol: "BHDCNY_otc", type: "otc" },
-    { name: "CAD/CHF OTC", symbol: "CADCHF_otc", type: "otc" },
-    { name: "CAD/JPY OTC", symbol: "CADJPY_otc", type: "otc" },
-    { name: "CHF/JPY OTC", symbol: "CHFJPY_otc", type: "otc" },
-    { name: "CHF/NOK OTC", symbol: "CHFNOK_otc", type: "otc" },
-    { name: "EUR/CHF OTC", symbol: "EURCHF_otc", type: "otc" },
-    { name: "EUR/HUF OTC", symbol: "EURHUF_otc", type: "otc" },
-    { name: "EUR/JPY OTC", symbol: "EURJPY_otc", type: "otc" },
-    { name: "EUR/TRY OTC", symbol: "EURTRY_otc", type: "otc" },
-    { name: "KES/USD OTC", symbol: "KESUSD_otc", type: "otc" },
-    { name: "LBP/USD OTC", symbol: "LBPUSD_otc", type: "otc" },
-    { name: "MAD/USD OTC", symbol: "MADUSD_otc", type: "otc" },
-    { name: "NGN/USD OTC", symbol: "NGNUSD_otc", type: "otc" },
-    { name: "OMR/CNY OTC", symbol: "OMRCNY_otc", type: "otc" },
-    { name: "QAR/CNY OTC", symbol: "QARCNY_otc", type: "otc" },
-    { name: "SAR/CNY OTC", symbol: "SARCNY_otc", type: "otc" },
-    { name: "TND/USD OTC", symbol: "TNDUSD_otc", type: "otc" },
-    { name: "UAH/USD OTC", symbol: "UAHUSD_otc", type: "otc" },
-    { name: "USD/ARS OTC", symbol: "USDARS_otc", type: "otc" },
-    { name: "USD/BDT OTC", symbol: "USDBDT_otc", type: "otc" },
-    { name: "USD/BRL OTC", symbol: "USDBRL_otc", type: "otc" },
-    { name: "USD/CAD OTC", symbol: "USDCAD_otc", type: "otc" },
-    { name: "USD/CHF OTC", symbol: "USDCHF_otc", type: "otc" },
-    { name: "USD/CNH OTC", symbol: "USDCNH_otc", type: "otc" },
-    { name: "USD/COP OTC", symbol: "USDCOP_otc", type: "otc" },
-    { name: "USD/DZD OTC", symbol: "USDDZD_otc", type: "otc" },
-    { name: "USD/EGP OTC", symbol: "USDEGP_otc", type: "otc" },
-    { name: "USD/IDR OTC", symbol: "USDIDR_otc", type: "otc" },
-    { name: "USD/INR OTC", symbol: "USDINR_otc", type: "otc" },
-    { name: "USD/JPY OTC", symbol: "USDJPY_otc", type: "otc" },
-    { name: "USD/MXN OTC", symbol: "USDMXN_otc", type: "otc" },
-    { name: "USD/MYR OTC", symbol: "USDMYR_otc", type: "otc" },
-    { name: "USD/PKR OTC", symbol: "USDPKR_otc", type: "otc" },
-    { name: "USD/SGD OTC", symbol: "USDSGD_otc", type: "otc" },
-    { name: "USD/THB OTC", symbol: "USDTHB_otc", type: "otc" },
-    { name: "USD/VND OTC", symbol: "USDVND_otc", type: "otc" },
-    { name: "YER/USD OTC", symbol: "YERUSD_otc", type: "otc" },
-    { name: "ZAR/USD OTC", symbol: "ZARUSD_otc", type: "otc" },
+// ВСЕ 58 ВАЛЮТНЫХ ПАР
 
-    { name: "EUR/USD", symbol: "EURUSD", type: "fx" },
-    { name: "AUD/CAD", symbol: "AUDCAD", type: "fx" },
-    { name: "AUD/CHF", symbol: "AUDCHF", type: "fx" },
-    { name: "AUD/JPY", symbol: "AUDJPY", type: "fx" },
-    { name: "AUD/USD", symbol: "AUDUSD", type: "fx" },
-    { name: "CAD/CHF", symbol: "CADCHF", type: "fx" },
-    { name: "CAD/JPY", symbol: "CADJPY", type: "fx" },
-    { name: "CHF/JPY", symbol: "CHFJPY", type: "fx" },
-    { name: "EUR/AUD", symbol: "EURAUD", type: "fx" },
-    { name: "EUR/CAD", symbol: "EURCAD", type: "fx" },
-    { name: "EUR/CHF", symbol: "EURCHF", type: "fx" },
-    { name: "EUR/JPY", symbol: "EURJPY", type: "fx" },
-    { name: "USD/CAD", symbol: "USDCAD", type: "fx" },
-    { name: "USD/CHF", symbol: "USDCHF", type: "fx" },
-    { name: "USD/JPY", symbol: "USDJPY", type: "fx" }
+const OTC = [
+
+    "EURUSD", "AUDCAD", "AUDCHF",
+    "AUDJPY", "AUDUSD", "BHDCNY",
+    "CADCHF", "CADJPY", "CHFJPY",
+    "CHFNOK", "EURCHF", "EURHUF",
+    "EURJPY", "EURTRY", "KESUSD",
+    "LBPUSD", "MADUSD", "NGNUSD",
+    "OMRCNY", "QARCNY", "SARCNY",
+    "TNDUSD", "UAHUSD", "USDARS",
+    "USDBDT", "USDBRL", "USDCAD",
+    "USDCHF", "USDCNH", "USDCOP",
+    "USDDZD", "USDEGP", "USDIDR",
+    "USDINR", "USDJPY", "USDMXN",
+    "USDMYR", "USDPKR", "USDSGD",
+    "USDTHB", "USDVND", "YERUSD",
+    "ZARUSD"
+
 ];
 
-function apiHeaders() {
-    const headers = { "X-Client-Id": CLIENT_ID };
-    const initData = tg?.initData;
-    if (initData) {
-        headers["X-Telegram-Init-Data"] = initData;
-    }
-    return headers;
-}
+const FX = [
+
+    "EURUSD", "AUDCAD", "AUDCHF",
+    "AUDJPY", "AUDUSD", "CADCHF",
+    "CADJPY", "CHFJPY", "EURAUD",
+    "EURCAD", "EURCHF", "EURJPY",
+    "USDCAD", "USDCHF", "USDJPY"
+
+];
+
+const PAIRS = [
+
+    ...OTC.map(symbol => ({
+
+        name:
+            symbol.slice(0, 3) +
+            "/" +
+            symbol.slice(3) +
+            " OTC",
+
+        symbol: symbol + "_otc",
+        type: "otc"
+
+    })),
+
+    ...FX.map(symbol => ({
+
+        name:
+            symbol.slice(0, 3) +
+            "/" +
+            symbol.slice(3),
+
+        symbol: symbol,
+        type: "fx"
+
+    }))
+
+];
+
+const $ = id => document.getElementById(id);
+
+const STORAGE_KEY = "dealbot_notes_v1";
+const PAIR_KEY = "dealbot_pair_v1";
 
 let currentPair = PAIRS[0];
 let currentCat = "all";
-let searchQuery = "";
-let currentPeriod = "all";
-let activePairGeneration = 0;
-let closedCandles20 = [];
-let lastPrice = null;
-let isAnalyzing = false;
+let historyItems = [];
 
-function showNotice(text) {
-    const el = document.getElementById("notice-box");
-    el.textContent = text;
-    el.classList.add("visible");
-}
 
-function clearNotice() {
-    const el = document.getElementById("notice-box");
-    el.textContent = "";
-    el.classList.remove("visible");
-}
+// ЗАГРУЗКА СОХРАНЁННЫХ ДАННЫХ
 
-function loadHistory() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = JSON.parse(raw || "[]");
-        return Array.isArray(parsed) ? parsed.filter(x => x && x.mode === "LIVE") : [];
-    } catch (e) {
-        return [];
+try {
+
+    const savedPair = localStorage.getItem(
+        PAIR_KEY
+    );
+
+    currentPair = PAIRS.find(
+        p => p.symbol === savedPair
+    ) || PAIRS[0];
+
+    const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+
+        historyItems = saved.filter(item =>
+            item &&
+            typeof item.id === "string" &&
+            typeof item.text === "string" &&
+            typeof item.name === "string"
+        );
+
     }
+
+} catch (e) {
+
+    historyItems = [];
+
 }
+
+
+// СОХРАНЕНИЕ ИСТОРИИ
 
 function saveHistory(items) {
+
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 200)));
-    } catch (e) {}
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(items)
+        );
+
+        historyItems = items;
+
+        return true;
+
+    } catch (e) {
+
+        $("storage-status").textContent =
+            "Не удалось сохранить данные.";
+
+        return false;
+
+    }
+
 }
 
-let historyItems = loadHistory();
 
-async function syncExperimentsWithServer(createPayload = null) {
+// ВЫБОР ВАЛЮТНОЙ ПАРЫ
+
+function updatePair() {
+
+    $("selected-pair-name").textContent =
+        currentPair.name;
+
+    $("selected-pair-type").textContent =
+        currentPair.type === "otc"
+            ? "OTC"
+            : "FX";
+
+    $("current-pair").textContent =
+        currentPair.name;
+
+    $("journal-pair").textContent =
+        currentPair.name;
+
     try {
-        if (createPayload) {
-            const res = await fetch(`${API_BASE}/api/experiments`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", ...apiHeaders() },
-                body: JSON.stringify(createPayload),
-                signal: AbortSignal.timeout(4000)
-            });
-            const data = await res.json().catch(() => ({}));
-            if (Array.isArray(data.items)) {
-                historyItems = data.items.filter(x => x.mode === "LIVE");
-                saveHistory(historyItems);
-            }
-            return { ok: res.ok, data };
-        }
-        const res = await fetch(`${API_BASE}/api/experiments`, {
-            headers: apiHeaders(),
-            signal: AbortSignal.timeout(4000)
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && Array.isArray(data.items)) {
-            historyItems = data.items.filter(x => x.mode === "LIVE");
-            saveHistory(historyItems);
-            return { ok: true, data };
-        }
+
+        localStorage.setItem(
+            PAIR_KEY,
+            currentPair.symbol
+        );
+
     } catch (e) {}
-    return { ok: false, data: {} };
+
 }
 
-function resetPairState(pair) {
-    currentPair = pair;
-    activePairGeneration += 1;
-    closedCandles20 = [];
-    lastPrice = null;
 
-    clearNotice();
-    document.getElementById("forecast-box").classList.remove("visible");
-    document.getElementById("selected-pair-name").textContent = pair.name;
-    document.getElementById("selected-pair-type").textContent = pair.type === "otc" ? "OTC" : "ОБЫЧНАЯ";
-    document.getElementById("quote-meta").textContent = `${pair.name} • 1m • 0/${REQUIRED_CLOSED_CANDLES} закрытых`;
-    document.getElementById("chart-left-label").textContent = `Закрытые 1m свечи (0 / ${REQUIRED_CLOSED_CANDLES})`;
-    document.getElementById("live-price").textContent = "—";
-    document.getElementById("live-price").className = "live-price green";
-    document.getElementById("candles").innerHTML = "";
+function normalizeSearch(text) {
+
+    return text
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "");
+
 }
+
 
 function renderPairs() {
-    const list = document.getElementById("pair-list");
-    list.replaceChildren();
 
-    const filtered = PAIRS.filter(p => {
-        const matchCat = currentCat === "all" || p.type === currentCat;
-        const matchText = p.name.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchCat && matchText;
+    const container = $("pair-list");
+
+    container.replaceChildren();
+
+    const query = normalizeSearch(
+        $("pair-search").value
+    );
+
+    const filtered = PAIRS.filter(pair => {
+
+        const categoryMatches =
+            currentCat === "all" ||
+            pair.type === currentCat;
+
+        const searchMatches =
+            normalizeSearch(pair.name).includes(query) ||
+            normalizeSearch(pair.symbol).includes(query);
+
+        return categoryMatches && searchMatches;
+
     });
+
+    if (!filtered.length) {
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty";
+        empty.textContent = "Пары не найдены";
+        empty.style.gridColumn = "1 / -1";
+
+        container.appendChild(empty);
+
+        return;
+
+    }
 
     filtered.forEach(pair => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "pair-item" + (pair.symbol === currentPair.symbol ? " selected" : "");
 
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = pair.name;
+        const button = document.createElement("button");
 
-        const tagSpan = document.createElement("span");
-        tagSpan.className = "pair-tag";
-        tagSpan.textContent = pair.type === "otc" ? "OTC" : "FX";
+        button.type = "button";
+        button.className = "pair-item";
 
-        btn.appendChild(nameSpan);
-        btn.appendChild(tagSpan);
+        if (pair.symbol === currentPair.symbol) {
 
-        btn.addEventListener("click", () => {
-            resetPairState(pair);
-            document.getElementById("pair-dropdown").classList.remove("open");
+            button.classList.add("selected");
+
+        }
+
+        const name = document.createElement("span");
+
+        name.textContent = pair.name;
+
+        const tag = document.createElement("span");
+
+        tag.className = "pair-tag";
+
+        tag.textContent =
+            pair.type === "otc" ? "OTC" : "FX";
+
+        button.append(name, tag);
+
+        button.addEventListener("click", () => {
+
+            currentPair = pair;
+
+            updatePair();
             renderPairs();
-            fetchAndApplyQuote(pair, activePairGeneration);
+
+            $("pair-dropdown").classList.remove("open");
+
             vibration();
+
         });
-        list.appendChild(btn);
+
+        container.appendChild(button);
+
     });
+
 }
 
-document.getElementById("pair-trigger").addEventListener("click", () => {
-    document.getElementById("pair-dropdown").classList.toggle("open");
-    vibration();
-});
 
-document.getElementById("pair-search").addEventListener("input", (e) => {
-    searchQuery = e.target.value.trim();
+// ОТКРЫТИЕ СПИСКА ВАЛЮТ
+
+$("pair-trigger").addEventListener("click", () => {
+
+    $("pair-dropdown").classList.toggle("open");
+
     renderPairs();
+    vibration();
+
 });
 
-document.querySelectorAll(".cat-tab").forEach(tab => {
-    tab.addEventListener("click", () => {
-        document.querySelectorAll(".cat-tab").forEach(t => t.classList.remove("active"));
-        tab.classList.add("active");
-        currentCat = tab.dataset.cat;
+
+// ПОИСК
+
+$("pair-search").addEventListener(
+    "input",
+    renderPairs
+);
+
+
+// КАТЕГОРИИ
+
+document.querySelectorAll(".cat-tab").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        currentCat = button.dataset.cat;
+
+        document.querySelectorAll(".cat-tab")
+            .forEach(item => {
+
+                item.classList.remove("active");
+
+            });
+
+        button.classList.add("active");
+
         renderPairs();
         vibration();
+
     });
+
 });
 
-function sanitizeClosedCandles(rawCandles) {
-    return (Array.isArray(rawCandles) ? rawCandles : [])
-        .map(c => ({
-            open: Number(c.open),
-            high: Number(c.high),
-            low: Number(c.low),
-            close: Number(c.close),
-            time: Number(c.time) || 0
-        }))
-        .filter(c =>
-            Number.isFinite(c.open) &&
-            Number.isFinite(c.high) &&
-            Number.isFinite(c.low) &&
-            Number.isFinite(c.close)
-        )
-        .slice(-REQUIRED_CLOSED_CANDLES);
-}
 
-function drawClosedCandlesChart(historyCandles) {
-    const svg = document.getElementById("candles");
-    if (!Array.isArray(historyCandles) || !historyCandles.length) {
-        svg.innerHTML = "";
-        return;
-    }
+// ПЕРЕКЛЮЧЕНИЕ СТРАНИЦ
 
-    const minP = Math.min(...historyCandles.map(c => c.low));
-    const maxP = Math.max(...historyCandles.map(c => c.high));
-    const range = (maxP - minP) || 0.0001;
+function openPage(pageId) {
 
-    const width = 360;
-    const height = 195;
-    const padY = 18;
-    const stepX = (width - 24) / REQUIRED_CLOSED_CANDLES;
-    const toY = (val) => height - padY - ((val - minP) / range) * (height - padY * 2);
+    document.querySelectorAll(".page")
+        .forEach(page => {
 
-    let svgContent = "";
-    historyCandles.forEach((c, idx) => {
-        const x = 12 + idx * stepX + stepX * 0.35;
-        const yOpen = toY(c.open);
-        const yClose = toY(c.close);
-        const yHigh = toY(c.high);
-        const yLow = toY(c.low);
+            page.classList.toggle(
+                "active",
+                page.id === pageId
+            );
 
-        const isUp = c.close >= c.open;
-        const color = isUp ? "#39ff14" : "#ff4545";
-        const top = Math.min(yOpen, yClose);
-        const bodyH = Math.max(Math.abs(yOpen - yClose), 3);
-
-        svgContent += `
-            <g>
-                <line x1="${x}" y1="${yHigh}" x2="${x}" y2="${yLow}" stroke="${color}" stroke-width="1.4" />
-                <rect x="${x - 4.5}" y="${top}" width="9" height="${bodyH}" rx="1.5" fill="${color}" />
-            </g>
-        `;
-    });
-
-    svg.innerHTML = svgContent;
-}
-
-function renderRealMetricsUI(pair, direction, upShare14, downShare14, metrics) {
-    const isUp = direction === "UP";
-    const box = document.getElementById("forecast-box");
-    const pill = document.getElementById("direction-pill");
-    const fill = document.getElementById("prob-fill");
-
-    document.getElementById("forecast-meta").textContent = `${pair.name} • 1m • 20 закрытых`;
-    pill.textContent = isUp ? "UP" : "DOWN";
-    pill.className = "direction-pill " + (isUp ? "up" : "down");
-
-    fill.style.width = `${upShare14}%`;
-    fill.style.background = isUp ? "var(--green)" : "var(--red)";
-
-    document.getElementById("up-label").textContent = `+шагов (14): ${upShare14}%`;
-    document.getElementById("down-label").textContent = `-шагов (14): ${downShare14}%`;
-
-    const m = metrics || {};
-    document.getElementById("m-candles").textContent = `${m.closedCandlesCount ?? 20} (${m.upCandles20 ?? 0}↑ / ${m.downCandles20 ?? 0}↓)`;
-    document.getElementById("m-move").textContent = `${m.netMove ?? 0} (${m.netMovePct ?? 0}%)`;
-    document.getElementById("m-vol").textContent = `${m.atrTrueRange ?? 0} (${m.relVolPct ?? 0}%)`;
-    document.getElementById("m-rsi").textContent = `RSI ${m.rsi14 ?? 50} | ${m.quoteAgeSec ?? 0}с`;
-
-    box.classList.add("visible");
-}
-
-async function fetchAndApplyQuote(targetPair = currentPair, gen = activePairGeneration) {
-    const statusEl = document.getElementById("feed-status");
-    const priceEl = document.getElementById("live-price");
-    const metaEl = document.getElementById("quote-meta");
-    const hintEl = document.getElementById("hint-text");
-    const leftLbl = document.getElementById("chart-left-label");
-
-    try {
-        const res = await fetch(
-            `${API_BASE}/api/quote?symbol=${encodeURIComponent(targetPair.symbol)}`,
-            { headers: apiHeaders(), signal: AbortSignal.timeout(4000) }
-        );
-        const data = await res.json().catch(() => ({}));
-
-        if (gen !== activePairGeneration || currentPair.symbol !== targetPair.symbol) {
-            return { isLive: false, closedCandles: closedCandles20, missingMinutes: 0 };
-        }
-
-        const sanitized = sanitizeClosedCandles(data.candles1m);
-        closedCandles20 = sanitized;
-        const count = sanitized.length;
-        const missingMinutes = Number(data.missingMinutes || 0);
-        leftLbl.textContent = `Закрытые 1m свечи (${count} / ${REQUIRED_CLOSED_CANDLES})`;
-
-        const priceNum = data.quote ? Number(data.quote.price) : NaN;
-        if (
-            res.ok &&
-            data.live === true &&
-            data.ws_authenticated === true &&
-            Number.isFinite(priceNum)
-        ) {
-            if (lastPrice !== null) {
-                priceEl.className = "live-price " + (priceNum >= lastPrice ? "green" : "red");
-            } else {
-                priceEl.className = "live-price green";
-            }
-            lastPrice = priceNum;
-            priceEl.textContent = priceNum.toFixed(priceNum >= 10 ? 4 : 5);
-            metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
-            hintEl.textContent = `Реальные свечи 1m • Пропусков: ${missingMinutes} • Проверка на 300с`;
-            statusEl.textContent = "● LIVE 1M";
-            statusEl.className = "status";
-            if (sanitized.length > 0) {
-                drawClosedCandlesChart(sanitized);
-            } else {
-                document.getElementById("candles").innerHTML = "";
-            }
-        } else {
-            statusEl.textContent = "● ОЖИДАНИЕ 1M";
-            statusEl.className = "status offline";
-            metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
-            if (data.error) {
-                showNotice(data.error);
-            }
-        }
-        return {
-            isLive: Boolean(res.ok && data.live === true && data.ws_authenticated === true),
-            closedCandles: sanitized,
-            missingMinutes
-        };
-    } catch (e) {
-        if (gen === activePairGeneration && currentPair.symbol === targetPair.symbol) {
-            statusEl.textContent = "● ОЖИДАНИЕ 1M";
-            statusEl.className = "status offline";
-        }
-        return { isLive: false, closedCandles: closedCandles20, missingMinutes: 0 };
-    }
-}
-
-async function runAnalysis() {
-    if (isAnalyzing) return;
-    isAnalyzing = true;
-    const btn = document.getElementById("analyze-btn");
-    btn.disabled = true;
-    clearNotice();
-
-    try {
-        const snap = await fetchAndApplyQuote(currentPair, activePairGeneration);
-        if (!snap.isLive) {
-            showNotice("Нет авторизованного потока реальных свечей 1m по выбранной паре.");
-            return;
-        }
-        if (snap.closedCandles.length < REQUIRED_CLOSED_CANDLES || snap.missingMinutes > 0) {
-            showNotice(`Нужно ${REQUIRED_CLOSED_CANDLES} реальных закрытых 1m свечей без пропусков. Сейчас: ${snap.closedCandles.length}, пропусков: ${snap.missingMinutes}.`);
-            return;
-        }
-
-        const predRes = await fetch(
-            `${API_BASE}/api/predict?symbol=${encodeURIComponent(currentPair.symbol)}`,
-            { headers: apiHeaders(), signal: AbortSignal.timeout(4000) }
-        );
-        const pred = await predRes.json().catch(() => ({}));
-        if (!predRes.ok || !pred.ok) {
-            showNotice(pred.error || "Ошибка расчёта по 20 реальным закрытым свечам.");
-            return;
-        }
-
-        renderRealMetricsUI(
-            currentPair,
-            pred.direction,
-            pred.upShare14,
-            pred.downShare14,
-            pred.metrics
-        );
-
-        const expId = "exp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-        const syncRes = await syncExperimentsWithServer({
-            id: expId,
-            symbol: currentPair.symbol,
-            pairName: currentPair.name,
-            direction: pred.direction,
-            upShare14: pred.upShare14,
-            regime: pred.regime || ""
         });
-        if (!syncRes.ok) {
-            showNotice(syncRes.data?.error || "Срез показан, но не зафиксирован на сервере.");
-        }
-        renderStats();
-    } finally {
-        isAnalyzing = false;
-        btn.disabled = false;
-    }
-}
 
-function renderStats() {
-    const now = Date.now();
-    const dayMs = 86400000;
-    const filtered = historyItems.filter(item => {
-        const ts = Number(item.ts || 0);
-        if (currentPeriod === "day") return (now - ts) <= dayMs;
-        if (currentPeriod === "week") return (now - ts) <= 7 * dayMs;
-        return true;
-    });
+    document.querySelectorAll(".nav-btn")
+        .forEach(button => {
 
-    const wins = filtered.filter(x => x.outcome === "win").length;
-    const losses = filtered.filter(x => x.outcome === "loss").length;
-    const pending = filtered.filter(x => x.outcome !== "win" && x.outcome !== "loss").length;
-    const closedCount = wins + losses;
-    const acc = closedCount > 0 ? Math.round((wins / closedCount) * 100) + "%" : "—%";
+            button.classList.toggle(
+                "active",
+                button.dataset.page === pageId
+            );
 
-    document.getElementById("stat-accuracy").textContent = acc;
-    document.getElementById("stat-accuracy-sub").textContent = closedCount > 0 ? `${wins} из ${closedCount}` : "Нет закрытых";
-    document.getElementById("stat-total").textContent = String(filtered.length);
-    document.getElementById("stat-wins").textContent = String(wins);
-    document.getElementById("stat-losses").textContent = String(losses);
-    document.getElementById("stat-pending").textContent = String(pending);
+        });
 
-    const histEl = document.getElementById("history-container");
-    if (!filtered.length) {
-        histEl.innerHTML = `<div class="empty"><div class="empty-icon">📭</div>Пока нет зафиксированных срезов</div>`;
-        return;
+    if (pageId === "deals") {
+
+        renderHistory();
+
     }
 
-    histEl.innerHTML = filtered.slice(0, 30).map(item => {
-        const out = item.outcome === "win" ? '<span class="green">✓ WIN</span>' :
-                    item.outcome === "loss" ? '<span class="red">✕ LOSS</span>' :
-                    '<span class="yellow">◷ 300с</span>';
-        const dirClass = item.direction === "UP" ? "green" : "red";
-        return `
-            <div class="history-item">
-                <div>
-                    <strong>${item.pairName || item.symbol}</strong>
-                    <span class="${dirClass}">${item.direction}</span>
-                    <span class="small">(${item.upShare14 ?? 0}%)</span>
-                </div>
-                <div class="history-status">${out}</div>
-            </div>
-        `;
-    }).join("");
-}
-
-document.getElementById("analyze-btn").addEventListener("click", () => {
     vibration();
-    runAnalysis();
-});
 
-document.querySelectorAll(".filter").forEach(btn => {
-    btn.addEventListener("click", () => {
-        document.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentPeriod = btn.dataset.period;
-        renderStats();
-        vibration();
+}
+
+document.querySelectorAll(".nav-btn")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            openPage(button.dataset.page);
+
+        });
+
     });
-});
 
-document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-        const pageId = btn.dataset.page;
-        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-        document.getElementById(pageId).classList.add("active");
-        if (pageId === "stats") {
-            syncExperimentsWithServer().then(() => renderStats());
-        }
-        vibration();
-    });
-});
 
-renderPairs();
-renderStats();
-fetchAndApplyQuote(currentPair, activePairGeneration);
-setInterval(() => {
-    if (document.getElementById("menu").classList.contains("active")) {
-        fetchAndApplyQuote(currentPair, activePairGeneration);
+// ИСТОРИЯ ЗАПИСЕЙ
+
+function renderHistory() {
+
+    const container = $("history-container");
+
+    container.replaceChildren();
+
+    if (!historyItems.length) {
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty";
+
+        const icon = document.createElement("div");
+
+        icon.className = "empty-icon";
+        icon.textContent = "📋";
+
+        const label = document.createElement("div");
+
+        label.textContent = "Пока нет записей";
+
+        empty.append(icon, label);
+
+        container.appendChild(empty);
+
+        return;
+
     }
-}, 2500);
+
+    historyItems.forEach(item => {
+
+        const row = document.createElement("div");
+
+        row.className = "history-item";
+
+        const entry = document.createElement("div");
+
+        entry.className = "entry";
+
+        const title = document.createElement("strong");
+
+        title.className = "green";
+        title.textContent = item.name;
+
+        const note = document.createElement("div");
+
+        note.textContent = item.text;
+
+        const date = document.createElement("div");
+
+        date.className = "small";
+
+        date.textContent = new Date(
+            item.time
+        ).toLocaleString("ru-RU");
+
+        entry.append(title, note, date);
+
+        const remove = document.createElement("button");
+
+        remove.className = "delete-btn";
+        remove.type = "button";
+        remove.textContent = "Удалить";
+
+        remove.addEventListener("click", () => {
+
+            const updated = historyItems.filter(
+                record => record.id !== item.id
+            );
+
+            if (saveHistory(updated)) {
+
+                renderHistory();
+
+                $("storage-status").textContent =
+                    "Запись удалена";
+
+                vibration();
+
+            }
+
+        });
+
+        row.append(entry, remove);
+
+        container.appendChild(row);
+
+    });
+
+}
+
+
+// СОЗДАНИЕ ЗАПИСИ
+
+$("note-input").addEventListener("input", () => {
+
+    $("save-note").disabled =
+        !$("note-input").value.trim();
+
+});
+
+
+$("note-form").addEventListener("submit", event => {
+
+    event.preventDefault();
+
+    const text = $("note-input").value.trim();
+
+    if (!text) return;
+
+    const item = {
+
+        id:
+            Date.now().toString(36) +
+            Math.random().toString(36).slice(2),
+
+        name: currentPair.name,
+
+        symbol: currentPair.symbol,
+
+        text: text,
+
+        time: Date.now()
+
+    };
+
+    const updated = [
+        item,
+        ...historyItems
+    ].slice(0, 200);
+
+    if (saveHistory(updated)) {
+
+        $("note-input").value = "";
+
+        $("save-note").disabled = true;
+
+        $("storage-status").textContent =
+            "Запись сохранена";
+
+        renderHistory();
+
+        vibration();
+
+    }
+
+});
+
+
+// ЗАПУСК
+
+updatePair();
+renderPairs();
+renderHistory();
+
 </script>
 
 </body>
