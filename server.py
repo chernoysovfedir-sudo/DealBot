@@ -1,5 +1,6 @@
 import os
 import asyncio
+import inspect
 import json
 import logging
 from collections import defaultdict, deque
@@ -123,6 +124,8 @@ async def socket_worker():
         "Origin": "https://pocketoption.com",
     }
 
+    sig = inspect.signature(websockets.connect)
+
     while True:
         try:
             connect_kwargs = {
@@ -130,9 +133,9 @@ async def socket_worker():
                 "ping_timeout": 20,
                 "open_timeout": 15,
             }
-            if "additional_headers" in websockets.connect.__code__.co_varnames:
+            if "additional_headers" in sig.parameters:
                 connect_kwargs["additional_headers"] = headers
-            else:
+            elif "extra_headers" in sig.parameters:
                 connect_kwargs["extra_headers"] = headers
 
             async with websockets.connect(WS_URL, **connect_kwargs) as ws:
