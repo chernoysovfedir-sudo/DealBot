@@ -341,6 +341,11 @@ button {
     box-shadow: 0 0 20px #39ff1425;
 }
 
+.analyze:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .notice-box {
     display: none;
     margin-top: 12px;
@@ -825,7 +830,7 @@ function resolveApiBase() {
     if (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") {
         return `${window.location.protocol}//${window.location.hostname}:${window.location.port || 10000}`;
     }
-    return "https://dealbot-dohi.onrender.com";
+    return "https://dealbot-rt2h.onrender.com";
 }
 
 const API_BASE = resolveApiBase();
@@ -925,9 +930,9 @@ let currentCat = "all";
 let searchQuery = "";
 let currentPeriod = "all";
 let activePairGeneration = 0;
-let activeAnalysisId = 0;
 let closedCandles20 = [];
 let lastPrice = null;
+let isAnalyzing = false;
 
 function showNotice(text) {
     const el = document.getElementById("notice-box");
@@ -966,33 +971,32 @@ async function syncExperimentsWithServer(createPayload = null) {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...apiHeaders() },
                 body: JSON.stringify(createPayload),
-                signal: AbortSignal.timeout(3000)
+                signal: AbortSignal.timeout(4000)
             });
             const data = await res.json().catch(() => ({}));
             if (Array.isArray(data.items)) {
                 historyItems = data.items.filter(x => x.mode === "LIVE");
                 saveHistory(historyItems);
             }
-            return res.ok;
+            return { ok: res.ok, data };
         }
         const res = await fetch(`${API_BASE}/api/experiments`, {
             headers: apiHeaders(),
-            signal: AbortSignal.timeout(3000)
+            signal: AbortSignal.timeout(4000)
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && Array.isArray(data.items)) {
             historyItems = data.items.filter(x => x.mode === "LIVE");
             saveHistory(historyItems);
-            return true;
+            return { ok: true, data };
         }
     } catch (e) {}
-    return false;
+    return { ok: false, data: {} };
 }
 
 function resetPairState(pair) {
     currentPair = pair;
     activePairGeneration += 1;
-    activeAnalysisId += 1;
     closedCandles20 = [];
     lastPrice = null;
 
@@ -1157,7 +1161,7 @@ async function fetchAndApplyQuote(targetPair = currentPair, gen = activePairGene
     try {
         const res = await fetch(
             `${API_BASE}/api/quote?symbol=${encodeURIComponent(targetPair.symbol)}`,
-            { headers: apiHeaders(), signal: AbortSignal.timeout(3000) }
+            { headers: apiHeaders(), signal: AbortSignal.timeout(4000) }
         );
         const data = await res.json().catch(() => ({}));
 
@@ -1173,309 +1177,263 @@ async function fetchAndApplyQuote(targetPair = currentPair, gen = activePairGene
 
         if (res.ok && data.live === true && data.quote && Number.isFinite(Number(data.quote.price))) {
             const p = Number(data.quote.price);
-            const wentUp = lastPrice === null || p >= lastPrice;
+            const wentUp = lastPrice === null ? true : p >= lastPrice;
             lastPrice = p;
 
+            statusEl.textContent = "● LIVE 1M";
+            statusEl.className = "status";
             priceEl.textContent = p.toFixed(5);
             priceEl.className = "live-price " + (wentUp ? "green" : "red");
-            metaEl.textContent = `${targetPair.name} • LIVE 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
-            statusEl.textContent = "● LIVE 1M";
-            statusEl.classList.remove("offline");
-            hintEl.textContent = `Живой поток (${targetPair.name}) • Закрытых свечей: ${count}/${REQUIRED_CLOSED_CANDLES}`;
-
+            metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
             drawClosedCandlesChart(sanitized);
+
+            if (count < REQUIRED_CLOSED_CANDLES) {
+                hintEl.textContent = `Накоплено ${count}/${REQUIRED_CLOSED_CANDLES} закрытых 1m свечей`;
+            } else if (missingMinutes > 0) {
+                hintEl.textContent = `Пропуск минут (${missingMinutes}) в окне 20 свечей`;
+            } else {
+                hintEl.textContent = "Готово к фиксации среза (20 закрытых 1m • горизонт 300с)";
+            }
+
             return { isLive: true, closedCandles: sanitized, missingMinutes };
         }
 
-        if (data.last_error) {
-            hintEl.textContent = `${targetPair.name} • ${data.last_error}`;
-        }
-    } catch (err) {
+        statusEl.textContent = "● ОЖИДАНИЕ 1M";
+        statusEl.className = "status offline";
+        priceEl.textContent = "—";
+        priceEl.className = "live-price green";
+        metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
+        hintEl.textContent = data.error || "Нет живого потока по паре";
+        drawClosedCandlesChart(sanitized);
+        return { isLive: false, closedCandles: sanitized, missingMinutes };
+    } catch (e) {
         if (gen !== activePairGeneration || currentPair.symbol !== targetPair.symbol) {
             return { isLive: false, closedCandles: closedCandles20, missingMinutes: 0 };
         }
+        statusEl.textContent = "● ОЖИДАНИЕ 1M";
+        statusEl.className = "status offline";
+        priceEl.textContent = "—";
+        hintEl.textContent = `Нет связи с сервером (${API_BASE})`;
+        return { isLive: false, closedCandles: closedCandles20, missingMinutes: 0 };
     }
-
-    priceEl.textContent = "—";
-    priceEl.className = "live-price green";
-    metaEl.textContent = `${targetPair.name} • 1m • ${closedCandles20.length}/${REQUIRED_CLOSED_CANDLES} закрытых`;
-    statusEl.textContent = "● НЕТ ПОТОКА";
-    statusEl.classList.add("offline");
-    drawClosedCandlesChart(closedCandles20);
-    return { isLive: false, closedCandles: closedCandles20, missingMinutes: 0 };
 }
 
 document.getElementById("analyze-btn").addEventListener("click", async () => {
+    if (isAnalyzing) return;
+    isAnalyzing = true;
     const btn = document.getElementById("analyze-btn");
-    const gen = activePairGeneration;
-    const analysisId = ++activeAnalysisId;
-    const targetPair = currentPair;
-
-    const isStale = () =>
-        gen !== activePairGeneration ||
-        analysisId !== activeAnalysisId ||
-        currentPair.symbol !== targetPair.symbol;
-
     btn.disabled = true;
-    clearNotice();
-    vibration();
-
-    const quoteState = await fetchAndApplyQuote(targetPair, gen);
-    if (isStale()) {
-        btn.disabled = false;
-        return;
-    }
-
-    if (!quoteState.isLive || !Number.isFinite(Number(lastPrice)) || Number(lastPrice) <= 0) {
-        showNotice("Нет авторизованного живого потока котировок. Проверьте PO_DEMO_TOKEN и PO_WS_URL на сервере.");
-        btn.disabled = false;
-        return;
-    }
-
-    if (quoteState.closedCandles.length < REQUIRED_CLOSED_CANDLES) {
-        showNotice(`Недостаточно закрытых свечей 1m: собрано ${quoteState.closedCandles.length} из ${REQUIRED_CLOSED_CANDLES}.`);
-        btn.disabled = false;
-        return;
-    }
-
-    if (quoteState.missingMinutes > 0) {
-        showNotice(`Обнаружены пропуски минут (${quoteState.missingMinutes}). Срез заблокирован.`);
-        btn.disabled = false;
-        return;
-    }
 
     try {
-        const res = await fetch(
-            `${API_BASE}/api/predict?symbol=${encodeURIComponent(targetPair.symbol)}&tf=${TIMEFRAME}`,
-            { headers: apiHeaders(), signal: AbortSignal.timeout(3500) }
+        clearNotice();
+        const gen = activePairGeneration;
+        const pair = currentPair;
+
+        const qRes = await fetch(
+            `${API_BASE}/api/predict?symbol=${encodeURIComponent(pair.symbol)}&tf=${TIMEFRAME}`,
+            { headers: apiHeaders(), signal: AbortSignal.timeout(5000) }
         );
-        const data = await res.json().catch(() => ({}));
-        if (isStale()) {
-            btn.disabled = false;
+        const pData = await qRes.json().catch(() => ({}));
+
+        if (gen !== activePairGeneration || currentPair.symbol !== pair.symbol) {
             return;
         }
 
-        if (!res.ok || data.live !== true || !Array.isArray(data.candles20) || data.candles20.length < REQUIRED_CLOSED_CANDLES) {
-            showNotice(data.error || "Сервер не подтвердил 20 закрытых свечей 1m без пропусков.");
-            btn.disabled = false;
+        if (!qRes.ok || !pData.live || !pData.ready) {
+            showNotice(pData.error || "Нет авторизованного живого потока котировок. Проверьте PO_DEMO_TOKEN и PO_WS_URL на сервере.");
             return;
         }
 
-        closedCandles20 = sanitizeClosedCandles(data.candles20);
-        const direction = data.direction === "DOWN" ? "DOWN" : "UP";
-        const upShare14 = Math.max(0, Math.min(100, Number(data.upShare14) || 0));
-        const downShare14 = 100 - upShare14;
+        const sanitized = sanitizeClosedCandles(pData.candles1m);
+        closedCandles20 = sanitized;
+        drawClosedCandlesChart(sanitized);
 
-        drawClosedCandlesChart(closedCandles20);
-        renderRealMetricsUI(targetPair, direction, upShare14, downShare14, data.metrics);
+        renderRealMetricsUI(
+            pair,
+            pData.direction,
+            Number(pData.upShare14 || 0),
+            Number(pData.downShare14 || 0),
+            pData.metrics || {}
+        );
 
-        const expId = "exp_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
-        const savedOk = await syncExperimentsWithServer({
+        const expId = "exp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+        const payload = {
             id: expId,
-            pairName: targetPair.name,
-            symbol: targetPair.symbol,
-            direction,
-            upShare14,
-            regime: `RSI ${data.metrics?.rsi14 ?? 50}`
-        });
+            pairName: pair.name,
+            symbol: pair.symbol,
+            direction: pData.direction,
+            upShare14: Number(pData.upShare14 || 0),
+            regime: `1m_20c_300s`
+        };
 
-        if (!savedOk) {
-            showNotice("Метрики показаны, но сервер не зафиксировал срез (проверьте живой поток).");
+        const syncRes = await syncExperimentsWithServer(payload);
+        if (!syncRes.ok) {
+            showNotice(syncRes.data?.error || "Срез рассчитан, но не удалось сохранить на сервере.");
+        } else {
+            showNotice(`Срез зафиксирован для ${pair.name} (${pData.direction}). Проверка результата через 300с.`);
         }
         renderStats();
-    } catch (err) {
-        if (!isStale()) {
-            showNotice("Ошибка запроса к /api/predict. Срез не зафиксирован.");
-        }
+        vibration();
+    } catch (e) {
+        showNotice("Ошибка при выполнении анализа: проверьте соединение с сервером.");
+    } finally {
+        isAnalyzing = false;
+        btn.disabled = false;
     }
-
-    btn.disabled = false;
 });
 
-document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-        const pageId = btn.dataset.page;
-        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-        document.getElementById(pageId).classList.add("active");
-        if (pageId === "stats") {
-            syncExperimentsWithServer().then(() => renderStats());
-            renderStats();
-        }
-        vibration();
-    });
-});
-
-document.querySelectorAll(".filter").forEach(filterBtn => {
-    filterBtn.addEventListener("click", () => {
-        document.querySelectorAll(".filter").forEach(f => f.classList.remove("active"));
-        filterBtn.classList.add("active");
-        currentPeriod = filterBtn.dataset.period;
-        renderStats();
-        vibration();
-    });
-});
-
-function getFilteredHistory() {
+function getFilteredHistory(period) {
     const now = Date.now();
     const dayMs = 24 * 60 * 60 * 1000;
-    if (currentPeriod === "day") {
-        return historyItems.filter(item => now - item.ts <= dayMs);
+    return historyItems.filter(item => {
+        const ts = Number(item.ts || 0);
+        if (!ts) return false;
+        if (period === "day") return (now - ts) <= dayMs;
+        if (period === "week") return (now - ts) <= 7 * dayMs;
+        return true;
+    });
+}
+
+function renderActivityChart(items) {
+    const container = document.getElementById("activity");
+    const periodLbl = document.getElementById("period-label");
+    container.replaceChildren();
+
+    const now = new Date();
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        const label = d.toLocaleDateString("ru-RU", { weekday: "short" });
+        days.push({ key, label, count: 0 });
     }
-    if (currentPeriod === "week") {
-        return historyItems.filter(item => now - item.ts <= 7 * dayMs);
+
+    const mapByKey = Object.fromEntries(days.map(d => [d.key, d]));
+    items.forEach(item => {
+        const d = new Date(Number(item.ts || 0));
+        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+        if (mapByKey[key]) mapByKey[key].count += 1;
+    });
+
+    periodLbl.textContent = "Последние 7 дней";
+    const maxCount = Math.max(...days.map(d => d.count), 1);
+
+    days.forEach(d => {
+        const col = document.createElement("div");
+        col.className = "column";
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        const px = d.count === 0 ? 4 : Math.max(10, Math.round((d.count / maxCount) * 76));
+        bar.style.height = `${px}px`;
+
+        const lbl = document.createElement("div");
+        lbl.className = "small";
+        lbl.textContent = `${d.label} (${d.count})`;
+
+        col.appendChild(bar);
+        col.appendChild(lbl);
+        container.appendChild(col);
+    });
+}
+
+function renderHistoryList(items) {
+    const container = document.getElementById("history-container");
+    container.replaceChildren();
+
+    if (!items.length) {
+        container.innerHTML = `<div class="empty"><div class="empty-icon">📭</div>Пока нет сохранённых срезов</div>`;
+        return;
     }
-    return historyItems;
+
+    items.slice(0, 30).forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+
+        const left = document.createElement("div");
+        const dt = item.ts ? new Date(Number(item.ts)).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+        left.innerHTML = `<strong>${item.pairName || item.symbol}</strong> • <span class="${item.direction === "UP" ? "green" : "red"}">${item.direction}</span><br><span class="small">${dt} • вход: ${item.entryPrice ?? "—"}</span>`;
+
+        const right = document.createElement("div");
+        right.className = "history-status";
+        if (item.outcome === "win") {
+            right.className += " green";
+            right.textContent = "✓ СОВПАДЕНИЕ";
+        } else if (item.outcome === "loss") {
+            right.className += " red";
+            right.textContent = "✕ НЕСОВПАДЕНИЕ";
+        } else {
+            right.className += " yellow";
+            right.textContent = "◷ 300с";
+        }
+
+        row.appendChild(left);
+        row.appendChild(right);
+        container.appendChild(row);
+    });
 }
 
 function renderStats() {
-    const filtered = getFilteredHistory();
-    const total = filtered.length;
-    const wins = filtered.filter(i => i.outcome === "win").length;
-    const losses = filtered.filter(i => i.outcome === "loss").length;
-    const pending = filtered.filter(i => !i.outcome || i.outcome === "pending").length;
-    const closed = wins + losses;
-
-    const accEl = document.getElementById("stat-accuracy");
-    const accSubEl = document.getElementById("stat-accuracy-sub");
-
-    if (closed > 0) {
-        const acc = Math.round((wins / closed) * 100);
-        accEl.textContent = `${acc}%`;
-        accSubEl.textContent = `${wins} из ${closed} закрытых`;
-    } else {
-        accEl.textContent = "—%";
-        accSubEl.textContent = "Нет закрытых";
-    }
+    const items = getFilteredHistory(currentPeriod);
+    const wins = items.filter(x => x.outcome === "win").length;
+    const losses = items.filter(x => x.outcome === "loss").length;
+    const pending = items.filter(x => x.outcome !== "win" && x.outcome !== "loss").length;
+    const total = items.length;
+    const closedCount = wins + losses;
 
     document.getElementById("stat-total").textContent = String(total);
     document.getElementById("stat-wins").textContent = String(wins);
     document.getElementById("stat-losses").textContent = String(losses);
     document.getElementById("stat-pending").textContent = String(pending);
 
-    const periodLabels = {
-        day: "За последние 24 часа",
-        week: "Последние 7 дней",
-        all: "Последние 7 дней (активность)"
-    };
-    document.getElementById("period-label").textContent = periodLabels[currentPeriod] || "Последние 7 дней";
-
-    const actEl = document.getElementById("activity");
-    actEl.replaceChildren();
-    const dayMs = 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    const dayCounts = [];
-
-    for (let d = 6; d >= 0; d--) {
-        const start = now - (d + 1) * dayMs;
-        const end = now - d * dayMs;
-        const count = historyItems.filter(item => item.ts > start && item.ts <= end).length;
-        const label = new Date(end).toLocaleDateString("ru-RU", { weekday: "short" });
-        dayCounts.push({ count, label });
+    const accEl = document.getElementById("stat-accuracy");
+    const accSubEl = document.getElementById("stat-accuracy-sub");
+    if (closedCount > 0) {
+        const pct = Math.round((wins / closedCount) * 100);
+        accEl.textContent = `${pct}%`;
+        accSubEl.textContent = `${wins} из ${closedCount} закрытых`;
+    } else {
+        accEl.textContent = "—%";
+        accSubEl.textContent = "Нет закрытых";
     }
 
-    const maxCount = Math.max(1, ...dayCounts.map(x => x.count));
-    dayCounts.forEach(item => {
-        const col = document.createElement("div");
-        col.className = "column";
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        bar.style.height = `${Math.max(4, Math.round((item.count / maxCount) * 70))}px`;
-        const lbl = document.createElement("div");
-        lbl.className = "small";
-        lbl.textContent = item.label;
-        col.appendChild(bar);
-        col.appendChild(lbl);
-        actEl.appendChild(col);
-    });
-
-    const histEl = document.getElementById("history-container");
-    histEl.replaceChildren();
-
-    if (!filtered.length) {
-        const emptyWrap = document.createElement("div");
-        emptyWrap.className = "empty";
-        const iconDiv = document.createElement("div");
-        iconDiv.className = "empty-icon";
-        iconDiv.textContent = "📭";
-        const msgDiv = document.createElement("div");
-        msgDiv.textContent = "Пока нет зафиксированных срезов за выбранный период.";
-        emptyWrap.appendChild(iconDiv);
-        emptyWrap.appendChild(msgDiv);
-        histEl.appendChild(emptyWrap);
-        return;
-    }
-
-    filtered.slice(0, 25).forEach(item => {
-        const row = document.createElement("div");
-        row.className = "history-item";
-
-        const dirLabel = item.direction === "UP" ? "UP" : "DOWN";
-        const dirClass = item.direction === "UP" ? "green" : "red";
-        const badgeText =
-            item.outcome === "win" ? "✓ Совпало" :
-            item.outcome === "loss" ? "✕ Не совпало" : "◷ Ждёт 300с";
-        const badgeClass =
-            item.outcome === "win" ? "green" :
-            item.outcome === "loss" ? "red" : "yellow";
-
-        const timeStr = new Date(item.ts).toLocaleTimeString("ru-RU", {
-            hour: "2-digit",
-            minute: "2-digit"
-        });
-
-        const info = document.createElement("div");
-
-        const topLine = document.createElement("div");
-        const pairStrong = document.createElement("strong");
-        pairStrong.textContent = String(item.pairName || item.symbol || "");
-        const sepSpan = document.createElement("span");
-        sepSpan.textContent = " • ";
-        const dirSpan = document.createElement("span");
-        dirSpan.className = dirClass;
-        dirSpan.textContent = `${dirLabel} (+шагов: ${Number(item.upShare14) || 0}%)`;
-        topLine.appendChild(pairStrong);
-        topLine.appendChild(sepSpan);
-        topLine.appendChild(dirSpan);
-
-        const subLine = document.createElement("div");
-        subLine.className = "small";
-        const metaParts = [timeStr, "LIVE"];
-        if (Number.isFinite(Number(item.entryPrice))) {
-            metaParts.push(`вход ${Number(item.entryPrice).toFixed(5)}`);
-        }
-        if (Number.isFinite(Number(item.exitPrice))) {
-            metaParts.push(`300с ${Number(item.exitPrice).toFixed(5)}`);
-        }
-        subLine.textContent = metaParts.join(" • ");
-
-        info.appendChild(topLine);
-        info.appendChild(subLine);
-
-        const statusBadge = document.createElement("div");
-        statusBadge.className = `history-status ${badgeClass}`;
-        statusBadge.textContent = badgeText;
-
-        row.appendChild(info);
-        row.appendChild(statusBadge);
-        histEl.appendChild(row);
-    });
+    renderActivityChart(items);
+    renderHistoryList(items);
 }
 
-renderPairs();
-syncExperimentsWithServer().then(() => renderStats());
-fetchAndApplyQuote(currentPair, activePairGeneration);
-renderStats();
-setInterval(() => {
-    if (document.getElementById("menu").classList.contains("active")) {
-        fetchAndApplyQuote(currentPair, activePairGeneration);
-    }
-    if (document.getElementById("stats").classList.contains("active")) {
-        syncExperimentsWithServer().then(() => renderStats());
-    }
-}, 5000);
-</script>
+document.querySelectorAll(".filter").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentPeriod = btn.dataset.period;
+        renderStats();
+        vibration();
+    });
+});
 
+document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+        const pageId = btn.dataset.page;
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        document.getElementById(pageId).classList.add("active");
+        if (pageId === "stats") {
+            await syncExperimentsWithServer();
+            renderStats();
+        }
+        vibration();
+    });
+});
+
+renderPairs();
+renderStats();
+fetchAndApplyQuote(currentPair, activePairGeneration);
+syncExperimentsWithServer().then(() => renderStats());
+
+setInterval(() => {
+    fetchAndApplyQuote(currentPair, activePairGeneration);
+}, 2500);
+</script>
 </body>
 </html>
