@@ -25,9 +25,7 @@ DEMO_TOKEN = os.getenv("DEMO_TOKEN", "daejfgfa4itsppkm708o28tpk4").strip()
 DEMO_UID = int(os.getenv("DEMO_UID", "135017604"))
 PORT = int(os.getenv("PORT", "10001"))
 
-# Хранилище последних 100 1m-свечей по каждой паре
 candles_store: dict[str, deque] = defaultdict(lambda: deque(maxlen=100))
-# Текущая собираемая 1m-свеча: symbol -> {"minute": int, "open": float, "high": float, "low": float, "close": float}
 active_minute: dict[str, dict] = {}
 ws_connected = False
 
@@ -67,11 +65,9 @@ def _record_tick(symbol: str, price: float, ts: float):
 
 
 def _handle_incoming_message(raw_msg: str):
-    # Engine.IO ping
     if raw_msg == "2":
         return "3"
 
-    # Socket.IO event: 42["event_name", payload]
     if raw_msg.startswith("42"):
         body = raw_msg[2:]
         try:
@@ -85,7 +81,6 @@ def _handle_incoming_message(raw_msg: str):
         payload = parsed[1]
         now_ts = asyncio.get_running_loop().time()
 
-        # Возможные форматы списков котировок/свечей
         items = payload if isinstance(payload, list) else [payload]
         for item in items:
             if not isinstance(item, (list, tuple)) or len(item) < 2:
@@ -123,29 +118,41 @@ async def socket_worker():
     }
     auth_frame = f'42["auth",{json.dumps(auth_payload, separators=(",", ":"))}]'
 
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Origin": "https://pocketoption.com",
+    }
+
     while True:
         try:
-            async with websockets.connect(
-                WS_URL,
-                ping_interval=20,
-                ping_timeout=20,
-                open_timeout=15,
-            ) as ws:
+            connect_kwargs = {
+                "ping_interval": 20,
+                "ping_timeout": 20,
+                "open_timeout": 15,
+            }
+            if "additional_headers" in websockets.connect.__code__.co_varnames:
+                connect_kwargs["additional_headers"] = headers
+            else:
+                connect_kwargs["extra_headers"] = headers
+
+            async with websockets.connect(WS_URL, **connect_kwargs) as ws:
                 ws_connected = True
                 logging.info("Подключено к демо-сокету: %s", WS_URL)
 
-                # Handshake Socket.IO
                 await ws.send("40")
+                await asyncio.sleep(0.3)
                 await ws.send(auth_frame)
+                await asyncio.sleep(0.5)
 
-                # Подписка на базовый набор пар
-                for sym in DEFAULT_SYMBOLS:
+                for sym in DEFAULT_SYMBOLS[:5]:
                     sub_frame = f'42["changeSymbol",{json.dumps({"asset": sym, "period": 60})}]'
                     await ws.send(sub_frame)
+                    await asyncio.sleep(0.15)
 
                 async for msg in ws:
                     if isinstance(msg, bytes):
                         msg = msg.decode("utf-8", errors="ignore")
+                    logging.info("WS recv: %s", msg[:200])
                     reply = _handle_incoming_message(msg)
                     if reply:
                         await ws.send(reply)
@@ -155,8 +162,8 @@ async def socket_worker():
             break
         except Exception as exc:
             ws_connected = False
-            logging.warning("Переподключение к демо-сокету после ошибки: %s", exc)
-            await asyncio.sleep(3)
+            logging.warning("Ошибка сокета (%s), повтор через 10 сек", exc)
+            await asyncio.sleep(10)
 
 
 async def bridge_health(request: Request):
