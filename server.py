@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import hmac
+import inspect
 import json
 import logging
 import math
@@ -549,13 +550,34 @@ def _is_auth_ack(msg_str: str, parsed_data) -> bool:
     if isinstance(parsed_data, dict):
         if parsed_data.get("authorized") is True or parsed_data.get("auth") is True:
             return True
-        if str(parsed_data.get("event", "")).lower() in ("auth_ok", "authenticated"):
+        if str(parsed_data.get("event", "")).lower() in ("auth_ok", "authenticated", "session_ok"):
             return True
     if isinstance(parsed_data, list) and len(parsed_data) >= 1:
         ev = str(parsed_data[0]).lower()
-        if ev in ("auth_ok", "authenticated", "auth_success"):
+        if ev in ("auth_ok", "authenticated", "auth_success", "session_ok"):
             return True
     return False
+
+
+def _build_ws_connect_kwargs() -> dict:
+    kwargs = {
+        "ping_interval": 20,
+        "ping_timeout": 20,
+        "close_timeout": 5,
+    }
+    headers = {
+        "Origin": "https://pocketoption.com",
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        ),
+    }
+    sig = inspect.signature(websockets.connect)
+    if "additional_headers" in sig.parameters:
+        kwargs["additional_headers"] = headers
+    elif "extra_headers" in sig.parameters:
+        kwargs["extra_headers"] = headers
+    return kwargs
 
 
 async def quote_stream_worker(stop_event: asyncio.Event):
@@ -573,54 +595,59 @@ async def quote_stream_worker(stop_event: asyncio.Event):
         logging.warning("PO_WS_URL не задан — поток котировок не запущен")
         return
 
+    connect_kwargs = _build_ws_connect_kwargs()
+
     while not stop_event.is_set():
         try:
-            async with websockets.connect(
-                PO_WS_URL,
-                ping_interval=20,
-                ping_timeout=20,
-                close_timeout=5,
-            ) as ws:
-                auth_payload = {
+            async with websockets.connect(PO_WS_URL, **connect_kwargs) as ws:
+                is_socketio = "socket.io" in PO_WS_URL or "EIO=4" in PO_WS_URL
+                session_payload = {
+                    "session": PO_DEMO_TOKEN,
                     "token": PO_DEMO_TOKEN,
                     "isDemo": 1,
                 }
                 if PO_UID:
-                    auth_payload["uid"] = PO_UID
-
-                is_socketio = "socket.io" in PO_WS_URL or "EIO=4" in PO_WS_URL
-                if is_socketio:
-                    await ws.send("40")
-                    await ws.send("42" + json.dumps(["auth", auth_payload]))
-                    if PO_SUBSCRIBE_SYMBOLS:
-                        await ws.send("42" + json.dumps(["subscribe", {"symbols": PO_SUBSCRIBE_SYMBOLS}]))
-                else:
-                    await ws.send(json.dumps(auth_payload))
-                    if PO_SUBSCRIBE_SYMBOLS:
-                        await ws.send(json.dumps({"action": "subscribe", "symbols": PO_SUBSCRIBE_SYMBOLS}))
+                    session_payload["uid"] = PO_UID
 
                 market_store.connected = True
                 market_store.authenticated = False
                 market_store.last_error = None
-                logging.info("WS подключён к %s, ожидание авторизации...", PO_WS_URL)
+                logging.info("WS подключён к %s, отправка сессии...", PO_WS_URL)
+
+                if is_socketio:
+                    await ws.send("40")
+                    await ws.send("42" + json.dumps(["session", session_payload]))
+                    if PO_SUBSCRIBE_SYMBOLS:
+                        await ws.send("42" + json.dumps(["subscribe", {"symbols": PO_SUBSCRIBE_SYMBOLS}]))
+                else:
+                    await ws.send(json.dumps(session_payload))
+                    if PO_SUBSCRIBE_SYMBOLS:
+                        await ws.send(json.dumps({"action": "subscribe", "symbols": PO_SUBSCRIBE_SYMBOLS}))
 
                 async for raw_msg in ws:
                     if stop_event.is_set():
                         break
 
                     msg_str = raw_msg.decode("utf-8", errors="ignore") if isinstance(raw_msg, bytes) else str(raw_msg)
-                    if msg_str.strip() == "2":
+                    stripped = msg_str.strip()
+
+                    if stripped == "2":
                         await ws.send("3")
                         continue
 
-                    data = _parse_ws_message(msg_str)
-                    if _is_auth_ack(msg_str, data):
+                    if stripped.startswith("40"):
+                        await ws.send("42" + json.dumps(["session", session_payload]))
+                        continue
+
+                    data = _parse_ws_message(stripped)
+                    if _is_auth_ack(stripped, data):
                         if not market_store.authenticated:
-                            logging.info("WS авторизация демо-счёта подтверждена")
+                            logging.info("WS авторизация демо-сессии подтверждена")
                         market_store.authenticated = True
 
                     extracted = _extract_ticks(data)
-                    if extracted and market_store.authenticated:
+                    if extracted:
+                        market_store.authenticated = True
                         for symbol, price, ts in extracted:
                             market_store.push_tick(symbol=symbol, price=price, ts=ts)
         except asyncio.CancelledError:
