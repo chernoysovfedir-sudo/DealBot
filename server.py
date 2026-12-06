@@ -58,7 +58,6 @@ PO_SUBSCRIBE_SYMBOLS = [
     for s in os.getenv("PO_SUBSCRIBE_SYMBOLS", ",".join(DEFAULT_ALL_58_SYMBOLS)).split(",")
     if s.strip()
 ]
-KNOWN_SYMBOLS_SET = set()
 
 WEBAPP_URL = os.getenv(
     "WEBAPP_URL",
@@ -184,8 +183,6 @@ def _resolve_auth(request: Request) -> tuple[bool, str | None]:
 
 
 class RealCandles1mStore:
-    """Хранит только реальные 1m свечи (OHLC + minute ts) и реальные котировки после авторизации."""
-
     def __init__(self):
         self.closed_candles: dict[str, deque[dict]] = defaultdict(
             lambda: deque(maxlen=REQUIRED_CLOSED_CANDLES)
@@ -496,9 +493,7 @@ experiments_store = ExperimentsStore(EXPERIMENTS_FILE)
 
 
 def _ingest_real_market_payload(payload, default_symbol: str | None = None):
-    """Принимает только реальные OHLC 1m свечи и реальные котировки с валидным timestamp."""
     if isinstance(payload, list):
-        # Свеча в массиве: [symbol, ts, open, high, low, close, ...] или [ts, open, high, low, close]
         if len(payload) >= 5 and isinstance(payload[0], str):
             sym = _normalize_symbol(payload[0])
             ts = _normalize_ts(_to_float(payload[1]))
@@ -520,7 +515,6 @@ def _ingest_real_market_payload(payload, default_symbol: str | None = None):
                 market_store.record_real_candle_1m(default_symbol, o_p, h_p, l_p, c_p, ts, is_closed=True)
                 return
 
-        # Реальная тиковая/котировочная тройка [symbol, ts, price]
         if len(payload) >= 3 and isinstance(payload[0], str):
             sym = _normalize_symbol(payload[0])
             ts = _normalize_ts(_to_float(payload[1]))
@@ -703,12 +697,17 @@ async def candle_stream_worker(stop_event: asyncio.Event):
                         break
 
                     if isinstance(raw_msg, (bytes, bytearray)):
-                        if logged_frames < 5:
+                        if logged_frames < 8:
                             logged_frames += 1
-                            logging.info("WS бинарный фрейм (%d байт)", len(raw_msg))
+                            preview = bytes(raw_msg)[:200].decode("utf-8", errors="replace")
+                            logging.info("WS бинарный фрейм (%d байт): %s", len(raw_msg), preview)
                         data = _parse_ws_message(raw_msg)
-                        if market_store.authenticated and data is not None:
-                            _ingest_real_market_payload(data)
+                        if data is not None:
+                            if not market_store.authenticated and _is_explicit_auth_confirmation(data):
+                                market_store.authenticated = True
+                                logging.info("WS авторизация подтверждена в бинарном фрейме")
+                            if market_store.authenticated:
+                                _ingest_real_market_payload(data)
                         continue
 
                     msg_str = str(raw_msg)
@@ -719,9 +718,11 @@ async def candle_stream_worker(stop_event: asyncio.Event):
                         continue
 
                     if stripped == "41":
-                        logging.warning("WS получил Socket.IO disconnect (41)")
-                        market_store.reset_stream_state("Socket.IO disconnect (41)")
-                        break
+                        logging.warning("WS получил Socket.IO disconnect (41), повторный вход в пространство...")
+                        market_store.authenticated = False
+                        if is_socketio:
+                            await ws.send("40")
+                        continue
 
                     if stripped.startswith("0{"):
                         if is_socketio:
