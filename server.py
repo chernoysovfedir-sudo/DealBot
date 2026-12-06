@@ -29,7 +29,10 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
 PO_DEMO_TOKEN = os.getenv("PO_DEMO_TOKEN", "").strip()
 PO_UID = os.getenv("PO_UID", "").strip()
-PO_WS_URL = os.getenv("PO_WS_URL", "").strip()
+PO_WS_URL = os.getenv(
+    "PO_WS_URL",
+    "wss://demo-api-eu.po.market/socket.io/?EIO=4&transport=websocket",
+).strip()
 
 WEBAPP_URL = os.getenv(
     "WEBAPP_URL",
@@ -57,6 +60,16 @@ def _to_float(val) -> float | None:
         return None
 
 
+def _normalize_symbol(raw_symbol) -> str:
+    s = str(raw_symbol or "").strip()
+    if not s:
+        return ""
+    if s.endswith("_otc") or s.endswith("_OTC"):
+        base = s[:-4].replace("/", "").replace("_", "").replace("-", "").upper()
+        return f"{base}_otc"
+    return s.replace("/", "").replace("_", "").replace("-", "").upper()
+
+
 class LiveMarket1mStore:
     """Хранит живые котировки и последние 20 1-минутных свечей (19 закрытых + текущая)."""
 
@@ -70,27 +83,32 @@ class LiveMarket1mStore:
     def is_quote_live(self, symbol: str, now_ts: float | None = None) -> bool:
         if not self.connected:
             return False
-        quote = self.last_quote.get(symbol)
+        norm = _normalize_symbol(symbol)
+        quote = self.last_quote.get(norm)
         if not quote:
             return False
         ref_now = now_ts if now_ts is not None else time.time()
         return (ref_now - float(quote.get("ts", 0.0))) <= STALE_QUOTE_SECONDS
 
     def push_tick(self, symbol: str, price: float, ts: float | None = None):
+        norm = _normalize_symbol(symbol)
+        if not norm:
+            return
+
         now_ts = ts if ts is not None else time.time()
         if now_ts > 1e12:
             now_ts /= 1000.0
         minute_ts = int(now_ts // 60) * 60
 
-        self.last_quote[symbol] = {
-            "symbol": symbol,
+        self.last_quote[norm] = {
+            "symbol": norm,
             "price": price,
             "ts": now_ts,
         }
 
-        cur = self.current_candle.get(symbol)
+        cur = self.current_candle.get(norm)
         if cur is None:
-            self.current_candle[symbol] = {
+            self.current_candle[norm] = {
                 "minute": minute_ts,
                 "open": price,
                 "high": price,
@@ -100,14 +118,14 @@ class LiveMarket1mStore:
             return
 
         if minute_ts > cur["minute"]:
-            self.closed_candles[symbol].append({
+            self.closed_candles[norm].append({
                 "open": round(cur["open"], 6),
                 "high": round(cur["high"], 6),
                 "low": round(cur["low"], 6),
                 "close": round(cur["close"], 6),
                 "time": cur["minute"],
             })
-            self.current_candle[symbol] = {
+            self.current_candle[norm] = {
                 "minute": minute_ts,
                 "open": price,
                 "high": price,
@@ -120,8 +138,9 @@ class LiveMarket1mStore:
             cur["close"] = price
 
     def get_candles20(self, symbol: str) -> list[dict]:
-        items = list(self.closed_candles[symbol])
-        cur = self.current_candle.get(symbol)
+        norm = _normalize_symbol(symbol)
+        items = list(self.closed_candles[norm])
+        cur = self.current_candle.get(norm)
         if cur is not None:
             items.append({
                 "open": round(cur["open"], 6),
@@ -147,16 +166,24 @@ def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
     if not isinstance(payload, dict):
         return ticks
 
-    if isinstance(payload.get("data"), (list, dict)):
-        ticks.extend(_extract_ticks(payload["data"]))
+    for key in ("data", "ticks", "quotes", "candles"):
+        if isinstance(payload.get(key), (list, dict)):
+            ticks.extend(_extract_ticks(payload[key]))
 
-    symbol = payload.get("symbol") or payload.get("asset") or payload.get("pair")
+    symbol = (
+        payload.get("symbol")
+        or payload.get("asset")
+        or payload.get("pair")
+        or payload.get("ticker")
+    )
     raw_price = (
         payload.get("price")
         if payload.get("price") is not None
         else payload.get("close")
         if payload.get("close") is not None
         else payload.get("rate")
+        if payload.get("rate") is not None
+        else payload.get("value")
     )
     raw_ts = payload.get("ts") if payload.get("ts") is not None else payload.get("time")
 
@@ -167,6 +194,27 @@ def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
         ticks.append((str(symbol), price, ts))
 
     return ticks
+
+
+def _parse_ws_message(raw_msg: str):
+    """Разбирает обычный JSON и пакеты Engine.IO / Socket.IO (например 42[...])."""
+    text = raw_msg.strip()
+    if not text:
+        return None
+
+    # Убираем цифровой префикс Engine.IO / Socket.IO (например '42["quote", {...}]')
+    idx = 0
+    while idx < len(text) and text[idx].isdigit():
+        idx += 1
+    json_part = text[idx:] if idx > 0 else text
+
+    if not json_part:
+        return None
+
+    try:
+        return json.loads(json_part)
+    except (json.JSONDecodeError, TypeError):
+        return None
 
 
 async def quote_stream_worker(stop_event: asyncio.Event):
@@ -197,7 +245,12 @@ async def quote_stream_worker(stop_event: asyncio.Event):
                 if PO_UID:
                     auth_payload["uid"] = PO_UID
 
-                await ws.send(json.dumps(auth_payload))
+                if "socket.io" in PO_WS_URL or "EIO=4" in PO_WS_URL:
+                    await ws.send("40")
+                    await ws.send("42" + json.dumps(["auth", auth_payload]))
+                else:
+                    await ws.send(json.dumps(auth_payload))
+
                 market_store.connected = True
                 market_store.last_error = None
                 logging.info("Подключено к потоку котировок")
@@ -205,9 +258,14 @@ async def quote_stream_worker(stop_event: asyncio.Event):
                 async for raw_msg in ws:
                     if stop_event.is_set():
                         break
-                    try:
-                        data = json.loads(raw_msg)
-                    except (json.JSONDecodeError, TypeError):
+
+                    msg_str = raw_msg.decode("utf-8", errors="ignore") if isinstance(raw_msg, bytes) else str(raw_msg)
+                    if msg_str.strip() == "2":
+                        await ws.send("3")
+                        continue
+
+                    data = _parse_ws_message(msg_str)
+                    if data is None:
                         continue
 
                     for symbol, price, ts in _extract_ticks(data):
@@ -240,7 +298,6 @@ def simulate_next_5_candles(candles20: list[dict], simulations: int = 600):
     closes = [c["close"] for c in candles20]
     diffs = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
 
-    # Экспоненциально взвешенный импульс и возврат к среднему (mean-reversion)
     fast_ema = _ema(closes[-8:], 4)
     slow_ema = _ema(closes, 14)
     trend_slope = (fast_ema - slow_ema) / max(len(closes), 1)
@@ -248,7 +305,6 @@ def simulate_next_5_candles(candles20: list[dict], simulations: int = 600):
     gains = sum(max(d, 0.0) for d in diffs[-14:])
     losses = sum(max(-d, 0.0) for d in diffs[-14:])
     total_move = gains + losses
-    # Осциллятор в диапазоне [-1, 1]: отрицательный при перепроданности, положительный при перекупленности
     oscillator = ((gains - losses) / total_move) if total_move > 0 else 0.0
 
     ranges = [max(c["high"] - c["low"], abs(c["close"] - c["open"]), 1e-6) for c in candles20]
@@ -257,7 +313,6 @@ def simulate_next_5_candles(candles20: list[dict], simulations: int = 600):
     std_diff = math.sqrt(sum((d - (sum(diffs) / max(len(diffs), 1))) ** 2 for d in diffs) / max(len(diffs), 1))
     sigma = max(std_diff * 0.75 + atr * 0.25, 0.00015)
 
-    # Базовый дрейф сочетает импульс и умеренный возврат от экстремумов осциллятора
     base_drift = trend_slope * 0.55 - oscillator * sigma * 0.22
 
     last_close = closes[-1]
@@ -268,7 +323,6 @@ def simulate_next_5_candles(candles20: list[dict], simulations: int = 600):
         p = last_close
         drift = base_drift
         for step in range(5):
-            # Затухание импульса на каждом шаге вперёд
             drift *= 0.82
             shock = random.gauss(0.0, sigma)
             p = max(1e-6, p + drift + shock)
@@ -346,8 +400,10 @@ async def health_endpoint(request: Request):
         "ok": True,
         "has_demo_token": bool(PO_DEMO_TOKEN),
         "has_ws_url": bool(PO_WS_URL),
+        "ws_url": PO_WS_URL,
         "ws_connected": market_store.connected,
         "last_error": market_store.last_error,
+        "tracked_symbols": list(market_store.last_quote.keys())[:15],
         "timeframe": "1m",
         "required_candles": REQUIRED_CANDLES,
     })
@@ -355,10 +411,11 @@ async def health_endpoint(request: Request):
 
 async def quote_endpoint(request: Request):
     symbol = request.query_params.get("symbol", "EURUSD_otc").strip()
+    norm = _normalize_symbol(symbol)
     now_ts = time.time()
-    quote = market_store.last_quote.get(symbol)
-    candles1m = market_store.get_candles20(symbol)
-    is_live = market_store.is_quote_live(symbol, now_ts)
+    quote = market_store.last_quote.get(norm)
+    candles1m = market_store.get_candles20(norm)
+    is_live = market_store.is_quote_live(norm, now_ts)
 
     if not is_live or quote is None:
         return JSONResponse(
@@ -386,6 +443,7 @@ async def quote_endpoint(request: Request):
 
 async def predict_endpoint(request: Request):
     symbol = request.query_params.get("symbol", "EURUSD_otc").strip()
+    norm = _normalize_symbol(symbol)
     tf = request.query_params.get("tf", "1m").strip()
 
     if tf != "1m":
@@ -395,8 +453,8 @@ async def predict_endpoint(request: Request):
         )
 
     now_ts = time.time()
-    is_live = market_store.is_quote_live(symbol, now_ts)
-    candles20 = market_store.get_candles20(symbol)
+    is_live = market_store.is_quote_live(norm, now_ts)
+    candles20 = market_store.get_candles20(norm)
 
     if not is_live:
         return JSONResponse(
@@ -418,7 +476,7 @@ async def predict_endpoint(request: Request):
                 "tf": "1m",
                 "candles_count": len(candles20),
                 "required_candles": REQUIRED_CANDLES,
-                "last_quote": market_store.last_quote.get(symbol),
+                "last_quote": market_store.last_quote.get(norm),
                 "error": f"Накоплено {len(candles20)} из {REQUIRED_CANDLES} свечей 1m",
             },
             status_code=503,
@@ -432,7 +490,7 @@ async def predict_endpoint(request: Request):
         "future5": future5,
         "upProb": up_prob,
         "downProb": down_prob,
-        "lastQuote": market_store.last_quote.get(symbol),
+        "lastQuote": market_store.last_quote.get(norm),
         "live": True,
     })
 
