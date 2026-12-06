@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -11,12 +12,11 @@
 <style>
 :root {
     --green: #39ff14;
+    --red: #ff4545;
     --bg: #050805;
     --card: #0d170e;
     --border: #294829;
     --gray: #92a193;
-    --red: #ff4545;
-    --yellow: #ffd54a;
 }
 
 * {
@@ -28,7 +28,11 @@ body {
     margin: 0;
     font-family: Arial, sans-serif;
     color: white;
-    background: radial-gradient(ellipse at top, #142710, #050805 65%);
+    background: radial-gradient(
+        ellipse at top,
+        #142710,
+        #050805 65%
+    );
     min-height: 100vh;
 }
 
@@ -67,41 +71,59 @@ header {
 
 .green { color: var(--green); }
 .red { color: var(--red); }
-.yellow { color: var(--yellow); }
 
-.page { display: none; }
-.page.active { display: block; }
+.small {
+    font-size: 12px;
+    color: var(--gray);
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
 
 .card {
     padding: 18px;
     border: 1px solid var(--border);
-    background: linear-gradient(145deg, #102010, #090e09);
+    background: linear-gradient(
+        145deg,
+        #102010,
+        #090e09
+    );
     border-radius: 22px;
     margin-bottom: 14px;
 }
 
-.market-bar {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
+button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button:active {
+    opacity: .8;
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: default;
 }
 
 .pair-trigger {
-    flex: 1;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
     background: #0a140b;
     border: 1px solid var(--border);
     color: white;
-    padding: 12px 14px;
+    padding: 14px;
     border-radius: 14px;
     font-size: 14px;
     font-weight: bold;
-}
-
-.pair-trigger:hover {
-    border-color: var(--green);
+    margin-bottom: 12px;
 }
 
 .pair-badge {
@@ -131,26 +153,26 @@ header {
     background: #050a05;
     border: 1px solid var(--border);
     border-radius: 11px;
-    padding: 10px 12px;
+    padding: 12px;
     color: white;
-    font-size: 13px;
+    font-size: 14px;
     outline: none;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 
 .search-input:focus {
     border-color: var(--green);
 }
 
-.cat-tabs {
+.cat-tabs, .filters {
     display: flex;
     gap: 6px;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
 }
 
-.cat-tab {
+.cat-tab, .filter {
     flex: 1;
-    padding: 7px;
+    padding: 10px 5px;
     font-size: 11px;
     border-radius: 9px;
     border: 1px solid var(--border);
@@ -158,62 +180,36 @@ header {
     color: var(--gray);
 }
 
-.cat-tab.active {
+.cat-tab.active, .filter.active {
     background: #1a3514;
     color: var(--green);
     border-color: var(--green);
 }
 
 .pair-list {
-    max-height: 210px;
+    max-height: 230px;
     overflow-y: auto;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6px;
-    padding-right: 2px;
-}
-
-.pair-list::-webkit-scrollbar {
-    width: 4px;
-}
-
-.pair-list::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 4px;
 }
 
 .pair-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 10px;
+    padding: 10px;
     border-radius: 10px;
     border: 1px solid #1b311b;
     background: #0d180e;
     color: white;
     font-size: 12px;
-    text-align: left;
 }
 
 .pair-item.selected {
     border-color: var(--green);
-    background: #152e12;
     color: var(--green);
-    font-weight: bold;
-}
-
-.pair-tag {
-    font-size: 9px;
-    color: var(--gray);
-}
-
-.hero-image {
-    width: 100%;
-    display: block;
-    border-radius: 18px;
-    border: 1px solid #1c391d;
-    margin-bottom: 14px;
-    box-shadow: 0 0 22px #39ff1420;
+    background: #152e12;
 }
 
 .chart {
@@ -225,7 +221,7 @@ header {
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid #1b321b;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .chart svg {
@@ -236,50 +232,16 @@ header {
 .chart-legend {
     display: flex;
     justify-content: space-between;
+    padding: 10px;
     font-size: 10px;
     color: var(--gray);
-    padding: 8px 10px 4px;
 }
 
 .engine {
     color: var(--green);
     letter-spacing: 2px;
     font-size: 10px;
-    margin-top: 2px;
-    margin-bottom: 16px;
-}
-
-.action {
-    width: 100%;
-    padding: 15px;
-    border: 0;
-    border-radius: 14px;
-    background: linear-gradient(110deg, #27d500, #65ff31);
-    color: #061000;
-    font-weight: bold;
-    font-size: 14px;
-    box-shadow: 0 0 20px #39ff1425;
-}
-
-.action:disabled {
-    opacity: .55;
-    cursor: default;
-}
-
-.notice-box {
-    display: none;
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 14px;
-    background: #1d1706;
-    border: 1px solid #695414;
-    color: var(--yellow);
-    font-size: 12px;
-    line-height: 1.45;
-}
-
-.notice-box.visible {
-    display: block;
+    margin-bottom: 12px;
 }
 
 h1 {
@@ -288,8 +250,8 @@ h1 {
 }
 
 h2 {
-    margin: 0 0 14px;
-    font-size: 24px;
+    margin: 0 0 18px;
+    font-size: 25px;
 }
 
 h3 {
@@ -301,51 +263,100 @@ p {
     font-size: 13px;
     color: var(--gray);
     line-height: 1.5;
-    margin: 6px 0 14px;
 }
 
-.small {
+.analyze {
+    width: 100%;
+    padding: 16px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(
+        110deg,
+        #27d500,
+        #65ff31
+    );
+    color: #061000;
+    font-weight: bold;
+    font-size: 15px;
+    box-shadow: 0 0 20px #39ff1425;
+}
+
+.notice {
+    display: none;
+    margin-top: 12px;
+    padding: 12px;
+    background: #0a140b;
+    border: 1px solid var(--border);
+    border-radius: 12px;
     font-size: 12px;
     color: var(--gray);
 }
 
-button {
-    font-family: inherit;
-    cursor: pointer;
+.notice.visible {
+    display: block;
 }
 
-.note-input {
-    min-height: 90px;
-    resize: vertical;
-    font-family: inherit;
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.stat {
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: var(--card);
+}
+
+.stat-value {
+    font-size: 27px;
+    font-weight: bold;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+.result-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.result-btn {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    font-size: 15px;
+    font-weight: bold;
+    background: #152218;
+    color: white;
 }
 
 .history-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     padding: 12px;
     border: 1px solid #1d331d;
     background: #0a130b;
     border-radius: 12px;
     margin-bottom: 8px;
-    font-size: 12px;
+    font-size: 13px;
 }
 
-.entry {
+.history-info {
     min-width: 0;
     overflow-wrap: anywhere;
-    white-space: pre-wrap;
 }
 
 .delete-btn {
-    border: 1px solid #652424;
-    background: #241010;
-    color: var(--red);
-    padding: 8px 10px;
+    border: 1px solid var(--border);
+    background: #172018;
+    color: var(--gray);
+    padding: 9px;
     border-radius: 9px;
-    flex-shrink: 0;
 }
 
 .empty {
@@ -353,11 +364,6 @@ button {
     color: var(--gray);
     padding: 25px 0;
     font-size: 13px;
-}
-
-.empty-icon {
-    font-size: 32px;
-    margin-bottom: 10px;
 }
 
 .nav {
@@ -370,7 +376,9 @@ button {
     display: flex;
     gap: 10px;
     padding: 10px 16px;
-    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    padding-bottom: calc(
+        10px + env(safe-area-inset-bottom)
+    );
     background: #080e08f5;
     border-top: 1px solid var(--border);
     backdrop-filter: blur(15px);
@@ -401,6 +409,7 @@ button {
 }
 </style>
 </head>
+
 <body>
 
 <div class="app">
@@ -412,139 +421,286 @@ button {
         </div>
     </header>
 
+    <!-- МЕНЮ -->
+
     <section id="menu" class="page active">
 
         <div class="card">
 
-            <img
-                src="./3e52bc51-61a3-45cd-a5da-b50c5e3f215b.png"
-                alt="DealBot banner"
-                class="hero-image"
-            >
-
-            <div class="market-bar">
-                <button
-                    type="button"
+            <button type="button"
                     id="pair-trigger"
-                    class="pair-trigger"
-                >
-                    <span>
-                        <span id="selected-pair-name">EUR/USD OTC</span>
-                        <span id="selected-pair-type" class="pair-badge">OTC</span>
-                    </span>
-                    <span class="small">▼</span>
-                </button>
-            </div>
+                    class="pair-trigger">
 
-            <div id="pair-dropdown" class="pair-dropdown">
-                <input
-                    type="text"
-                    id="pair-search"
-                    class="search-input"
-                    placeholder="Поиск валютной пары..."
-                >
+                <span>
+                    <span id="selected-pair-name">
+                        EUR/USD OTC
+                    </span>
+
+                    <span id="selected-pair-type"
+                          class="pair-badge">
+                        OTC
+                    </span>
+                </span>
+
+                <span>▼</span>
+
+            </button>
+
+            <div id="pair-dropdown"
+                 class="pair-dropdown">
+
+                <input type="text"
+                       id="pair-search"
+                       class="search-input"
+                       placeholder="Поиск валютной пары...">
 
                 <div class="cat-tabs">
-                    <button type="button" class="cat-tab active" data-cat="all">Все (58)</button>
-                    <button type="button" class="cat-tab" data-cat="otc">OTC (43)</button>
-                    <button type="button" class="cat-tab" data-cat="fx">Обычные (15)</button>
+
+                    <button type="button"
+                            class="cat-tab active"
+                            data-cat="all">
+                        Все (58)
+                    </button>
+
+                    <button type="button"
+                            class="cat-tab"
+                            data-cat="otc">
+                        OTC (43)
+                    </button>
+
+                    <button type="button"
+                            class="cat-tab"
+                            data-cat="fx">
+                        Обычные (15)
+                    </button>
+
                 </div>
 
-                <div id="pair-list" class="pair-list"></div>
+                <div id="pair-list"
+                     class="pair-list"></div>
+
             </div>
 
             <div class="chart">
+
                 <div class="chart-legend">
                     <span>Свечной график</span>
-                    <span class="green">Учебный просмотр</span>
+                    <span>Иллюстрация, не котировки</span>
                 </div>
 
-                <svg id="candles" viewBox="0 0 360 195"></svg>
+                <svg id="candles"
+                     viewBox="0 0 360 195">
+                </svg>
+
             </div>
 
             <div class="engine">
-                ✦ CANDLE VIEW • MENU
+                ✦ DEALBOT INTERFACE
             </div>
 
             <h1>Валютные пары</h1>
 
             <p>
                 Выбранная пара:
-                <strong id="current-pair" class="green">EUR/USD OTC</strong>
+                <strong class="green"
+                        id="current-pair">
+                    EUR/USD OTC
+                </strong>
             </p>
 
-            <button type="button" id="analyze-btn" class="action">
+            <button type="button"
+                    id="analyze-btn"
+                    class="analyze">
                 ✦ Анализ
             </button>
 
-            <div id="notice-box" class="notice-box"></div>
+            <div id="notice-box"
+                 class="notice"
+                 role="status">
+                Рыночные данные не подключены.
+                График является иллюстрацией.
+                Прогнозирование отключено.
+            </div>
 
         </div>
 
     </section>
 
+    <!-- СДЕЛКИ -->
+
     <section id="deals" class="page">
 
         <h2>Сделки</h2>
 
-        <div class="card">
+        <div class="small">
+            Журнал совершённых операций
+        </div>
 
-            <h3>Личный журнал</h3>
+        <br>
 
-            <p>
-                Валютная пара:
-                <strong class="green" id="journal-pair">EUR/USD OTC</strong>
-            </p>
+        <div class="filters">
 
-            <form id="note-form">
-                <textarea
-                    id="note-input"
-                    class="search-input note-input"
-                    placeholder="Введите заметку..."
-                    maxlength="500"
-                    required
-                ></textarea>
+            <button type="button"
+                    class="filter"
+                    data-period="day">
+                Сегодня
+            </button>
 
-                <button
-                    type="submit"
-                    id="save-note"
-                    class="action"
-                    disabled
-                >
-                    Сохранить запись
-                </button>
-            </form>
+            <button type="button"
+                    class="filter"
+                    data-period="week">
+                Неделя
+            </button>
 
-            <p id="storage-status" class="small" role="status"></p>
+            <button type="button"
+                    class="filter active"
+                    data-period="all">
+                Всё время
+            </button>
 
         </div>
 
         <div class="card">
+
+            <div class="small">
+                Разница поступлений и расходов
+            </div>
+
+            <div id="balance"
+                 class="stat-value">
+                0.00
+            </div>
+
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat">
+                <div class="small">Поступления (+)</div>
+                <div id="plus-count"
+                     class="stat-value">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="small">Расходы (−)</div>
+                <div id="minus-count"
+                     class="stat-value">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="small">Всего записей</div>
+                <div id="total-count"
+                     class="stat-value">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="small">Сумма расходов</div>
+                <div id="expense-total"
+                     class="stat-value">0</div>
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>Добавить запись</h3>
+
+            <p>
+                Укажи фактическую сумму уже
+                совершённой операции.
+                Используй одну валюту для всех записей.
+            </p>
+
+            <input id="amount"
+                   type="number"
+                   min="0.01"
+                   max="1000000000"
+                   step="0.01"
+                   inputmode="decimal"
+                   class="search-input"
+                   placeholder="Сумма">
+
+            <input id="record-note"
+                   type="text"
+                   maxlength="150"
+                   class="search-input"
+                   placeholder="Комментарий">
+
+            <div class="result-buttons">
+
+                <button type="button"
+                        id="add-plus"
+                        class="result-btn">
+                    + Поступление
+                </button>
+
+                <button type="button"
+                        id="add-minus"
+                        class="result-btn">
+                    − Расход
+                </button>
+
+            </div>
+
+            <p id="record-status"
+               class="small"
+               role="status">
+            </p>
+
+        </div>
+
+        <div class="card">
+
             <h3>История записей</h3>
+
             <div id="history-container"></div>
+
         </div>
 
     </section>
 
 </div>
 
+<!-- НИЖНЕЕ МЕНЮ -->
+
 <nav class="nav">
-    <button type="button" class="nav-btn active" data-page="menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+
+    <button type="button"
+            class="nav-btn active"
+            data-page="menu">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round">
             <path d="M4 6h16M4 12h16M4 18h16"/>
         </svg>
+
         Меню
+
     </button>
 
-    <button type="button" class="nav-btn" data-page="deals">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <button type="button"
+            class="nav-btn"
+            data-page="deals">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round">
             <path d="M5 20V12M12 20V4M19 20V8"/>
         </svg>
+
         Сделки
+
     </button>
+
 </nav>
 
 <script>
+
 const tg = window.Telegram?.WebApp;
 
 try {
@@ -554,374 +710,657 @@ try {
     tg?.setBackgroundColor("#050805");
 } catch (e) {}
 
-function vibration() {
-    try {
-        tg?.HapticFeedback?.selectionChanged();
-    } catch (e) {}
-}
+const $ = id => document.getElementById(id);
+
+
+// ВАЛЮТНЫЕ ПАРЫ
 
 const OTC = [
-    "EURUSD", "AUDCAD", "AUDCHF", "AUDJPY", "AUDUSD",
-    "BHDCNY", "CADCHF", "CADJPY", "CHFJPY", "CHFNOK",
-    "EURCHF", "EURHUF", "EURJPY", "EURTRY", "KESUSD",
-    "LBPUSD", "MADUSD", "NGNUSD", "OMRCNY", "QARCNY",
-    "SARCNY", "TNDUSD", "UAHUSD", "USDARS", "USDBDT",
-    "USDBRL", "USDCAD", "USDCHF", "USDCNH", "USDCOP",
-    "USDDZD", "USDEGP", "USDIDR", "USDINR", "USDJPY",
-    "USDMXN", "USDMYR", "USDPKR", "USDSGD", "USDTHB",
-    "USDVND", "YERUSD", "ZARUSD"
+    "EURUSD", "AUDCAD", "AUDCHF",
+    "AUDJPY", "AUDUSD", "BHDCNY",
+    "CADCHF", "CADJPY", "CHFJPY",
+    "CHFNOK", "EURCHF", "EURHUF",
+    "EURJPY", "EURTRY", "KESUSD",
+    "LBPUSD", "MADUSD", "NGNUSD",
+    "OMRCNY", "QARCNY", "SARCNY",
+    "TNDUSD", "UAHUSD", "USDARS",
+    "USDBDT", "USDBRL", "USDCAD",
+    "USDCHF", "USDCNH", "USDCOP",
+    "USDDZD", "USDEGP", "USDIDR",
+    "USDINR", "USDJPY", "USDMXN",
+    "USDMYR", "USDPKR", "USDSGD",
+    "USDTHB", "USDVND", "YERUSD",
+    "ZARUSD"
 ];
 
 const FX = [
-    "EURUSD", "AUDCAD", "AUDCHF", "AUDJPY", "AUDUSD",
-    "CADCHF", "CADJPY", "CHFJPY", "EURAUD", "EURCAD",
-    "EURCHF", "EURJPY", "USDCAD", "USDCHF", "USDJPY"
+    "EURUSD", "AUDCAD", "AUDCHF",
+    "AUDJPY", "AUDUSD", "CADCHF",
+    "CADJPY", "CHFJPY", "EURAUD",
+    "EURCAD", "EURCHF", "EURJPY",
+    "USDCAD", "USDCHF", "USDJPY"
 ];
 
 const PAIRS = [
-    ...OTC.map(symbol => ({
-        name: symbol.slice(0, 3) + "/" + symbol.slice(3) + " OTC",
-        symbol: symbol + "_otc",
+    ...OTC.map(s => ({
+        name: s.slice(0, 3) + "/" +
+              s.slice(3) + " OTC",
+        symbol: s + "_otc",
         type: "otc"
     })),
-    ...FX.map(symbol => ({
-        name: symbol.slice(0, 3) + "/" + symbol.slice(3),
-        symbol: symbol,
+
+    ...FX.map(s => ({
+        name: s.slice(0, 3) + "/" +
+              s.slice(3),
+        symbol: s,
         type: "fx"
     }))
 ];
 
-const $ = id => document.getElementById(id);
-
-const STORAGE_KEY = "dealbot_notes_v1";
 const PAIR_KEY = "dealbot_pair_v1";
+const RECORDS_KEY = "dealbot_records_v1";
 
 let currentPair = PAIRS[0];
 let currentCat = "all";
-let historyItems = [];
+let currentPeriod = "all";
+let records = [];
+
+
+// ЗАГРУЗКА ДАННЫХ
 
 try {
-    const savedPair = localStorage.getItem(PAIR_KEY);
-    currentPair = PAIRS.find(p => p.symbol === savedPair) || PAIRS[0];
+    currentPair = PAIRS.find(
+        p => p.symbol === localStorage.getItem(PAIR_KEY)
+    ) || PAIRS[0];
 
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const saved = JSON.parse(
+        localStorage.getItem(RECORDS_KEY) || "[]"
+    );
+
     if (Array.isArray(saved)) {
-        historyItems = saved.filter(item =>
-            item &&
-            typeof item.id === "string" &&
-            typeof item.text === "string" &&
-            typeof item.name === "string"
+
+        records = saved.filter(r =>
+            r &&
+            typeof r.id === "string" &&
+            ["plus", "minus"].includes(r.type) &&
+            Number.isSafeInteger(r.amount) &&
+            r.amount > 0 &&
+            Number.isFinite(r.time)
         );
+
     }
+
 } catch (e) {
-    historyItems = [];
+    records = [];
 }
 
-function saveHistory(items) {
+
+// СОХРАНЕНИЕ
+
+function saveRecords(items) {
+
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        historyItems = items;
+
+        localStorage.setItem(
+            RECORDS_KEY,
+            JSON.stringify(items)
+        );
+
+        records = items;
+
         return true;
+
     } catch (e) {
-        $("storage-status").textContent = "Не удалось сохранить данные.";
+
+        $("record-status").textContent =
+            "Не удалось сохранить запись.";
+
         return false;
+
     }
+
 }
+
+
+// ВЫБОР ПАРЫ
 
 function updatePair() {
-    $("selected-pair-name").textContent = currentPair.name;
-    $("selected-pair-type").textContent = currentPair.type === "otc" ? "OTC" : "FX";
-    $("current-pair").textContent = currentPair.name;
-    $("journal-pair").textContent = currentPair.name;
+
+    $("selected-pair-name").textContent =
+        currentPair.name;
+
+    $("selected-pair-type").textContent =
+        currentPair.type === "otc" ? "OTC" : "FX";
+
+    $("current-pair").textContent =
+        currentPair.name;
 
     try {
-        localStorage.setItem(PAIR_KEY, currentPair.symbol);
+
+        localStorage.setItem(
+            PAIR_KEY,
+            currentPair.symbol
+        );
+
     } catch (e) {}
+
 }
 
-function normalizeSearch(text) {
-    return text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+function normalize(text) {
+
+    return text.toUpperCase()
+               .replace(/[^A-Z0-9]/g, "");
+
 }
 
 function renderPairs() {
+
     const container = $("pair-list");
+
     container.replaceChildren();
 
-    const query = normalizeSearch($("pair-search").value);
+    const query = normalize(
+        $("pair-search").value
+    );
 
-    const filtered = PAIRS.filter(pair => {
-        const categoryMatches = currentCat === "all" || pair.type === currentCat;
-        const searchMatches =
-            normalizeSearch(pair.name).includes(query) ||
-            normalizeSearch(pair.symbol).includes(query);
-        return categoryMatches && searchMatches;
-    });
+    const filtered = PAIRS.filter(pair =>
+
+        (currentCat === "all" ||
+         pair.type === currentCat) &&
+
+        (normalize(pair.name).includes(query) ||
+         normalize(pair.symbol).includes(query))
+
+    );
 
     if (!filtered.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty";
-        empty.textContent = "Пары не найдены";
-        empty.style.gridColumn = "1 / -1";
-        container.appendChild(empty);
+
+        container.textContent = "Пары не найдены";
+
         return;
+
     }
 
     filtered.forEach(pair => {
-        const button = document.createElement("button");
+
+        const button =
+            document.createElement("button");
+
         button.type = "button";
         button.className = "pair-item";
+        button.textContent = pair.name;
 
         if (pair.symbol === currentPair.symbol) {
+
             button.classList.add("selected");
+
         }
 
-        const name = document.createElement("span");
-        name.textContent = pair.name;
-
-        const tag = document.createElement("span");
-        tag.className = "pair-tag";
-        tag.textContent = pair.type === "otc" ? "OTC" : "FX";
-
-        button.append(name, tag);
-
         button.addEventListener("click", () => {
+
             currentPair = pair;
+
             updatePair();
             renderPairs();
-            drawCandles();
-            $("pair-dropdown").classList.remove("open");
-            vibration();
+
+            $("pair-dropdown")
+                .classList.remove("open");
+
         });
 
         container.appendChild(button);
+
     });
+
 }
 
 $("pair-trigger").addEventListener("click", () => {
+
     $("pair-dropdown").classList.toggle("open");
+
     renderPairs();
-    vibration();
+
 });
 
-$("pair-search").addEventListener("input", renderPairs);
+$("pair-search").addEventListener(
+    "input",
+    renderPairs
+);
 
-document.querySelectorAll(".cat-tab").forEach(button => {
-    button.addEventListener("click", () => {
-        currentCat = button.dataset.cat;
+document.querySelectorAll(".cat-tab")
+    .forEach(button => {
 
-        document.querySelectorAll(".cat-tab").forEach(item => {
-            item.classList.remove("active");
+        button.addEventListener("click", () => {
+
+            currentCat = button.dataset.cat;
+
+            document.querySelectorAll(".cat-tab")
+                .forEach(b => b.classList.remove("active"));
+
+            button.classList.add("active");
+
+            renderPairs();
+
         });
 
-        button.classList.add("active");
-        renderPairs();
-        vibration();
-    });
-});
-
-function openPage(pageId) {
-    document.querySelectorAll(".page").forEach(page => {
-        page.classList.toggle("active", page.id === pageId);
     });
 
-    document.querySelectorAll(".nav-btn").forEach(button => {
-        button.classList.toggle("active", button.dataset.page === pageId);
-    });
 
-    if (pageId === "deals") {
-        renderHistory();
+// ДЕКОРАТИВНЫЙ СВЕЧНОЙ ГРАФИК
+
+function drawCandles() {
+
+    const svg = $("candles");
+
+    svg.replaceChildren();
+
+    const points = [
+        130, 117, 124, 98, 110,
+        92, 105, 119, 102, 87,
+        101, 116, 107, 91, 105,
+        119, 95, 108, 84, 98, 112
+    ];
+
+    const ns = "http://www.w3.org/2000/svg";
+
+    for (let i = 0; i < 20; i++) {
+
+        const open = points[i];
+        const close = points[i + 1];
+
+        const x = 15 + i * 17;
+
+        const color = close < open
+            ? "#39ff14"
+            : "#ff4545";
+
+        const wick = document.createElementNS(
+            ns,
+            "line"
+        );
+
+        wick.setAttribute("x1", x);
+        wick.setAttribute("x2", x);
+
+        wick.setAttribute(
+            "y1",
+            Math.min(open, close) - 9
+        );
+
+        wick.setAttribute(
+            "y2",
+            Math.max(open, close) + 9
+        );
+
+        wick.setAttribute("stroke", color);
+        wick.setAttribute("stroke-width", "1.5");
+
+        const body = document.createElementNS(
+            ns,
+            "rect"
+        );
+
+        body.setAttribute("x", x - 5);
+
+        body.setAttribute(
+            "y",
+            Math.min(open, close)
+        );
+
+        body.setAttribute("width", 10);
+
+        body.setAttribute(
+            "height",
+            Math.max(Math.abs(close - open), 2)
+        );
+
+        body.setAttribute("fill", color);
+        body.setAttribute("rx", 1);
+
+        svg.append(wick, body);
+
     }
 
-    vibration();
 }
 
-document.querySelectorAll(".nav-btn").forEach(button => {
-    button.addEventListener("click", () => {
-        openPage(button.dataset.page);
-    });
+
+// КНОПКА АНАЛИЗ
+
+$("analyze-btn").addEventListener("click", () => {
+
+    $("notice-box").classList.toggle("visible");
+
 });
 
-function renderHistory() {
-    const container = $("history-container");
-    container.replaceChildren();
 
-    if (!historyItems.length) {
-        const empty = document.createElement("div");
-        empty.className = "empty";
+// ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
 
-        const icon = document.createElement("div");
-        icon.className = "empty-icon";
-        icon.textContent = "📋";
+document.querySelectorAll(".nav-btn")
+    .forEach(button => {
 
-        const label = document.createElement("div");
-        label.textContent = "Пока нет записей";
+        button.addEventListener("click", () => {
 
-        empty.append(icon, label);
-        container.appendChild(empty);
-        return;
+            const page = button.dataset.page;
+
+            document.querySelectorAll(".page")
+                .forEach(el => {
+
+                    el.classList.toggle(
+                        "active",
+                        el.id === page
+                    );
+
+                });
+
+            document.querySelectorAll(".nav-btn")
+                .forEach(el => {
+
+                    el.classList.toggle(
+                        "active",
+                        el.dataset.page === page
+                    );
+
+                });
+
+            if (page === "deals") {
+                renderRecords();
+            }
+
+            window.scrollTo(0, 0);
+
+        });
+
+    });
+
+
+// ФИЛЬТРЫ ИСТОРИИ
+
+function getFilteredRecords() {
+
+    const now = new Date();
+
+    if (currentPeriod === "day") {
+
+        const start = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate()
+        ).getTime();
+
+        return records.filter(r => r.time >= start);
+
     }
 
-    historyItems.forEach(item => {
+    if (currentPeriod === "week") {
+
+        const start = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() - 6
+        ).getTime();
+
+        return records.filter(r => r.time >= start);
+
+    }
+
+    return records;
+
+}
+
+document.querySelectorAll(".filter")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            currentPeriod = button.dataset.period;
+
+            document.querySelectorAll(".filter")
+                .forEach(b => b.classList.remove("active"));
+
+            button.classList.add("active");
+
+            renderRecords();
+
+        });
+
+    });
+
+
+// ДОБАВЛЕНИЕ ЗАПИСИ
+
+function addRecord(type) {
+
+    const input = $("amount");
+
+    const amount = Math.round(
+        Number(input.value) * 100
+    );
+
+    if (
+        !input.value ||
+        !Number.isSafeInteger(amount) ||
+        amount <= 0 ||
+        amount > 100000000000
+    ) {
+
+        $("record-status").textContent =
+            "Введите корректную сумму.";
+
+        return;
+
+    }
+
+    const record = {
+
+        id: Date.now().toString(36) +
+            Math.random().toString(36).slice(2),
+
+        type: type,
+
+        amount: amount,
+
+        note: $("record-note").value.trim(),
+
+        time: Date.now()
+
+    };
+
+    if (saveRecords([record, ...records])) {
+
+        $("amount").value = "";
+        $("record-note").value = "";
+
+        $("record-status").textContent =
+            "Запись сохранена.";
+
+        renderRecords();
+
+    }
+
+}
+
+$("add-plus").addEventListener("click", () => {
+
+    addRecord("plus");
+
+});
+
+$("add-minus").addEventListener("click", () => {
+
+    addRecord("minus");
+
+});
+
+
+// УДАЛЕНИЕ ЗАПИСИ
+
+function deleteRecord(id) {
+
+    if (!confirm("Удалить эту запись?")) {
+
+        return;
+
+    }
+
+    const updated = records.filter(
+        r => r.id !== id
+    );
+
+    if (saveRecords(updated)) {
+
+        $("record-status").textContent =
+            "Запись удалена.";
+
+        renderRecords();
+
+    }
+
+}
+
+
+// ФОРМАТИРОВАНИЕ СУММЫ
+
+function formatAmount(cents) {
+
+    return (cents / 100).toLocaleString("ru-RU", {
+
+        minimumFractionDigits: 2,
+
+        maximumFractionDigits: 2
+
+    });
+
+}
+
+
+// ОБНОВЛЕНИЕ СТАТИСТИКИ И ИСТОРИИ
+
+function renderRecords() {
+
+    const filtered = getFilteredRecords();
+
+    const plus = filtered.filter(
+        r => r.type === "plus"
+    );
+
+    const minus = filtered.filter(
+        r => r.type === "minus"
+    );
+
+    const income = plus.reduce(
+        (sum, r) => sum + r.amount,
+        0
+    );
+
+    const expenses = minus.reduce(
+        (sum, r) => sum + r.amount,
+        0
+    );
+
+    $("plus-count").textContent = plus.length;
+
+    $("minus-count").textContent = minus.length;
+
+    $("total-count").textContent = filtered.length;
+
+    $("expense-total").textContent =
+        formatAmount(expenses);
+
+    $("balance").textContent =
+        formatAmount(income - expenses);
+
+    const container = $("history-container");
+
+    container.replaceChildren();
+
+    if (!filtered.length) {
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty";
+
+        empty.textContent = "Пока нет записей";
+
+        container.appendChild(empty);
+
+        return;
+
+    }
+
+    filtered.forEach(record => {
+
         const row = document.createElement("div");
+
         row.className = "history-item";
 
-        const entry = document.createElement("div");
-        entry.className = "entry";
+        const info = document.createElement("div");
+
+        info.className = "history-info";
 
         const title = document.createElement("strong");
-        title.className = "green";
-        title.textContent = item.name;
+
+        title.textContent =
+            record.type === "plus"
+                ? "Поступление"
+                : "Расход";
+
+        const amount = document.createElement("div");
+
+        amount.textContent =
+            (record.type === "plus" ? "+ " : "− ") +
+            formatAmount(record.amount);
 
         const note = document.createElement("div");
-        note.textContent = item.text;
+
+        note.className = "small";
+
+        note.textContent = record.note || "";
 
         const date = document.createElement("div");
-        date.className = "small";
-        date.textContent = new Date(item.time).toLocaleString("ru-RU");
 
-        entry.append(title, note, date);
+        date.className = "small";
+
+        date.textContent = new Date(
+            record.time
+        ).toLocaleString("ru-RU");
+
+        info.append(
+            title,
+            amount,
+            note,
+            date
+        );
 
         const remove = document.createElement("button");
-        remove.className = "delete-btn";
+
         remove.type = "button";
+
+        remove.className = "delete-btn";
+
         remove.textContent = "Удалить";
 
         remove.addEventListener("click", () => {
-            const updated = historyItems.filter(record => record.id !== item.id);
 
-            if (saveHistory(updated)) {
-                renderHistory();
-                $("storage-status").textContent = "Запись удалена";
-                vibration();
-            }
+            deleteRecord(record.id);
+
         });
 
-        row.append(entry, remove);
+        row.append(info, remove);
+
         container.appendChild(row);
+
     });
+
 }
 
-$("note-input").addEventListener("input", () => {
-    $("save-note").disabled = !$("note-input").value.trim();
-});
 
-$("note-form").addEventListener("submit", event => {
-    event.preventDefault();
-
-    const text = $("note-input").value.trim();
-    if (!text) return;
-
-    const item = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-        name: currentPair.name,
-        symbol: currentPair.symbol,
-        text: text,
-        time: Date.now()
-    };
-
-    const updated = [item, ...historyItems].slice(0, 200);
-
-    if (saveHistory(updated)) {
-        $("note-input").value = "";
-        $("save-note").disabled = true;
-        $("storage-status").textContent = "Запись сохранена";
-        renderHistory();
-        vibration();
-    }
-});
-
-$("analyze-btn").addEventListener("click", () => {
-    const notice = $("notice-box");
-    notice.textContent = "Кнопка «Анализ» возвращена. Сейчас это элемент интерфейса без старой логики прогнозов и машины времени.";
-    notice.classList.add("visible");
-    vibration();
-});
-
-function buildCandleData(count = 20) {
-    let price = 100;
-    const candles = [];
-
-    for (let i = 0; i < count; i++) {
-        const open = price;
-        const delta = (Math.random() - 0.5) * 8;
-        const close = open + delta;
-        const high = Math.max(open, close) + Math.random() * 3;
-        const low = Math.min(open, close) - Math.random() * 3;
-
-        candles.push({
-            open,
-            close,
-            high,
-            low
-        });
-
-        price = close;
-    }
-
-    return candles;
-}
-
-function drawCandles() {
-    const svg = $("candles");
-    svg.innerHTML = "";
-
-    const width = 360;
-    const height = 195;
-    const padding = 16;
-
-    const candles = buildCandleData(20);
-    const highs = candles.map(c => c.high);
-    const lows = candles.map(c => c.low);
-
-    const maxPrice = Math.max(...highs);
-    const minPrice = Math.min(...lows);
-    const priceRange = Math.max(maxPrice - minPrice, 1);
-
-    const candleWidth = 10;
-    const gap = 7;
-    const totalWidth = candles.length * (candleWidth + gap);
-    const startX = Math.max((width - totalWidth) / 2, 8);
-
-    function y(price) {
-        return padding + ((maxPrice - price) / priceRange) * (height - padding * 2);
-    }
-
-    candles.forEach((candle, index) => {
-        const x = startX + index * (candleWidth + gap);
-        const openY = y(candle.open);
-        const closeY = y(candle.close);
-        const highY = y(candle.high);
-        const lowY = y(candle.low);
-
-        const bullish = candle.close >= candle.open;
-        const bodyTop = Math.min(openY, closeY);
-        const bodyHeight = Math.max(Math.abs(closeY - openY), 3);
-
-        const wick = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        wick.setAttribute("x1", x + candleWidth / 2);
-        wick.setAttribute("x2", x + candleWidth / 2);
-        wick.setAttribute("y1", highY);
-        wick.setAttribute("y2", lowY);
-        wick.setAttribute("stroke", bullish ? "#39ff14" : "#ff4545");
-        wick.setAttribute("stroke-width", "2");
-
-        const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        body.setAttribute("x", x);
-        body.setAttribute("y", bodyTop);
-        body.setAttribute("width", candleWidth);
-        body.setAttribute("height", bodyHeight);
-        body.setAttribute("rx", "2");
-        body.setAttribute("fill", bullish ? "#39ff14" : "#ff4545");
-
-        svg.appendChild(wick);
-        svg.appendChild(body);
-    });
-}
+// ЗАПУСК
 
 updatePair();
 renderPairs();
-renderHistory();
 drawCandles();
+renderRecords();
+
 </script>
 
 </body>
