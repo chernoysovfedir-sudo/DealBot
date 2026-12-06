@@ -35,8 +35,11 @@ WEBAPP_URL = os.getenv(
 ).strip()
 PORT = int(os.getenv("PORT", "10000"))
 
-# URL твоего источника реальных 1m свечей (возвращает {"candles": [{"open":..., "high":..., "low":..., "close":..., "time":...}]})
+# Подключение к реальному графику / демо-счёту (FX + OTC)
+DEMO_FEED_URL = os.getenv("DEMO_FEED_URL", "").strip()
+DEMO_TOKEN = os.getenv("DEMO_TOKEN", "").strip()
 CANDLES_FEED_URL = os.getenv("CANDLES_FEED_URL", "").strip()
+
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
 
@@ -81,16 +84,30 @@ async def error_handler(update, context):
 
 
 async def root(request: Request):
+    feed_url = DEMO_FEED_URL or CANDLES_FEED_URL
     return JSONResponse({
         "status": "online",
         "service": "DealBot",
-        "feed_configured": bool(CANDLES_FEED_URL),
+        "demo_mode": bool(DEMO_FEED_URL),
+        "demo_token_set": bool(DEMO_TOKEN),
+        "feed_configured": bool(feed_url),
         "ai_configured": bool(OPENAI_API_KEY),
     })
 
 
 async def health(request: Request):
     return JSONResponse({"ok": True})
+
+
+def _extract_candles_list(payload) -> list[dict]:
+    if isinstance(payload, dict):
+        if isinstance(payload.get("candles"), list):
+            return payload["candles"]
+        if isinstance(payload.get("data"), list):
+            return payload["data"]
+    if isinstance(payload, list):
+        return payload
+    return []
 
 
 async def api_candles(request: Request):
@@ -100,56 +117,68 @@ async def api_candles(request: Request):
     except ValueError:
         limit = 50
 
-    if not CANDLES_FEED_URL:
+    feed_url = DEMO_FEED_URL or CANDLES_FEED_URL
+    if not feed_url:
         return JSONResponse({
             "symbol": symbol,
             "timeframe": "1m",
+            "source": "unconfigured",
             "live": False,
             "candles": [],
         })
 
+    headers = {}
+    params = {"symbol": symbol, "timeframe": "1m", "limit": limit}
+
+    if DEMO_TOKEN:
+        headers["Authorization"] = f"Bearer {DEMO_TOKEN}"
+        headers["X-Demo-Token"] = DEMO_TOKEN
+        params["token"] = DEMO_TOKEN
+
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             resp = await client.get(
-                CANDLES_FEED_URL,
-                params={"symbol": symbol, "timeframe": "1m", "limit": limit},
+                feed_url,
+                params=params,
+                headers=headers,
             )
             resp.raise_for_status()
             payload = resp.json()
 
-        raw_candles = payload.get("candles") if isinstance(payload, dict) else []
+        raw_candles = _extract_candles_list(payload)
         cleaned = []
-        if isinstance(raw_candles, list):
-            for c in raw_candles:
-                if not isinstance(c, dict):
-                    continue
-                try:
-                    o = float(c["open"])
-                    h = float(c["high"])
-                    l = float(c["low"])
-                    cl = float(c["close"])
-                except (KeyError, TypeError, ValueError):
-                    continue
-                cleaned.append({
-                    "open": o,
-                    "high": h,
-                    "low": l,
-                    "close": cl,
-                    "time": c.get("time"),
-                })
+        for c in raw_candles:
+            if not isinstance(c, dict):
+                continue
+            try:
+                o = float(c["open"])
+                h = float(c["high"])
+                l = float(c["low"])
+                cl = float(c["close"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            cleaned.append({
+                "open": o,
+                "high": h,
+                "low": l,
+                "close": cl,
+                "time": c.get("time") or c.get("timestamp"),
+            })
 
         cleaned = cleaned[-limit:]
         return JSONResponse({
             "symbol": symbol,
             "timeframe": "1m",
+            "source": "demo" if DEMO_FEED_URL else "feed",
             "live": len(cleaned) > 0,
             "candles": cleaned,
         })
     except Exception as exc:
-        logging.warning("Ошибка получения реальных свечей для %s: %s", symbol, exc)
+        logging.warning("Ошибка потока реальных свечей для %s: %s", symbol, exc)
         return JSONResponse({
             "symbol": symbol,
             "timeframe": "1m",
+            "source": "demo" if DEMO_FEED_URL else "feed",
             "live": False,
             "candles": [],
         })
@@ -206,7 +235,7 @@ async def api_ai_signal(request: Request):
         f"Bollinger(10,2)={indicators.get('bbPos')}% (голос {indicators.get('bbVote')}); "
         f"Momentum/ATR(5)={indicators.get('momStrength')} (голос {indicators.get('momVote')}). "
         f"Итоговый голос индикаторов: {total_vote:+d}/5.\n"
-        f"Машина времени по {len(candles)} реальным свечам ({forecast.get('corridorsCount', 500)} коридоров на 3 свечи вперёд): "
+        f"Коридоры по {len(candles)} реальным свечам ({forecast.get('corridorsCount', 500)} сценариев на 3 свечи вперёд): "
         f"ВВЕРХ {up_pct}%, ВНИЗ {down_pct}%, коридор {forecast.get('low3')}..{forecast.get('high3')}.\n"
         f"Уровень свечей в диапазоне {len(candles)} свечей: {level_pct:.1f}% ({forecast.get('zoneLabel')}).\n"
         "Сверь все 5 индикаторов, 500 коридоров на 3 свечи и уровень свечей. "
