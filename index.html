@@ -671,20 +671,20 @@ button {
             <div class="chart">
                 <div class="chart-legend">
                     <span id="chart-left-label">Закрытые 1m свечи (0 / 20)</span>
-                    <span class="green">Без синтетики</span>
+                    <span class="green">Только реальные свечи</span>
                 </div>
                 <svg id="candles" viewBox="0 0 360 195"></svg>
             </div>
 
             <div class="engine">
-                ✦ LIVE 1M DATA • 20 CLOSED CANDLES
+                ✦ REAL 1M CANDLES • 20 CLOSED CANDLES
             </div>
 
             <h1>Срез по 20 закрытым свечам (1m)</h1>
 
             <p>
-                Анализ запускается только при авторизованном живом потоке, 20 закрытых
-                1-минутных свечах без пропусков и проверке результата на горизонте 300с.
+                Анализ запускается только при авторизованном потоке реальных свечей 1m,
+                20 закрытых свечах без пропусков и проверке результата на горизонте 300с.
             </p>
 
             <button type="button" id="analyze-btn" class="analyze">
@@ -727,7 +727,7 @@ button {
             </div>
 
             <p id="hint-text" class="hint">
-                Только живой поток • Таймфрейм 1m • Проверка на 300с
+                Только реальные свечи • Таймфрейм 1m • Проверка на 300с
             </p>
 
         </div>
@@ -737,7 +737,7 @@ button {
     <section id="stats" class="page">
 
         <h2>Статистика</h2>
-        <div class="small">Фактические результаты по живым срезам 1m (горизонт 300с)</div>
+        <div class="small">Фактические результаты по реальным срезам 1m (горизонт 300с)</div>
 
         <div class="filters">
             <button type="button" class="filter" data-period="day">Сегодня</button>
@@ -1175,231 +1175,157 @@ async function fetchAndApplyQuote(targetPair = currentPair, gen = activePairGene
         const missingMinutes = Number(data.missingMinutes || 0);
         leftLbl.textContent = `Закрытые 1m свечи (${count} / ${REQUIRED_CLOSED_CANDLES})`;
 
-        if (res.ok && data.live === true && data.quote && Number.isFinite(Number(data.quote.price))) {
-            const p = Number(data.quote.price);
-            const wentUp = lastPrice === null ? true : p >= lastPrice;
-            lastPrice = p;
-
+        const priceNum = data.quote ? Number(data.quote.price) : NaN;
+        if (
+            res.ok &&
+            data.live === true &&
+            data.ws_authenticated === true &&
+            Number.isFinite(priceNum)
+        ) {
+            if (lastPrice !== null) {
+                priceEl.className = "live-price " + (priceNum >= lastPrice ? "green" : "red");
+            } else {
+                priceEl.className = "live-price green";
+            }
+            lastPrice = priceNum;
+            priceEl.textContent = priceNum.toFixed(priceNum >= 10 ? 4 : 5);
+            metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
+            hintEl.textContent = `Реальные свечи 1m • Пропусков: ${missingMinutes} • Проверка на 300с`;
             statusEl.textContent = "● LIVE 1M";
             statusEl.className = "status";
-            priceEl.textContent = p.toFixed(5);
-            priceEl.className = "live-price " + (wentUp ? "green" : "red");
-            metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
-            drawClosedCandlesChart(sanitized);
-
-            if (count < REQUIRED_CLOSED_CANDLES) {
-                hintEl.textContent = `Накоплено ${count}/${REQUIRED_CLOSED_CANDLES} закрытых 1m свечей`;
-            } else if (missingMinutes > 0) {
-                hintEl.textContent = `Пропуск минут (${missingMinutes}) в окне 20 свечей`;
+            if (sanitized.length > 0) {
+                drawClosedCandlesChart(sanitized);
             } else {
-                hintEl.textContent = "Готово к фиксации среза (20 закрытых 1m • горизонт 300с)";
+                document.getElementById("candles").innerHTML = "";
             }
-
-            return { isLive: true, closedCandles: sanitized, missingMinutes };
+        } else {
+            statusEl.textContent = "● ОЖИДАНИЕ 1M";
+            statusEl.className = "status offline";
+            metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
+            if (data.error) {
+                showNotice(data.error);
+            }
         }
-
-        statusEl.textContent = "● ОЖИДАНИЕ 1M";
-        statusEl.className = "status offline";
-        priceEl.textContent = "—";
-        priceEl.className = "live-price green";
-        metaEl.textContent = `${targetPair.name} • 1m • ${count}/${REQUIRED_CLOSED_CANDLES} закрытых`;
-        hintEl.textContent = data.error || "Нет живого потока по паре";
-        drawClosedCandlesChart(sanitized);
-        return { isLive: false, closedCandles: sanitized, missingMinutes };
+        return {
+            isLive: Boolean(res.ok && data.live === true && data.ws_authenticated === true),
+            closedCandles: sanitized,
+            missingMinutes
+        };
     } catch (e) {
-        if (gen !== activePairGeneration || currentPair.symbol !== targetPair.symbol) {
-            return { isLive: false, closedCandles: closedCandles20, missingMinutes: 0 };
+        if (gen === activePairGeneration && currentPair.symbol === targetPair.symbol) {
+            statusEl.textContent = "● ОЖИДАНИЕ 1M";
+            statusEl.className = "status offline";
         }
-        statusEl.textContent = "● ОЖИДАНИЕ 1M";
-        statusEl.className = "status offline";
-        priceEl.textContent = "—";
-        hintEl.textContent = `Нет связи с сервером (${API_BASE})`;
         return { isLive: false, closedCandles: closedCandles20, missingMinutes: 0 };
     }
 }
 
-document.getElementById("analyze-btn").addEventListener("click", async () => {
+async function runAnalysis() {
     if (isAnalyzing) return;
     isAnalyzing = true;
     const btn = document.getElementById("analyze-btn");
     btn.disabled = true;
+    clearNotice();
 
     try {
-        clearNotice();
-        const gen = activePairGeneration;
-        const pair = currentPair;
+        const snap = await fetchAndApplyQuote(currentPair, activePairGeneration);
+        if (!snap.isLive) {
+            showNotice("Нет авторизованного потока реальных свечей 1m по выбранной паре.");
+            return;
+        }
+        if (snap.closedCandles.length < REQUIRED_CLOSED_CANDLES || snap.missingMinutes > 0) {
+            showNotice(`Нужно ${REQUIRED_CLOSED_CANDLES} реальных закрытых 1m свечей без пропусков. Сейчас: ${snap.closedCandles.length}, пропусков: ${snap.missingMinutes}.`);
+            return;
+        }
 
-        const qRes = await fetch(
-            `${API_BASE}/api/predict?symbol=${encodeURIComponent(pair.symbol)}&tf=${TIMEFRAME}`,
-            { headers: apiHeaders(), signal: AbortSignal.timeout(5000) }
+        const predRes = await fetch(
+            `${API_BASE}/api/predict?symbol=${encodeURIComponent(currentPair.symbol)}`,
+            { headers: apiHeaders(), signal: AbortSignal.timeout(4000) }
         );
-        const pData = await qRes.json().catch(() => ({}));
-
-        if (gen !== activePairGeneration || currentPair.symbol !== pair.symbol) {
+        const pred = await predRes.json().catch(() => ({}));
+        if (!predRes.ok || !pred.ok) {
+            showNotice(pred.error || "Ошибка расчёта по 20 реальным закрытым свечам.");
             return;
         }
-
-        if (!qRes.ok || !pData.live || !pData.ready) {
-            showNotice(pData.error || "Нет авторизованного живого потока котировок. Проверьте PO_DEMO_TOKEN и PO_WS_URL на сервере.");
-            return;
-        }
-
-        const sanitized = sanitizeClosedCandles(pData.candles1m);
-        closedCandles20 = sanitized;
-        drawClosedCandlesChart(sanitized);
 
         renderRealMetricsUI(
-            pair,
-            pData.direction,
-            Number(pData.upShare14 || 0),
-            Number(pData.downShare14 || 0),
-            pData.metrics || {}
+            currentPair,
+            pred.direction,
+            pred.upShare14,
+            pred.downShare14,
+            pred.metrics
         );
 
         const expId = "exp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-        const payload = {
+        const syncRes = await syncExperimentsWithServer({
             id: expId,
-            pairName: pair.name,
-            symbol: pair.symbol,
-            direction: pData.direction,
-            upShare14: Number(pData.upShare14 || 0),
-            regime: `1m_20c_300s`
-        };
-
-        const syncRes = await syncExperimentsWithServer(payload);
+            symbol: currentPair.symbol,
+            pairName: currentPair.name,
+            direction: pred.direction,
+            upShare14: pred.upShare14,
+            regime: pred.regime || ""
+        });
         if (!syncRes.ok) {
-            showNotice(syncRes.data?.error || "Срез рассчитан, но не удалось сохранить на сервере.");
-        } else {
-            showNotice(`Срез зафиксирован для ${pair.name} (${pData.direction}). Проверка результата через 300с.`);
+            showNotice(syncRes.data?.error || "Срез показан, но не зафиксирован на сервере.");
         }
         renderStats();
-        vibration();
-    } catch (e) {
-        showNotice("Ошибка при выполнении анализа: проверьте соединение с сервером.");
     } finally {
         isAnalyzing = false;
         btn.disabled = false;
     }
-});
-
-function getFilteredHistory(period) {
-    const now = Date.now();
-    const dayMs = 24 * 60 * 60 * 1000;
-    return historyItems.filter(item => {
-        const ts = Number(item.ts || 0);
-        if (!ts) return false;
-        if (period === "day") return (now - ts) <= dayMs;
-        if (period === "week") return (now - ts) <= 7 * dayMs;
-        return true;
-    });
-}
-
-function renderActivityChart(items) {
-    const container = document.getElementById("activity");
-    const periodLbl = document.getElementById("period-label");
-    container.replaceChildren();
-
-    const now = new Date();
-    const days = [];
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-        const label = d.toLocaleDateString("ru-RU", { weekday: "short" });
-        days.push({ key, label, count: 0 });
-    }
-
-    const mapByKey = Object.fromEntries(days.map(d => [d.key, d]));
-    items.forEach(item => {
-        const d = new Date(Number(item.ts || 0));
-        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-        if (mapByKey[key]) mapByKey[key].count += 1;
-    });
-
-    periodLbl.textContent = "Последние 7 дней";
-    const maxCount = Math.max(...days.map(d => d.count), 1);
-
-    days.forEach(d => {
-        const col = document.createElement("div");
-        col.className = "column";
-
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        const px = d.count === 0 ? 4 : Math.max(10, Math.round((d.count / maxCount) * 76));
-        bar.style.height = `${px}px`;
-
-        const lbl = document.createElement("div");
-        lbl.className = "small";
-        lbl.textContent = `${d.label} (${d.count})`;
-
-        col.appendChild(bar);
-        col.appendChild(lbl);
-        container.appendChild(col);
-    });
-}
-
-function renderHistoryList(items) {
-    const container = document.getElementById("history-container");
-    container.replaceChildren();
-
-    if (!items.length) {
-        container.innerHTML = `<div class="empty"><div class="empty-icon">📭</div>Пока нет сохранённых срезов</div>`;
-        return;
-    }
-
-    items.slice(0, 30).forEach(item => {
-        const row = document.createElement("div");
-        row.className = "history-item";
-
-        const left = document.createElement("div");
-        const dt = item.ts ? new Date(Number(item.ts)).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
-        left.innerHTML = `<strong>${item.pairName || item.symbol}</strong> • <span class="${item.direction === "UP" ? "green" : "red"}">${item.direction}</span><br><span class="small">${dt} • вход: ${item.entryPrice ?? "—"}</span>`;
-
-        const right = document.createElement("div");
-        right.className = "history-status";
-        if (item.outcome === "win") {
-            right.className += " green";
-            right.textContent = "✓ СОВПАДЕНИЕ";
-        } else if (item.outcome === "loss") {
-            right.className += " red";
-            right.textContent = "✕ НЕСОВПАДЕНИЕ";
-        } else {
-            right.className += " yellow";
-            right.textContent = "◷ 300с";
-        }
-
-        row.appendChild(left);
-        row.appendChild(right);
-        container.appendChild(row);
-    });
 }
 
 function renderStats() {
-    const items = getFilteredHistory(currentPeriod);
-    const wins = items.filter(x => x.outcome === "win").length;
-    const losses = items.filter(x => x.outcome === "loss").length;
-    const pending = items.filter(x => x.outcome !== "win" && x.outcome !== "loss").length;
-    const total = items.length;
-    const closedCount = wins + losses;
+    const now = Date.now();
+    const dayMs = 86400000;
+    const filtered = historyItems.filter(item => {
+        const ts = Number(item.ts || 0);
+        if (currentPeriod === "day") return (now - ts) <= dayMs;
+        if (currentPeriod === "week") return (now - ts) <= 7 * dayMs;
+        return true;
+    });
 
-    document.getElementById("stat-total").textContent = String(total);
+    const wins = filtered.filter(x => x.outcome === "win").length;
+    const losses = filtered.filter(x => x.outcome === "loss").length;
+    const pending = filtered.filter(x => x.outcome !== "win" && x.outcome !== "loss").length;
+    const closedCount = wins + losses;
+    const acc = closedCount > 0 ? Math.round((wins / closedCount) * 100) + "%" : "—%";
+
+    document.getElementById("stat-accuracy").textContent = acc;
+    document.getElementById("stat-accuracy-sub").textContent = closedCount > 0 ? `${wins} из ${closedCount}` : "Нет закрытых";
+    document.getElementById("stat-total").textContent = String(filtered.length);
     document.getElementById("stat-wins").textContent = String(wins);
     document.getElementById("stat-losses").textContent = String(losses);
     document.getElementById("stat-pending").textContent = String(pending);
 
-    const accEl = document.getElementById("stat-accuracy");
-    const accSubEl = document.getElementById("stat-accuracy-sub");
-    if (closedCount > 0) {
-        const pct = Math.round((wins / closedCount) * 100);
-        accEl.textContent = `${pct}%`;
-        accSubEl.textContent = `${wins} из ${closedCount} закрытых`;
-    } else {
-        accEl.textContent = "—%";
-        accSubEl.textContent = "Нет закрытых";
+    const histEl = document.getElementById("history-container");
+    if (!filtered.length) {
+        histEl.innerHTML = `<div class="empty"><div class="empty-icon">📭</div>Пока нет зафиксированных срезов</div>`;
+        return;
     }
 
-    renderActivityChart(items);
-    renderHistoryList(items);
+    histEl.innerHTML = filtered.slice(0, 30).map(item => {
+        const out = item.outcome === "win" ? '<span class="green">✓ WIN</span>' :
+                    item.outcome === "loss" ? '<span class="red">✕ LOSS</span>' :
+                    '<span class="yellow">◷ 300с</span>';
+        const dirClass = item.direction === "UP" ? "green" : "red";
+        return `
+            <div class="history-item">
+                <div>
+                    <strong>${item.pairName || item.symbol}</strong>
+                    <span class="${dirClass}">${item.direction}</span>
+                    <span class="small">(${item.upShare14 ?? 0}%)</span>
+                </div>
+                <div class="history-status">${out}</div>
+            </div>
+        `;
+    }).join("");
 }
+
+document.getElementById("analyze-btn").addEventListener("click", () => {
+    vibration();
+    runAnalysis();
+});
 
 document.querySelectorAll(".filter").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1412,15 +1338,14 @@ document.querySelectorAll(".filter").forEach(btn => {
 });
 
 document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.addEventListener("click", async () => {
+    btn.addEventListener("click", () => {
         const pageId = btn.dataset.page;
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
         document.getElementById(pageId).classList.add("active");
         if (pageId === "stats") {
-            await syncExperimentsWithServer();
-            renderStats();
+            syncExperimentsWithServer().then(() => renderStats());
         }
         vibration();
     });
@@ -1429,11 +1354,12 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
 renderPairs();
 renderStats();
 fetchAndApplyQuote(currentPair, activePairGeneration);
-syncExperimentsWithServer().then(() => renderStats());
-
 setInterval(() => {
-    fetchAndApplyQuote(currentPair, activePairGeneration);
+    if (document.getElementById("menu").classList.contains("active")) {
+        fetchAndApplyQuote(currentPair, activePairGeneration);
+    }
 }, 2500);
 </script>
+
 </body>
 </html>
