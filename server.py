@@ -35,9 +35,10 @@ WEBAPP_URL = os.getenv(
 ).strip()
 PORT = int(os.getenv("PORT", "10000"))
 
-# Источник реальных 1m свечей (возвращает JSON вида {"candles": [{"open":..., "high":..., "low":..., "close":..., "time":...}]})
+# URL твоего источника реальных 1m свечей (возвращает {"candles": [{"open":..., "high":..., "low":..., "close":..., "time":...}]})
 CANDLES_FEED_URL = os.getenv("CANDLES_FEED_URL", "").strip()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
 
 BASE_DIR = Path(__file__).resolve().parent
 START_BANNER = BASE_DIR / "3e52bc51-61a3-45cd-a5da-b50c5e3f215b.png"
@@ -48,15 +49,15 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                text="Открыть DealBot",
+                text="🚀 Открыть DealBot",
                 web_app=WebAppInfo(url=WEBAPP_URL),
             )
         ]
     ])
 
     caption = (
-        "DealBot запущен.\n\n"
-        "Нажми кнопку ниже, чтобы открыть панель анализа (1m свечи, 500 коридоров и ИИ)."
+        "🤖 DealBot запущен!\n\n"
+        "Нажми кнопку ниже, чтобы открыть панель анализа (50 свечей 1m, 500 коридоров и ИИ)."
     )
 
     if not update.effective_message:
@@ -145,7 +146,7 @@ async def api_candles(request: Request):
             "candles": cleaned,
         })
     except Exception as exc:
-        logging.warning("Ошибка получения свечей для %s: %s", symbol, exc)
+        logging.warning("Ошибка получения реальных свечей для %s: %s", symbol, exc)
         return JSONResponse({
             "symbol": symbol,
             "timeframe": "1m",
@@ -190,7 +191,12 @@ async def api_ai_signal(request: Request):
     )
 
     if not OPENAI_API_KEY:
-        return JSONResponse({"symbol": symbol, "action": action, "reason": reason})
+        return JSONResponse({
+            "symbol": symbol,
+            "source": "formula",
+            "action": action,
+            "reason": reason,
+        })
 
     prompt = (
         f"Таймфрейм: 1m. Пара: {symbol}. Проанализировано свечей назад: {len(candles)}.\n"
@@ -200,11 +206,11 @@ async def api_ai_signal(request: Request):
         f"Bollinger(10,2)={indicators.get('bbPos')}% (голос {indicators.get('bbVote')}); "
         f"Momentum/ATR(5)={indicators.get('momStrength')} (голос {indicators.get('momVote')}). "
         f"Итоговый голос индикаторов: {total_vote:+d}/5.\n"
-        f"Машина времени: {forecast.get('corridorsCount', 500)} коридоров на следующие 3 свечи -> "
+        f"Машина времени по {len(candles)} реальным свечам ({forecast.get('corridorsCount', 500)} коридоров на 3 свечи вперёд): "
         f"ВВЕРХ {up_pct}%, ВНИЗ {down_pct}%, коридор {forecast.get('low3')}..{forecast.get('high3')}.\n"
-        f"Уровень свечей в окне {len(candles)} свечей: {level_pct:.1f}% ({forecast.get('zoneLabel')}).\n"
-        "Сверь все 5 индикаторов, машину времени на 3 свечи и уровень свечей. "
-        "Дай наиболее вероятный ответ — строго КУПИТЬ или ПРОДАТЬ. "
+        f"Уровень свечей в диапазоне {len(candles)} свечей: {level_pct:.1f}% ({forecast.get('zoneLabel')}).\n"
+        "Сверь все 5 индикаторов, 500 коридоров на 3 свечи и уровень свечей. "
+        "Выбери наиболее вероятный ответ — строго КУПИТЬ или ПРОДАТЬ. "
         "Верни строго JSON без markdown: {\"action\": \"КУПИТЬ\" или \"ПРОДАТЬ\", \"reason\": \"1 короткое предложение на русском\"}."
     )
 
@@ -217,7 +223,7 @@ async def api_ai_signal(request: Request):
                     "Content-Type": "application/json",
                 },
                 json={
-                    "model": "gpt-4.1-mini",
+                    "model": OPENAI_MODEL,
                     "input": prompt,
                 },
             )
@@ -237,16 +243,20 @@ async def api_ai_signal(request: Request):
             elif ai_act.startswith("ПРОД"):
                 action = "ПРОДАТЬ"
             ai_reason = str(parsed.get("reason") or "").strip()
-            if ai_reason:
-                reason = ai_reason
+            return JSONResponse({
+                "symbol": symbol,
+                "source": "ai",
+                "action": action,
+                "reason": ai_reason or reason,
+            })
     except Exception as exc:
         logging.warning("Ошибка ИИ-сверки: %s", exc)
-
-    return JSONResponse({
-        "symbol": symbol,
-        "action": action,
-        "reason": reason,
-    })
+        return JSONResponse({
+            "symbol": symbol,
+            "source": "formula",
+            "action": action,
+            "reason": reason,
+        })
 
 
 @asynccontextmanager
