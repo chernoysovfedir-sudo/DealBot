@@ -17,7 +17,7 @@ import websockets
 from starlette.applications import Starlette
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse
 from starlette.routing import Route
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -58,15 +58,12 @@ PO_SUBSCRIBE_SYMBOLS = [
     for s in os.getenv("PO_SUBSCRIBE_SYMBOLS", ",".join(DEFAULT_ALL_58_SYMBOLS)).split(",")
     if s.strip()
 ]
+KNOWN_SYMBOLS_SET = set()
 
 WEBAPP_URL = os.getenv(
     "WEBAPP_URL",
     "https://chernoysovfedir-sudo.github.io/DealBot/",
 ).strip()
-RENDER_URL = os.getenv(
-    "RENDER_EXTERNAL_URL",
-    "https://dealbot-rt2h.onrender.com",
-).rstrip("/")
 PORT = int(os.getenv("PORT", "10000"))
 
 REQUIRED_CLOSED_CANDLES = 20
@@ -91,13 +88,14 @@ def _to_float(val) -> float | None:
         return None
 
 
-def _normalize_ts(ts_val: float | None) -> float:
-    now_ts = ts_val if ts_val is not None else time.time()
-    if now_ts > 1e12:
-        now_ts /= 1000.0
-    if now_ts <= 0 or abs(now_ts - time.time()) > 3600:
-        return time.time()
-    return now_ts
+def _normalize_ts(ts_val: float | None) -> float | None:
+    if ts_val is None:
+        return None
+    if ts_val > 1e12:
+        ts_val /= 1000.0
+    if ts_val <= 0 or abs(ts_val - time.time()) > 86400 * 7:
+        return None
+    return ts_val
 
 
 def _normalize_symbol(raw_symbol) -> str:
@@ -108,6 +106,9 @@ def _normalize_symbol(raw_symbol) -> str:
         base = s[:-4].replace("/", "").replace("_", "").replace("-", "").upper()
         return f"{base}_otc"
     return s.replace("/", "").replace("_", "").replace("-", "").upper()
+
+
+KNOWN_SYMBOLS_SET = {_normalize_symbol(s) for s in PO_SUBSCRIBE_SYMBOLS}
 
 
 def _verify_telegram_init_data(init_data: str, bot_token: str) -> dict | None:
@@ -182,14 +183,14 @@ def _resolve_auth(request: Request) -> tuple[bool, str | None]:
     return True, f"anon:{safe_client or 'default'}"
 
 
-class LiveMarket1mStore:
-    """Хранит реальные котировки, историю тиков и только закрытые 1-минутные свечи."""
+class RealCandles1mStore:
+    """Хранит только реальные 1m свечи (OHLC + minute ts) и реальные котировки после авторизации."""
 
     def __init__(self):
         self.closed_candles: dict[str, deque[dict]] = defaultdict(
             lambda: deque(maxlen=REQUIRED_CLOSED_CANDLES)
         )
-        self.current_candle: dict[str, dict] = {}
+        self.active_candle: dict[str, dict] = {}
         self.last_quote: dict[str, dict] = {}
         self.quote_history: dict[str, deque[tuple[float, float]]] = defaultdict(
             lambda: deque(maxlen=3600)
@@ -197,13 +198,20 @@ class LiveMarket1mStore:
         self.minute_gap_events: dict[str, deque[tuple[int, int]]] = defaultdict(
             lambda: deque(maxlen=60)
         )
-        self.ticks_received: int = 0
+        self.candles_received: int = 0
+        self.quotes_received: int = 0
         self.reconnect_count: int = 0
         self.connected: bool = False
         self.authenticated: bool = False
         self.last_error: str | None = None
 
-    def is_quote_live(self, symbol: str, now_ts: float | None = None) -> bool:
+    def reset_stream_state(self, error_msg: str | None = None):
+        self.connected = False
+        self.authenticated = False
+        if error_msg is not None:
+            self.last_error = error_msg
+
+    def is_stream_ready(self, symbol: str, now_ts: float | None = None) -> bool:
         if not (self.connected and self.authenticated):
             return False
         norm = _normalize_symbol(symbol)
@@ -213,56 +221,78 @@ class LiveMarket1mStore:
         ref_now = now_ts if now_ts is not None else time.time()
         return (ref_now - float(quote.get("ts", 0.0))) <= STALE_QUOTE_SECONDS
 
-    def push_tick(self, symbol: str, price: float, ts: float | None = None):
+    def record_real_quote(self, symbol: str, price: float, ts: float | None):
+        if not self.authenticated:
+            return
         norm = _normalize_symbol(symbol)
-        if not norm or price <= 0:
+        if not norm or norm not in KNOWN_SYMBOLS_SET or price <= 0:
+            return
+        norm_ts = _normalize_ts(ts)
+        if norm_ts is None:
             return
 
-        now_ts = _normalize_ts(ts)
-        minute_ts = int(now_ts // 60) * 60
-        self.ticks_received += 1
-
+        self.quotes_received += 1
         self.last_quote[norm] = {
             "symbol": norm,
             "price": price,
-            "ts": now_ts,
+            "ts": norm_ts,
         }
-        self.quote_history[norm].append((now_ts, price))
+        self.quote_history[norm].append((norm_ts, price))
 
-        cur = self.current_candle.get(norm)
-        if cur is None:
-            self.current_candle[norm] = {
-                "minute": minute_ts,
-                "open": price,
-                "high": price,
-                "low": price,
-                "close": price,
-            }
+    def record_real_candle_1m(
+        self,
+        symbol: str,
+        open_p: float,
+        high_p: float,
+        low_p: float,
+        close_p: float,
+        ts: float,
+        is_closed: bool = True,
+    ):
+        if not self.authenticated:
+            return
+        norm = _normalize_symbol(symbol)
+        if not norm or norm not in KNOWN_SYMBOLS_SET:
+            return
+        if min(open_p, high_p, low_p, close_p) <= 0:
+            return
+        if high_p < max(open_p, close_p) or low_p > min(open_p, close_p):
             return
 
-        if minute_ts > cur["minute"]:
-            gap_minutes = max(0, int((minute_ts - cur["minute"]) // 60) - 1)
-            if gap_minutes > 0:
-                self.minute_gap_events[norm].append((minute_ts, gap_minutes))
+        norm_ts = _normalize_ts(ts)
+        if norm_ts is None:
+            return
 
-            self.closed_candles[norm].append({
-                "open": round(cur["open"], 6),
-                "high": round(cur["high"], 6),
-                "low": round(cur["low"], 6),
-                "close": round(cur["close"], 6),
-                "time": cur["minute"],
-            })
-            self.current_candle[norm] = {
-                "minute": minute_ts,
-                "open": price,
-                "high": price,
-                "low": price,
-                "close": price,
-            }
-        elif minute_ts == cur["minute"]:
-            cur["high"] = max(cur["high"], price)
-            cur["low"] = min(cur["low"], price)
-            cur["close"] = price
+        minute_ts = int(norm_ts // 60) * 60
+        self.candles_received += 1
+        self.last_quote[norm] = {
+            "symbol": norm,
+            "price": close_p,
+            "ts": norm_ts,
+        }
+        self.quote_history[norm].append((norm_ts, close_p))
+
+        candle_obj = {
+            "open": round(open_p, 6),
+            "high": round(high_p, 6),
+            "low": round(low_p, 6),
+            "close": round(close_p, 6),
+            "time": minute_ts,
+        }
+
+        if not is_closed:
+            self.active_candle[norm] = candle_obj
+            return
+
+        prev_closed = self.closed_candles[norm][-1] if self.closed_candles[norm] else None
+        if prev_closed is not None:
+            if minute_ts <= prev_closed["time"]:
+                return
+            gap_min = max(0, int((minute_ts - prev_closed["time"]) // 60) - 1)
+            if gap_min > 0:
+                self.minute_gap_events[norm].append((minute_ts, gap_min))
+
+        self.closed_candles[norm].append(candle_obj)
 
     def get_closed_candles20(self, symbol: str) -> list[dict]:
         norm = _normalize_symbol(symbol)
@@ -311,8 +341,6 @@ class LiveMarket1mStore:
 
 
 class ExperimentsStore:
-    """Атомарное хранилище экспериментов: entryPrice и ts задаёт только сервер."""
-
     def __init__(self, path: Path, max_per_user: int = 200):
         self.path = path
         self.max_per_user = max_per_user
@@ -341,7 +369,7 @@ class ExperimentsStore:
             )
             os.replace(tmp_path, self.path)
         except Exception as exc:
-            logging.warning("Не удалось атомарно сохранить историю экспериментов: %s", exc)
+            logging.warning("Не удалось сохранить историю экспериментов: %s", exc)
             try:
                 if tmp_path.exists():
                     tmp_path.unlink()
@@ -355,7 +383,7 @@ class ExperimentsStore:
         self,
         owner_id: str,
         payload: dict,
-        store: LiveMarket1mStore,
+        store: RealCandles1mStore,
     ) -> tuple[bool, str, list[dict]]:
         if not isinstance(payload, dict):
             return False, "Invalid JSON payload", self.list_items(owner_id)
@@ -365,12 +393,17 @@ class ExperimentsStore:
             return False, "Invalid experiment id", self.list_items(owner_id)
 
         symbol = _normalize_symbol(payload.get("symbol"))
-        if not symbol or len(symbol) > 24:
+        if not symbol or symbol not in KNOWN_SYMBOLS_SET:
             return False, "Invalid symbol", self.list_items(owner_id)
 
         now_ts = time.time()
-        if not store.is_quote_live(symbol, now_ts):
-            return False, "No live quote for symbol", self.list_items(owner_id)
+        if not store.is_stream_ready(symbol, now_ts):
+            return False, "No authenticated live quote for symbol", self.list_items(owner_id)
+
+        closed20 = store.get_closed_candles20(symbol)
+        missing_min = store.missing_minutes_in_window(symbol, closed20)
+        if len(closed20) < REQUIRED_CLOSED_CANDLES or missing_min > 0:
+            return False, "Need 20 real closed 1m candles without gaps", self.list_items(owner_id)
 
         live_q = store.last_quote.get(symbol)
         entry_price = _to_float(live_q.get("price")) if live_q else None
@@ -392,9 +425,7 @@ class ExperimentsStore:
         server_ts_ms = int(now_ts * 1000)
 
         items = list(self.by_user.get(owner_id, []))
-        existing_idx = next((i for i, x in enumerate(items) if x.get("id") == exp_id), None)
-
-        if existing_idx is not None:
+        if any(x.get("id") == exp_id for x in items):
             return True, "Already exists", self.list_items(owner_id)
 
         record = {
@@ -416,7 +447,7 @@ class ExperimentsStore:
         self._save()
         return True, "Created", self.list_items(owner_id)
 
-    def auto_evaluate_exact_300s(self, owner_id: str, store: LiveMarket1mStore) -> list[dict]:
+    def auto_evaluate_exact_300s(self, owner_id: str, store: RealCandles1mStore) -> list[dict]:
         items = list(self.by_user.get(owner_id, []))
         now_ts = time.time()
         changed = False
@@ -460,51 +491,87 @@ class ExperimentsStore:
         return self.list_items(owner_id)
 
 
-market_store = LiveMarket1mStore()
+market_store = RealCandles1mStore()
 experiments_store = ExperimentsStore(EXPERIMENTS_FILE)
 
 
-def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
-    ticks: list[tuple[str, float, float | None]] = []
-
+def _ingest_real_market_payload(payload, default_symbol: str | None = None):
+    """Принимает только реальные OHLC 1m свечи и реальные котировки с валидным timestamp."""
     if isinstance(payload, list):
-        if len(payload) >= 2 and isinstance(payload[0], str):
+        # Свеча в массиве: [symbol, ts, open, high, low, close, ...] или [ts, open, high, low, close]
+        if len(payload) >= 5 and isinstance(payload[0], str):
             sym = _normalize_symbol(payload[0])
-            if sym:
-                if len(payload) >= 3:
-                    p = _to_float(payload[2])
-                    t = _to_float(payload[1])
-                    if p is not None and p > 0:
-                        ticks.append((sym, p, t))
-                        return ticks
-                p = _to_float(payload[1])
-                if p is not None and p > 0:
-                    ticks.append((sym, p, None))
-                    return ticks
+            ts = _normalize_ts(_to_float(payload[1]))
+            o_p = _to_float(payload[2])
+            h_p = _to_float(payload[3])
+            l_p = _to_float(payload[4])
+            c_p = _to_float(payload[5]) if len(payload) >= 6 else None
+            if sym and ts is not None and o_p is not None and h_p is not None and l_p is not None and c_p is not None:
+                market_store.record_real_candle_1m(sym, o_p, h_p, l_p, c_p, ts, is_closed=True)
+                return
+
+        if len(payload) >= 5 and default_symbol:
+            ts = _normalize_ts(_to_float(payload[0]))
+            o_p = _to_float(payload[1])
+            h_p = _to_float(payload[2])
+            l_p = _to_float(payload[3])
+            c_p = _to_float(payload[4])
+            if ts is not None and o_p is not None and h_p is not None and l_p is not None and c_p is not None:
+                market_store.record_real_candle_1m(default_symbol, o_p, h_p, l_p, c_p, ts, is_closed=True)
+                return
+
+        # Реальная тиковая/котировочная тройка [symbol, ts, price]
+        if len(payload) >= 3 and isinstance(payload[0], str):
+            sym = _normalize_symbol(payload[0])
+            ts = _normalize_ts(_to_float(payload[1]))
+            price = _to_float(payload[2])
+            if sym and ts is not None and price is not None and price > 0:
+                market_store.record_real_quote(sym, price, ts)
+                return
 
         for item in payload:
-            ticks.extend(_extract_ticks(item))
-        return ticks
+            _ingest_real_market_payload(item, default_symbol=default_symbol)
+        return
 
     if not isinstance(payload, dict):
-        return ticks
+        return
 
-    for key in ("data", "ticks", "quotes", "candles", "prices"):
-        if isinstance(payload.get(key), (list, dict)):
-            ticks.extend(_extract_ticks(payload[key]))
-
-    symbol = (
+    sym = _normalize_symbol(
         payload.get("symbol")
         or payload.get("asset")
         or payload.get("pair")
         or payload.get("ticker")
-        or payload.get("name")
+        or default_symbol
     )
-    raw_price = (
+
+    for key in ("candles", "candles1m", "history", "bars", "klines", "data", "ticks", "quotes"):
+        if isinstance(payload.get(key), (list, dict)):
+            _ingest_real_market_payload(payload[key], default_symbol=sym or default_symbol)
+
+    o_p = _to_float(payload.get("open") if payload.get("open") is not None else payload.get("o"))
+    h_p = _to_float(payload.get("high") if payload.get("high") is not None else payload.get("h"))
+    l_p = _to_float(payload.get("low") if payload.get("low") is not None else payload.get("l"))
+    c_p = _to_float(payload.get("close") if payload.get("close") is not None else payload.get("c"))
+    ts = _normalize_ts(
+        _to_float(
+            payload.get("time")
+            if payload.get("time") is not None
+            else payload.get("ts")
+            if payload.get("ts") is not None
+            else payload.get("timestamp")
+            if payload.get("timestamp") is not None
+            else payload.get("t")
+        )
+    )
+
+    if sym and ts is not None and o_p is not None and h_p is not None and l_p is not None and c_p is not None:
+        is_closed = bool(payload.get("closed", payload.get("is_closed", payload.get("final", True))))
+        market_store.record_real_candle_1m(sym, o_p, h_p, l_p, c_p, ts, is_closed=is_closed)
+        return
+
+    price = _to_float(
         payload.get("price")
         if payload.get("price") is not None
-        else payload.get("close")
-        if payload.get("close") is not None
         else payload.get("rate")
         if payload.get("rate") is not None
         else payload.get("value")
@@ -513,25 +580,21 @@ def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
         if payload.get("ask") is not None
         else payload.get("bid")
     )
-    raw_ts = (
-        payload.get("ts")
-        if payload.get("ts") is not None
-        else payload.get("time")
-        if payload.get("time") is not None
-        else payload.get("timestamp")
-    )
-
-    price = _to_float(raw_price)
-    ts = _to_float(raw_ts)
-
-    if symbol and price is not None and price > 0:
-        ticks.append((str(symbol), price, ts))
-
-    return ticks
+    if sym and ts is not None and price is not None and price > 0:
+        market_store.record_real_quote(sym, price, ts)
 
 
-def _parse_ws_message(raw_msg: str):
-    text = raw_msg.strip()
+def _parse_ws_message(raw_msg):
+    if isinstance(raw_msg, (bytes, bytearray)):
+        text = bytes(raw_msg).decode("utf-8", errors="ignore").strip()
+        if not text:
+            return None
+        try:
+            return json.loads(text)
+        except Exception:
+            return None
+
+    text = str(raw_msg).strip()
     if not text:
         return None
 
@@ -549,11 +612,11 @@ def _parse_ws_message(raw_msg: str):
         return None
 
 
-def _is_auth_ack(msg_str: str, parsed_data) -> bool:
+def _is_explicit_auth_confirmation(parsed_data) -> bool:
     if isinstance(parsed_data, dict):
         if parsed_data.get("authorized") is True or parsed_data.get("auth") is True:
             return True
-        if str(parsed_data.get("event", "")).lower() in ("auth_ok", "authenticated", "session_ok"):
+        if str(parsed_data.get("event", "")).lower() in ("auth_ok", "authenticated", "session_ok", "authorized"):
             return True
     if isinstance(parsed_data, list) and len(parsed_data) >= 1:
         ev = str(parsed_data[0]).lower()
@@ -564,8 +627,8 @@ def _is_auth_ack(msg_str: str, parsed_data) -> bool:
 
 def _build_ws_connect_kwargs() -> dict:
     kwargs = {
-        "ping_interval": 20,
-        "ping_timeout": 20,
+        "ping_interval": None,
+        "ping_timeout": 25,
         "close_timeout": 5,
     }
     headers = {
@@ -586,96 +649,114 @@ def _build_ws_connect_kwargs() -> dict:
     return kwargs
 
 
-async def quote_stream_worker(stop_event: asyncio.Event):
+async def _send_auth_and_candle_subscriptions(ws, is_socketio: bool):
+    session_payload = {
+        "session": PO_DEMO_TOKEN,
+        "token": PO_DEMO_TOKEN,
+        "isDemo": 1,
+    }
+    if PO_UID:
+        session_payload["uid"] = PO_UID
+
+    if is_socketio:
+        await ws.send("42" + json.dumps(["auth", session_payload]))
+        await ws.send("42" + json.dumps(["session", session_payload]))
+        if PO_SUBSCRIBE_SYMBOLS:
+            await ws.send("42" + json.dumps(["subscribe", {"symbols": PO_SUBSCRIBE_SYMBOLS, "tf": 60}]))
+            await ws.send("42" + json.dumps(["candles", {"symbols": PO_SUBSCRIBE_SYMBOLS, "tf": 60, "count": REQUIRED_CLOSED_CANDLES}]))
+    else:
+        await ws.send(json.dumps({"event": "auth", **session_payload}))
+        if PO_SUBSCRIBE_SYMBOLS:
+            await ws.send(json.dumps({"action": "subscribe", "symbols": PO_SUBSCRIBE_SYMBOLS, "tf": 60}))
+
+
+async def candle_stream_worker(stop_event: asyncio.Event):
     if not PO_DEMO_TOKEN:
-        market_store.connected = False
-        market_store.authenticated = False
-        market_store.last_error = "Не задан PO_DEMO_TOKEN"
-        logging.warning("PO_DEMO_TOKEN не задан — поток котировок не запущен")
+        market_store.reset_stream_state("Не задан PO_DEMO_TOKEN")
+        logging.warning("PO_DEMO_TOKEN не задан — поток реальных свечей не запущен")
         return
 
     if not PO_WS_URL:
-        market_store.connected = False
-        market_store.authenticated = False
-        market_store.last_error = "Не задан PO_WS_URL"
-        logging.warning("PO_WS_URL не задан — поток котировок не запущен")
+        market_store.reset_stream_state("Не задан PO_WS_URL")
+        logging.warning("PO_WS_URL не задан — поток реальных свечей не запущен")
         return
 
     connect_kwargs = _build_ws_connect_kwargs()
+    backoff_sec = 5.0
 
     while not stop_event.is_set():
         try:
             async with websockets.connect(PO_WS_URL, **connect_kwargs) as ws:
                 is_socketio = "socket.io" in PO_WS_URL or "EIO=4" in PO_WS_URL
-                session_payload = {
-                    "session": PO_DEMO_TOKEN,
-                    "token": PO_DEMO_TOKEN,
-                    "isDemo": 1,
-                }
-                if PO_UID:
-                    session_payload["uid"] = PO_UID
-
                 market_store.connected = True
                 market_store.authenticated = False
                 market_store.last_error = None
+                backoff_sec = 5.0
                 logged_frames = 0
-                logging.info("WS подключён к %s, отправка сессии...", PO_WS_URL)
+                logging.info("WS подключён к %s, отправка авторизации...", PO_WS_URL)
 
-                if is_socketio:
-                    await ws.send("40")
-                    await ws.send("42" + json.dumps(["session", session_payload]))
-                    if PO_SUBSCRIBE_SYMBOLS:
-                        await ws.send("42" + json.dumps(["subscribe", {"symbols": PO_SUBSCRIBE_SYMBOLS}]))
-                else:
-                    await ws.send(json.dumps(session_payload))
-                    if PO_SUBSCRIBE_SYMBOLS:
-                        await ws.send(json.dumps({"action": "subscribe", "symbols": PO_SUBSCRIBE_SYMBOLS}))
+                if not is_socketio:
+                    await _send_auth_and_candle_subscriptions(ws, is_socketio=False)
 
                 async for raw_msg in ws:
                     if stop_event.is_set():
                         break
 
-                    msg_str = raw_msg.decode("utf-8", errors="ignore") if isinstance(raw_msg, bytes) else str(raw_msg)
+                    if isinstance(raw_msg, (bytes, bytearray)):
+                        if logged_frames < 5:
+                            logged_frames += 1
+                            logging.info("WS бинарный фрейм (%d байт)", len(raw_msg))
+                        data = _parse_ws_message(raw_msg)
+                        if market_store.authenticated and data is not None:
+                            _ingest_real_market_payload(data)
+                        continue
+
+                    msg_str = str(raw_msg)
                     stripped = msg_str.strip()
 
                     if stripped == "2":
                         await ws.send("3")
                         continue
 
-                    if stripped.startswith("40"):
-                        await ws.send("42" + json.dumps(["session", session_payload]))
+                    if stripped == "41":
+                        logging.warning("WS получил Socket.IO disconnect (41)")
+                        market_store.reset_stream_state("Socket.IO disconnect (41)")
+                        break
+
+                    if stripped.startswith("0{"):
+                        if is_socketio:
+                            await ws.send("40")
                         continue
 
-                    if not market_store.authenticated and logged_frames < 5:
+                    if stripped.startswith("40"):
+                        if is_socketio:
+                            await _send_auth_and_candle_subscriptions(ws, is_socketio=True)
+                        continue
+
+                    if not market_store.authenticated and logged_frames < 8:
                         logged_frames += 1
                         logging.info("WS входящее: %s", stripped[:240])
 
                     data = _parse_ws_message(stripped)
-                    if _is_auth_ack(stripped, data):
+                    if _is_explicit_auth_confirmation(data):
                         if not market_store.authenticated:
-                            logging.info("WS авторизация демо-сессии подтверждена")
+                            logging.info("WS авторизация подтверждена сервером")
                         market_store.authenticated = True
 
-                    extracted = _extract_ticks(data)
-                    if extracted:
-                        market_store.authenticated = True
-                        for symbol, price, ts in extracted:
-                            market_store.push_tick(symbol=symbol, price=price, ts=ts)
+                    if market_store.authenticated and data is not None:
+                        _ingest_real_market_payload(data)
         except asyncio.CancelledError:
             break
         except Exception as exc:
-            market_store.connected = False
-            market_store.authenticated = False
-            market_store.last_error = str(exc)
             market_store.reconnect_count += 1
-            logging.warning("Поток котировок отключился (%s), повтор через 5 сек...", exc)
+            market_store.reset_stream_state(str(exc))
+            logging.warning("Поток реальных свечей отключился (%s), повтор через %.0f сек...", exc, backoff_sec)
             try:
-                await asyncio.wait_for(stop_event.wait(), timeout=5)
+                await asyncio.wait_for(stop_event.wait(), timeout=backoff_sec)
             except asyncio.TimeoutError:
-                pass
+                backoff_sec = min(30.0, backoff_sec * 1.3)
 
-    market_store.connected = False
-    market_store.authenticated = False
+    market_store.reset_stream_state()
 
 
 def compute_true_range_series(candles: list[dict]) -> list[float]:
@@ -770,7 +851,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     text = (
         "🤖 <b>Добро пожаловать в DealBot!</b>\n\n"
-        "📈 Только закрытые свечи 1m и True Range.\n"
+        "📈 Только реальные закрытые свечи 1m и True Range.\n"
         "⏱ Фиксация исхода на горизонте 300с.\n\n"
         "Нажми кнопку ниже, чтобы открыть приложение."
     )
@@ -799,7 +880,7 @@ async def root_endpoint(request: Request):
         "health": "/health",
         "ws_connected": market_store.connected,
         "ws_authenticated": market_store.authenticated,
-        "ticks_received": market_store.ticks_received,
+        "candles_received": market_store.candles_received,
     })
 
 
@@ -810,11 +891,12 @@ async def health_endpoint(request: Request):
         "has_ws_url": bool(PO_WS_URL),
         "ws_connected": market_store.connected,
         "ws_authenticated": market_store.authenticated,
-        "ticks_received": market_store.ticks_received,
+        "candles_received": market_store.candles_received,
+        "quotes_received": market_store.quotes_received,
         "reconnect_count": market_store.reconnect_count,
         "last_error": market_store.last_error,
         "subscribed_count": len(PO_SUBSCRIBE_SYMBOLS),
-        "tracked_count": len(market_store.last_quote),
+        "tracked_count": len(market_store.closed_candles),
         "timeframe": "1m",
         "required_closed_candles": REQUIRED_CLOSED_CANDLES,
     })
@@ -832,11 +914,12 @@ async def debug_status_endpoint(request: Request):
         "symbol": norm,
         "ws_connected": market_store.connected,
         "ws_authenticated": market_store.authenticated,
-        "ticks_received": market_store.ticks_received,
+        "candles_received": market_store.candles_received,
+        "quotes_received": market_store.quotes_received,
         "reconnect_count": market_store.reconnect_count,
         "last_error": market_store.last_error,
         "last_quote": market_store.last_quote.get(norm),
-        "current_candle": market_store.current_candle.get(norm),
+        "active_candle": market_store.active_candle.get(norm),
         "closed_candles_count": len(closed),
         "missing_minutes": market_store.missing_minutes_in_window(norm, closed),
     })
@@ -852,10 +935,10 @@ async def quote_endpoint(request: Request):
     now_ts = time.time()
     quote = market_store.last_quote.get(norm)
     closed_candles = market_store.get_closed_candles20(norm)
-    is_live = market_store.is_quote_live(norm, now_ts)
+    is_ready = market_store.is_stream_ready(norm, now_ts)
     missing_min = market_store.missing_minutes_in_window(norm, closed_candles)
 
-    if not is_live or quote is None:
+    if not is_ready or quote is None:
         return JSONResponse(
             {
                 "live": False,
@@ -869,7 +952,7 @@ async def quote_endpoint(request: Request):
                 "ws_connected": market_store.connected,
                 "ws_authenticated": market_store.authenticated,
                 "last_error": market_store.last_error,
-                "error": "Нет авторизованного живого потока котировок. Проверьте PO_DEMO_TOKEN и PO_WS_URL на сервере.",
+                "error": "Нет подтверждённого потока реальных свечей 1m по паре.",
             },
             status_code=503,
         )
@@ -895,87 +978,35 @@ async def predict_endpoint(request: Request):
 
     symbol = request.query_params.get("symbol", "EURUSD_otc").strip()
     norm = _normalize_symbol(symbol)
-    tf = request.query_params.get("tf", "1m").strip()
-
-    if tf != "1m":
-        return JSONResponse(
-            {"error": "Поддерживается только таймфрейм 1m"},
-            status_code=400,
-        )
-
     now_ts = time.time()
-    is_live = market_store.is_quote_live(norm, now_ts)
-    closed_candles20 = market_store.get_closed_candles20(norm)
-    missing_min = market_store.missing_minutes_in_window(norm, closed_candles20)
     quote = market_store.last_quote.get(norm)
+    closed_candles = market_store.get_closed_candles20(norm)
+    missing_min = market_store.missing_minutes_in_window(norm, closed_candles)
 
-    if not is_live or quote is None:
+    if not market_store.is_stream_ready(norm, now_ts) or quote is None:
+        return JSONResponse({"error": "Нет подтверждённого потока реальных данных"}, status_code=503)
+
+    if len(closed_candles) < REQUIRED_CLOSED_CANDLES or missing_min > 0:
         return JSONResponse(
             {
-                "live": False,
-                "symbol": symbol,
-                "tf": "1m",
-                "closed_candles_count": len(closed_candles20),
-                "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+                "error": f"Нужно {REQUIRED_CLOSED_CANDLES} реальных закрытых 1m свечей без пропусков (сейчас {len(closed_candles)}, пропусков {missing_min})",
+                "closed_candles_count": len(closed_candles),
                 "missingMinutes": missing_min,
-                "ws_connected": market_store.connected,
-                "ws_authenticated": market_store.authenticated,
-                "last_error": market_store.last_error,
-                "error": "Нет авторизованного живого потока котировок. Проверьте PO_DEMO_TOKEN и PO_WS_URL на сервере.",
-            },
-            status_code=503,
-        )
-
-    if len(closed_candles20) < REQUIRED_CLOSED_CANDLES:
-        return JSONResponse(
-            {
-                "live": True,
-                "ready": False,
-                "symbol": symbol,
-                "tf": "1m",
-                "quote": quote,
-                "candles1m": closed_candles20,
-                "closed_candles_count": len(closed_candles20),
-                "required_closed_candles": REQUIRED_CLOSED_CANDLES,
-                "missingMinutes": missing_min,
-                "error": f"Накоплено {len(closed_candles20)} из {REQUIRED_CLOSED_CANDLES} закрытых 1m свечей.",
-            },
-            status_code=409,
-        )
-
-    if missing_min > 0:
-        return JSONResponse(
-            {
-                "live": True,
-                "ready": False,
-                "symbol": symbol,
-                "tf": "1m",
-                "quote": quote,
-                "candles1m": closed_candles20,
-                "closed_candles_count": len(closed_candles20),
-                "required_closed_candles": REQUIRED_CLOSED_CANDLES,
-                "missingMinutes": missing_min,
-                "error": f"Обнаружены пропуски минут в окне 20 свечей ({missing_min}). Дождитесь непрерывного ряда.",
             },
             status_code=409,
         )
 
     direction, up_share_14, down_share_14, metrics = compute_exact_metrics_from_closed_20(
-        closed_candles20, quote, missing_min
+        closed_candles, quote, missing_minutes=missing_min
     )
     return JSONResponse({
-        "live": True,
-        "ready": True,
-        "symbol": symbol,
+        "ok": True,
+        "symbol": norm,
         "tf": "1m",
-        "quote": quote,
-        "candles1m": closed_candles20,
-        "closed_candles_count": len(closed_candles20),
-        "required_closed_candles": REQUIRED_CLOSED_CANDLES,
-        "missingMinutes": missing_min,
         "direction": direction,
         "upShare14": up_share_14,
         "downShare14": down_share_14,
+        "regime": f"ATR_{metrics['relVolPct']}_RSI_{metrics['rsi14']}",
         "metrics": metrics,
     })
 
@@ -985,109 +1016,71 @@ async def experiments_endpoint(request: Request):
     if not ok or not owner_id:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
 
-    if request.method == "GET":
-        items = experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
-        return JSONResponse({"ok": True, "items": items})
-
     if request.method == "POST":
         try:
             payload = await request.json()
         except Exception:
             return JSONResponse({"error": "Invalid JSON"}, status_code=400)
 
-        created, msg, items = experiments_store.create_from_live_quote(
-            owner_id=owner_id,
-            payload=payload,
-            store=market_store,
-        )
+        created, msg, items = experiments_store.create_from_live_quote(owner_id, payload, market_store)
         items = experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
         if not created:
-            status = 503 if "live quote" in msg else 400
-            return JSONResponse({"ok": False, "error": msg, "items": items}, status_code=status)
-        return JSONResponse({"ok": True, "status": msg, "items": items})
+            return JSONResponse({"ok": False, "error": msg, "items": items}, status_code=400)
+        return JSONResponse({"ok": True, "message": msg, "items": items})
 
-    return JSONResponse({"error": "Method not allowed"}, status_code=405)
-
-
-def build_telegram_app() -> Application | None:
-    if not TOKEN:
-        logging.warning("BOT_TOKEN не задан — Telegram-бот не запущен")
-        return None
-
-    tg_app = Application.builder().token(TOKEN).build()
-    tg_app.add_handler(CommandHandler("start", start))
-    return tg_app
+    items = experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
+    return JSONResponse({"ok": True, "items": items})
 
 
-def build_asgi_app(tg_app: Application | None) -> Starlette:
-    @asynccontextmanager
-    async def lifespan(app: Starlette):
-        stop_event = asyncio.Event()
-        ws_task = asyncio.create_task(quote_stream_worker(stop_event))
+@asynccontextmanager
+async def app_lifespan(app: Starlette):
+    stop_event = asyncio.Event()
+    ws_task = asyncio.create_task(candle_stream_worker(stop_event))
+    tg_app = None
+    if TOKEN:
+        tg_app = Application.builder().token(TOKEN).build()
+        tg_app.add_handler(CommandHandler("start", start))
+        await tg_app.initialize()
+        await tg_app.start()
+        if tg_app.updater:
+            await tg_app.updater.start_polling(drop_pending_updates=True)
 
+    try:
+        yield
+    finally:
+        stop_event.set()
+        ws_task.cancel()
+        try:
+            await ws_task
+        except asyncio.CancelledError:
+            pass
         if tg_app is not None:
-            await tg_app.initialize()
-            await tg_app.start()
-            if RENDER_URL:
-                webhook_url = f"{RENDER_URL}/telegram"
-                try:
-                    await tg_app.bot.set_webhook(url=webhook_url, drop_pending_updates=False)
-                    logging.info("Webhook установлен: %s", webhook_url)
-                except Exception as exc:
-                    logging.warning("Не удалось установить webhook (%s): %s", webhook_url, exc)
+            if tg_app.updater:
+                await tg_app.updater.stop()
+            await tg_app.stop()
+            await tg_app.shutdown()
 
-        try:
-            yield
-        finally:
-            stop_event.set()
-            ws_task.cancel()
-            try:
-                await asyncio.gather(ws_task, return_exceptions=True)
-            except Exception:
-                pass
 
-            if tg_app is not None:
-                try:
-                    await tg_app.stop()
-                    await tg_app.shutdown()
-                except Exception as exc:
-                    logging.warning("Ошибка остановки Telegram-приложения: %s", exc)
-
-    async def telegram_webhook(request: Request) -> Response:
-        if tg_app is None:
-            return JSONResponse({"error": "Bot token not configured"}, status_code=503)
-        try:
-            data = await request.json()
-        except Exception:
-            return JSONResponse({"error": "Invalid JSON"}, status_code=400)
-
-        update = Update.de_json(data, tg_app.bot)
-        await tg_app.process_update(update)
-        return Response(status_code=200)
-
-    routes = [
-        Route("/", root_endpoint, methods=["GET", "HEAD"]),
+web_app = Starlette(
+    routes=[
+        Route("/", root_endpoint, methods=["GET"]),
         Route("/health", health_endpoint, methods=["GET"]),
         Route("/api/debug/status", debug_status_endpoint, methods=["GET"]),
         Route("/api/quote", quote_endpoint, methods=["GET"]),
         Route("/api/predict", predict_endpoint, methods=["GET"]),
         Route("/api/experiments", experiments_endpoint, methods=["GET", "POST"]),
-        Route("/telegram", telegram_webhook, methods=["POST"]),
-    ]
+    ],
+    lifespan=app_lifespan,
+)
 
-    starlette_app = Starlette(routes=routes, lifespan=lifespan)
-    starlette_app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-    return starlette_app
-
-
-tg_application = build_telegram_app()
-app = build_asgi_app(tg_application)
+web_app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 if __name__ == "__main__":
-    uvicorn.run("server:app", host="0.0.0.0", port=PORT, reload=False)
+    uvicorn.run(web_app, host="0.0.0.0", port=PORT, log_level="info")
