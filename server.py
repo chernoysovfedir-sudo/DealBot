@@ -1,8 +1,8 @@
-
 import os
 import logging
 import uvicorn
 
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from starlette.applications import Starlette
@@ -36,6 +36,9 @@ WEBAPP_URL = os.getenv(
 
 PORT = int(os.getenv("PORT", "10000"))
 
+BASE_DIR = Path(__file__).resolve().parent
+START_BANNER = BASE_DIR / "3e52bc51-61a3-45cd-a5da-b50c5e3f215b.png"
+
 
 async def start(
     update: Update,
@@ -50,19 +53,30 @@ async def start(
         ]
     ])
 
-    if update.effective_message:
+    caption = (
+        "🤖 Добро пожаловать в DealBot!\n\n"
+        "Нажми кнопку ниже, чтобы открыть платформу."
+    )
+
+    if not update.effective_message:
+        return
+
+    if START_BANNER.exists():
+        with START_BANNER.open("rb") as photo:
+            await update.effective_message.reply_photo(
+                photo=photo,
+                caption=caption,
+                reply_markup=keyboard
+            )
+    else:
         await update.effective_message.reply_text(
-            "🤖 Добро пожаловать в DealBot!\n\n"
-            "Нажми кнопку ниже, чтобы открыть меню.",
+            text=caption,
             reply_markup=keyboard
         )
 
 
 async def error_handler(update, context):
-    logging.error(
-        "Ошибка Telegram: %s",
-        context.error
-    )
+    logging.error("Ошибка Telegram: %s", context.error)
 
 
 async def root(request):
@@ -78,11 +92,9 @@ async def health(request):
 
 @asynccontextmanager
 async def lifespan(app):
-
     telegram_app = None
 
     if TOKEN:
-
         telegram_app = (
             Application.builder()
             .token(TOKEN)
@@ -101,31 +113,38 @@ async def lifespan(app):
         await telegram_app.start()
 
         try:
-            await telegram_app.updater.start_polling(
-                drop_pending_updates=True
-            )
+            if telegram_app.updater:
+                await telegram_app.updater.start_polling(
+                    drop_pending_updates=True
+                )
         except Exception:
             await telegram_app.stop()
             await telegram_app.shutdown()
             raise
 
         logging.info("DealBot запущен")
-
     else:
         logging.warning("BOT_TOKEN не задан")
 
     try:
         yield
-
     finally:
-
         if telegram_app:
+            try:
+                if telegram_app.updater and telegram_app.updater.running:
+                    await telegram_app.updater.stop()
+            except Exception:
+                pass
 
-            if telegram_app.updater.running:
-                await telegram_app.updater.stop()
+            try:
+                await telegram_app.stop()
+            except Exception:
+                pass
 
-            await telegram_app.stop()
-            await telegram_app.shutdown()
+            try:
+                await telegram_app.shutdown()
+            except Exception:
+                pass
 
 
 web_app = Starlette(
@@ -138,9 +157,9 @@ web_app = Starlette(
 
 
 if __name__ == "__main__":
-
     uvicorn.run(
         web_app,
         host="0.0.0.0",
-        port=PORT
+        port=PORT,
+        log_level="info"
     )
