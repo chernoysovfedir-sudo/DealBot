@@ -544,19 +544,19 @@ p {
                  role="status">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                     <strong id="signal-action" style="font-size:16px;">ОЖИДАНИЕ АНАЛИЗА</strong>
-                    <span id="signal-confidence" class="small">ВВЕРХ —% / ВНИЗ —%</span>
+                    <span id="signal-confidence" class="small">СЦЕНАРИИ 3m: —% / —%</span>
                 </div>
                 <div id="signal-level" class="small signal-line">
                     Уровень свечей (1m): нет данных
                 </div>
                 <div id="signal-corridor" class="small signal-line">
-                    Машина времени (500 коридоров на 3 свечи): нет данных
+                    Коридоры по 50 свечам (500 сценариев, 3 свечи): нет данных
                 </div>
                 <div id="signal-indicators" class="small signal-line">
                     5 индикаторов: нет данных
                 </div>
                 <div id="signal-details" class="small">
-                    Нажми «Анализ», чтобы подтянуть до 50 свечей (1m), сдвинуть график и получить вердикт ИИ.
+                    Нажми «Анализ», чтобы подтянуть до 50 реальных свечей (1m), сдвинуть график и получить свод.
                 </div>
             </div>
 
@@ -805,7 +805,6 @@ let currentCat = "all";
 let currentPeriod = "all";
 let records = [];
 
-// Состояние реальных свечей и защита от устаревших ответов при смене пары
 let realCandles50 = [];
 let visibleCount = 0;
 let isLiveConnected = false;
@@ -869,9 +868,9 @@ function resetPairStateForNewSelection(pair) {
 
     $("signal-action").textContent = "ОЖИДАНИЕ АНАЛИЗА";
     $("signal-action").className = "";
-    $("signal-confidence").textContent = "ВВЕРХ —% / ВНИЗ —%";
+    $("signal-confidence").textContent = "СЦЕНАРИИ 3m: —% / —%";
     $("signal-level").textContent = `Уровень свечей (${pair.name}, 1m): нажми «Анализ»`;
-    $("signal-corridor").textContent = "Машина времени (500 коридоров на 3 свечи): не запущена";
+    $("signal-corridor").textContent = "Коридоры по 50 свечам (500 сценариев, 3 свечи): не запущены";
     $("signal-indicators").textContent = "5 индикаторов: не рассчитаны";
     $("signal-details").textContent = `Выбрана пара ${pair.name}. Данные прошлой пары очищены.`;
 
@@ -1045,23 +1044,26 @@ async function fetchRealCandles50(expectedSymbol, expectedSeq) {
 }
 
 
-// МАШИНА ВРЕМЕНИ: ДО 500 КОРИДОРОВ НА СЛЕДУЮЩИЕ 3 СВЕЧИ
+// МОДЕЛИРОВАНИЕ ДО 500 КОРИДОРОВ НА 3 СВЕЧИ ПО 50 РЕАЛЬНЫМ 1m СВЕЧАМ
 
-function runFutureCorridors(candles, corridorsCount = CORRIDORS_COUNT, stepsAhead = FUTURE_CANDLES) {
+function buildTimeMachineFrom50Candles(candles, corridorsCount = CORRIDORS_COUNT, stepsAhead = FUTURE_CANDLES) {
+    const sample50 = candles.slice(-HISTORY_WINDOW);
+    if (!sample50.length) return null;
+
     const returns = [];
-    for (let i = 1; i < candles.length; i++) {
-        const prev = candles[i - 1].close;
-        const curr = candles[i].close;
+    for (let i = 1; i < sample50.length; i++) {
+        const prev = sample50[i - 1].close;
+        const curr = sample50[i].close;
         if (prev > 0) {
             returns.push((curr - prev) / prev);
         }
     }
 
-    const lastCandle = candles[candles.length - 1];
+    const lastCandle = sample50[sample50.length - 1];
     const lastPrice = lastCandle.close;
 
-    const minLow = Math.min(...candles.map(c => c.low));
-    const maxHigh = Math.max(...candles.map(c => c.high));
+    const minLow = Math.min(...sample50.map(c => c.low));
+    const maxHigh = Math.max(...sample50.map(c => c.high));
     const span = maxHigh - minLow || 1e-9;
     const levelPct = Math.max(0, Math.min(100, ((lastPrice - minLow) / span) * 100));
 
@@ -1072,6 +1074,7 @@ function runFutureCorridors(candles, corridorsCount = CORRIDORS_COUNT, stepsAhea
     if (!returns.length) {
         const bull = lastCandle.close >= lastCandle.open;
         return {
+            sampleSize: sample50.length,
             upPct: bull ? 55 : 45,
             downPct: bull ? 45 : 55,
             levelPct,
@@ -1128,6 +1131,7 @@ function runFutureCorridors(candles, corridorsCount = CORRIDORS_COUNT, stepsAhea
     const lastBand = stepBands[stepBands.length - 1];
 
     return {
+        sampleSize: sample50.length,
         upPct,
         downPct,
         levelPct,
@@ -1143,7 +1147,7 @@ function runFutureCorridors(candles, corridorsCount = CORRIDORS_COUNT, stepsAhea
 }
 
 
-// 5 ИНДИКАТОРОВ ДЛЯ ИИ ПО 1m СВЕЧАМ (ДО 50 СВЕЧЕЙ НАЗАД)
+// 5 ИНДИКАТОРОВ ПО 50 РЕАЛЬНЫМ 1m СВЕЧАМ
 
 function calcEMA(values, period) {
     if (!values.length) return 0;
@@ -1213,7 +1217,8 @@ function calcMomentumATR(candles, period = 5) {
 }
 
 function computeFiveIndicators(candles) {
-    const closes = candles.map(c => c.close);
+    const sample50 = candles.slice(-HISTORY_WINDOW);
+    const closes = sample50.map(c => c.close);
 
     const ema5 = calcEMA(closes, 5);
     const ema13 = calcEMA(closes, 13);
@@ -1222,13 +1227,13 @@ function computeFiveIndicators(candles) {
     const rsi = calcRSI(closes, 7);
     const rsiVote = rsi <= 32 ? 1 : rsi >= 68 ? -1 : 0;
 
-    const stoch = calcStochastic(candles, 5);
+    const stoch = calcStochastic(sample50, 5);
     const stochVote = stoch <= 25 ? 1 : stoch >= 75 ? -1 : 0;
 
     const bb = calcBollinger(closes, 10, 2);
     const bbVote = bb.pos <= 15 ? 1 : bb.pos >= 85 ? -1 : 0;
 
-    const mom = calcMomentumATR(candles, 5);
+    const mom = calcMomentumATR(sample50, 5);
     const momVote = mom.strength > 0.35 ? 1 : mom.strength < -0.35 ? -1 : 0;
 
     const totalVote = emaVote + rsiVote + stochVote + bbVote + momVote;
@@ -1276,8 +1281,8 @@ function synthesizeBuySellVerdict(candles, forecast, indicators) {
         mainProb,
         summaryIndicators,
         reason:
-            `ИИ свёл ${candles.length} свечей (1m), 5 индикаторов (${indScore >= 0 ? "+" : ""}${indScore}/5) ` +
-            `и ${forecast.corridorsCount} коридоров на 3 свечи (ВВЕРХ ${forecast.upPct}% / ВНИЗ ${forecast.downPct}%). ` +
+            `Свод по ${candles.length} свечам (1m): 5 индикаторов (${indScore >= 0 ? "+" : ""}${indScore}/5) ` +
+            `и ${forecast.corridorsCount} сценариев на 3 свечи (ВВЕРХ ${forecast.upPct}% / ВНИЗ ${forecast.downPct}%). ` +
             `Вероятный ответ: ${action} (~${mainProb}%).`
     };
 }
@@ -1436,37 +1441,40 @@ $("analyze-btn").addEventListener("click", async () => {
     $("signal-action").className = "";
 
     try {
-        const candles50 = await fetchRealCandles50(targetPair.symbol, expectedSeq);
-        if (candles50 === null || expectedSeq !== pairSwitchSeq || currentPair.symbol !== targetPair.symbol) {
+        const fetched = await fetchRealCandles50(targetPair.symbol, expectedSeq);
+        if (fetched === null || expectedSeq !== pairSwitchSeq || currentPair.symbol !== targetPair.symbol) {
             return;
         }
 
-        if (!candles50.length) {
+        const sample50 = fetched.slice(-HISTORY_WINDOW);
+
+        if (!sample50.length) {
             lastForecast = null;
             drawCandles();
             $("signal-action").textContent = "НЕТ РЕАЛЬНЫХ СВЕЧЕЙ";
             $("signal-action").className = "red";
-            $("signal-confidence").textContent = "ВВЕРХ —% / ВНИЗ —%";
+            $("signal-confidence").textContent = "СЦЕНАРИИ 3m: —% / —%";
             $("signal-level").textContent = `Уровень свечей (${targetPair.name}, 1m): поток не подключён`;
-            $("signal-corridor").textContent = "Машина времени (500 коридоров на 3 свечи): недоступна";
+            $("signal-corridor").textContent = "Коридоры по 50 свечам (500 сценариев, 3 свечи): недоступны";
             $("signal-indicators").textContent = "5 индикаторов: нет данных";
             $("signal-details").textContent = "Подключи реальный источник 1m свечей — выдуманные свечи отключены.";
             return;
         }
 
         if (visibleCount < MAX_CANDLES) {
-            visibleCount = Math.min(MAX_CANDLES, candles50.length, visibleCount + 1);
+            visibleCount = Math.min(MAX_CANDLES, sample50.length, visibleCount + 1);
         } else {
-            visibleCount = Math.min(MAX_CANDLES, candles50.length);
+            visibleCount = Math.min(MAX_CANDLES, sample50.length);
         }
 
-        const forecast = runFutureCorridors(candles50, CORRIDORS_COUNT, FUTURE_CANDLES);
-        const indicators = computeFiveIndicators(candles50);
+        const forecast = buildTimeMachineFrom50Candles(sample50, CORRIDORS_COUNT, FUTURE_CANDLES);
+        const indicators = computeFiveIndicators(sample50);
         lastForecast = forecast;
 
         drawCandles();
 
-        let aiDecision = synthesizeBuySellVerdict(candles50, forecast, indicators);
+        let aiDecision = synthesizeBuySellVerdict(sample50, forecast, indicators);
+        let sourceLabel = "[Формула, без ИИ]";
 
         try {
             const res = await fetch("/api/ai-signal", {
@@ -1475,8 +1483,8 @@ $("analyze-btn").addEventListener("click", async () => {
                 body: JSON.stringify({
                     symbol: targetPair.symbol,
                     timeframe: "1m",
-                    historyCount: candles50.length,
-                    candles: candles50,
+                    historyCount: sample50.length,
+                    candles: sample50,
                     forecast: {
                         upPct: forecast.upPct,
                         downPct: forecast.downPct,
@@ -1499,6 +1507,7 @@ $("analyze-btn").addEventListener("click", async () => {
                         actionClass: srv.action === "КУПИТЬ" ? "green" : "red",
                         reason: srv.reason || aiDecision.reason
                     };
+                    sourceLabel = srv.source === "ai" ? "[ИИ]" : "[Формула, без ИИ]";
                 }
             }
         } catch (e) {}
@@ -1509,13 +1518,13 @@ $("analyze-btn").addEventListener("click", async () => {
 
         $("signal-action").textContent = `${aiDecision.action} (${aiDecision.mainProb}%)`;
         $("signal-action").className = aiDecision.actionClass;
-        $("signal-confidence").textContent = `ВВЕРХ ${forecast.upPct}% / ВНИЗ ${forecast.downPct}%`;
+        $("signal-confidence").textContent = `СЦЕНАРИИ 3m: ВВЕРХ ${forecast.upPct}% / ВНИЗ ${forecast.downPct}%`;
         $("signal-level").textContent =
-            `Уровень (${targetPair.name}, ${candles50.length} свечей 1m): ${forecast.levelPct.toFixed(0)}% (${forecast.zoneLabel}) · ${forecast.lastPrice} [${forecast.minLow}..${forecast.maxHigh}]`;
+            `Уровень (${targetPair.name}, ${sample50.length} свечей 1m): ${forecast.levelPct.toFixed(0)}% (${forecast.zoneLabel}) · ${forecast.lastPrice} [${forecast.minLow}..${forecast.maxHigh}]`;
         $("signal-corridor").textContent =
-            `Машина времени (${forecast.corridorsCount} коридоров, 3 свечи): ${forecast.low3.toFixed(5)} – ${forecast.high3.toFixed(5)}`;
+            `Коридоры по 50 свечам (${forecast.corridorsCount} сценариев, 3 свечи): ${forecast.low3.toFixed(5)} – ${forecast.high3.toFixed(5)}`;
         $("signal-indicators").textContent = `5 индикаторов: ${aiDecision.summaryIndicators}`;
-        $("signal-details").textContent = aiDecision.reason;
+        $("signal-details").textContent = `${sourceLabel} ${aiDecision.reason}`;
     } finally {
         isAnalyzing = false;
     }
