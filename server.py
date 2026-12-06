@@ -1,11 +1,13 @@
 import os
+import json
 import logging
-import uvicorn
-
 from pathlib import Path
 from contextlib import asynccontextmanager
 
+import httpx
+import uvicorn
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
@@ -15,7 +17,6 @@ from telegram import (
     InlineKeyboardMarkup,
     WebAppInfo,
 )
-
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -28,50 +29,49 @@ logging.basicConfig(
 )
 
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
-
 WEBAPP_URL = os.getenv(
     "WEBAPP_URL",
-    "https://chernoysovfedir-sudo.github.io/DealBot/"
+    "https://chernoysovfedir-sudo.github.io/DealBot/",
 ).strip()
-
 PORT = int(os.getenv("PORT", "10000"))
+
+# Источник реальных 1m свечей (возвращает JSON вида {"candles": [{"open":..., "high":..., "low":..., "close":..., "time":...}]})
+CANDLES_FEED_URL = os.getenv("CANDLES_FEED_URL", "").strip()
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 
 BASE_DIR = Path(__file__).resolve().parent
 START_BANNER = BASE_DIR / "3e52bc51-61a3-45cd-a5da-b50c5e3f215b.png"
+BANNER_BYTES: bytes | None = START_BANNER.read_bytes() if START_BANNER.exists() else None
 
 
-async def start(
-    update: Update,
-    context: ContextTypes.DEFAULT_TYPE
-):
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                text="🚀 Открыть DealBot",
-                web_app=WebAppInfo(url=WEBAPP_URL)
+                text="Открыть DealBot",
+                web_app=WebAppInfo(url=WEBAPP_URL),
             )
         ]
     ])
 
     caption = (
-        "🤖 Добро пожаловать в DealBot!\n\n"
-        "Нажми кнопку ниже, чтобы открыть платформу."
+        "DealBot запущен.\n\n"
+        "Нажми кнопку ниже, чтобы открыть панель анализа (1m свечи, 500 коридоров и ИИ)."
     )
 
     if not update.effective_message:
         return
 
-    if START_BANNER.exists():
-        with START_BANNER.open("rb") as photo:
-            await update.effective_message.reply_photo(
-                photo=photo,
-                caption=caption,
-                reply_markup=keyboard
-            )
+    if BANNER_BYTES:
+        await update.effective_message.reply_photo(
+            photo=BANNER_BYTES,
+            caption=caption,
+            reply_markup=keyboard,
+        )
     else:
         await update.effective_message.reply_text(
             text=caption,
-            reply_markup=keyboard
+            reply_markup=keyboard,
         )
 
 
@@ -79,15 +79,174 @@ async def error_handler(update, context):
     logging.error("Ошибка Telegram: %s", context.error)
 
 
-async def root(request):
+async def root(request: Request):
     return JSONResponse({
         "status": "online",
-        "service": "DealBot"
+        "service": "DealBot",
+        "feed_configured": bool(CANDLES_FEED_URL),
+        "ai_configured": bool(OPENAI_API_KEY),
     })
 
 
-async def health(request):
+async def health(request: Request):
     return JSONResponse({"ok": True})
+
+
+async def api_candles(request: Request):
+    symbol = (request.query_params.get("symbol") or "EURUSD_otc").strip()
+    try:
+        limit = min(max(int(request.query_params.get("limit", "50")), 1), 100)
+    except ValueError:
+        limit = 50
+
+    if not CANDLES_FEED_URL:
+        return JSONResponse({
+            "symbol": symbol,
+            "timeframe": "1m",
+            "live": False,
+            "candles": [],
+        })
+
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(
+                CANDLES_FEED_URL,
+                params={"symbol": symbol, "timeframe": "1m", "limit": limit},
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+
+        raw_candles = payload.get("candles") if isinstance(payload, dict) else []
+        cleaned = []
+        if isinstance(raw_candles, list):
+            for c in raw_candles:
+                if not isinstance(c, dict):
+                    continue
+                try:
+                    o = float(c["open"])
+                    h = float(c["high"])
+                    l = float(c["low"])
+                    cl = float(c["close"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                cleaned.append({
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": cl,
+                    "time": c.get("time"),
+                })
+
+        cleaned = cleaned[-limit:]
+        return JSONResponse({
+            "symbol": symbol,
+            "timeframe": "1m",
+            "live": len(cleaned) > 0,
+            "candles": cleaned,
+        })
+    except Exception as exc:
+        logging.warning("Ошибка получения свечей для %s: %s", symbol, exc)
+        return JSONResponse({
+            "symbol": symbol,
+            "timeframe": "1m",
+            "live": False,
+            "candles": [],
+        })
+
+
+def _fallback_action(indicators: dict, forecast: dict) -> str:
+    total_vote = int(indicators.get("totalVote", 0) or 0)
+    up_pct = int(forecast.get("upPct", 50) or 50)
+    down_pct = int(forecast.get("downPct", 50) or 50)
+    score = total_vote * 0.45 + (up_pct - down_pct) * 0.04
+    return "КУПИТЬ" if score >= 0 else "ПРОДАТЬ"
+
+
+async def api_ai_signal(request: Request):
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"error": "invalid_json"}, status_code=400)
+
+    symbol = str(data.get("symbol") or "").strip()
+    candles = data.get("candles") if isinstance(data.get("candles"), list) else []
+    candles = candles[-50:]
+    forecast = data.get("forecast") if isinstance(data.get("forecast"), dict) else {}
+    indicators = data.get("indicators") if isinstance(data.get("indicators"), dict) else {}
+
+    if not candles:
+        return JSONResponse({"error": "no_candles"}, status_code=400)
+
+    action = _fallback_action(indicators, forecast)
+    up_pct = int(forecast.get("upPct", 50) or 50)
+    down_pct = int(forecast.get("downPct", 50) or 50)
+    level_pct = float(forecast.get("levelPct", 50) or 50)
+    total_vote = int(indicators.get("totalVote", 0) or 0)
+
+    reason = (
+        f"Свод по {len(candles)} свечам (1m): 5 индикаторов ({total_vote:+d}/5) "
+        f"и {forecast.get('corridorsCount', 500)} коридоров на 3 свечи "
+        f"(ВВЕРХ {up_pct}% / ВНИЗ {down_pct}%), уровень {level_pct:.0f}%."
+    )
+
+    if not OPENAI_API_KEY:
+        return JSONResponse({"symbol": symbol, "action": action, "reason": reason})
+
+    prompt = (
+        f"Таймфрейм: 1m. Пара: {symbol}. Проанализировано свечей назад: {len(candles)}.\n"
+        f"5 индикаторов: EMA5={indicators.get('ema5')}, EMA13={indicators.get('ema13')} (голос {indicators.get('emaVote')}); "
+        f"RSI(7)={indicators.get('rsi')} (голос {indicators.get('rsiVote')}); "
+        f"Stochastic(5)={indicators.get('stoch')}% (голос {indicators.get('stochVote')}); "
+        f"Bollinger(10,2)={indicators.get('bbPos')}% (голос {indicators.get('bbVote')}); "
+        f"Momentum/ATR(5)={indicators.get('momStrength')} (голос {indicators.get('momVote')}). "
+        f"Итоговый голос индикаторов: {total_vote:+d}/5.\n"
+        f"Машина времени: {forecast.get('corridorsCount', 500)} коридоров на следующие 3 свечи -> "
+        f"ВВЕРХ {up_pct}%, ВНИЗ {down_pct}%, коридор {forecast.get('low3')}..{forecast.get('high3')}.\n"
+        f"Уровень свечей в окне {len(candles)} свечей: {level_pct:.1f}% ({forecast.get('zoneLabel')}).\n"
+        "Сверь все 5 индикаторов, машину времени на 3 свечи и уровень свечей. "
+        "Дай наиболее вероятный ответ — строго КУПИТЬ или ПРОДАТЬ. "
+        "Верни строго JSON без markdown: {\"action\": \"КУПИТЬ\" или \"ПРОДАТЬ\", \"reason\": \"1 короткое предложение на русском\"}."
+    )
+
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/responses",
+                headers={
+                    "Authorization": f"Bearer {OPENAI_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "gpt-4.1-mini",
+                    "input": prompt,
+                },
+            )
+            resp.raise_for_status()
+            out = resp.json()
+            raw = (
+                str(out.get("output_text") or "")
+                .strip()
+                .removeprefix("```json")
+                .removesuffix("```")
+                .strip()
+            )
+            parsed = json.loads(raw)
+            ai_act = str(parsed.get("action") or "").strip().upper()
+            if ai_act.startswith("КУП"):
+                action = "КУПИТЬ"
+            elif ai_act.startswith("ПРОД"):
+                action = "ПРОДАТЬ"
+            ai_reason = str(parsed.get("reason") or "").strip()
+            if ai_reason:
+                reason = ai_reason
+    except Exception as exc:
+        logging.warning("Ошибка ИИ-сверки: %s", exc)
+
+    return JSONResponse({
+        "symbol": symbol,
+        "action": action,
+        "reason": reason,
+    })
 
 
 @asynccontextmanager
@@ -95,28 +254,16 @@ async def lifespan(app):
     telegram_app = None
 
     if TOKEN:
-        telegram_app = (
-            Application.builder()
-            .token(TOKEN)
-            .build()
-        )
-
-        telegram_app.add_handler(
-            CommandHandler("start", start)
-        )
-
-        telegram_app.add_error_handler(
-            error_handler
-        )
+        telegram_app = Application.builder().token(TOKEN).build()
+        telegram_app.add_handler(CommandHandler("start", start))
+        telegram_app.add_error_handler(error_handler)
 
         await telegram_app.initialize()
         await telegram_app.start()
 
         try:
             if telegram_app.updater:
-                await telegram_app.updater.start_polling(
-                    drop_pending_updates=True
-                )
+                await telegram_app.updater.start_polling(drop_pending_updates=True)
         except Exception:
             await telegram_app.stop()
             await telegram_app.shutdown()
@@ -135,12 +282,10 @@ async def lifespan(app):
                     await telegram_app.updater.stop()
             except Exception:
                 pass
-
             try:
                 await telegram_app.stop()
             except Exception:
                 pass
-
             try:
                 await telegram_app.shutdown()
             except Exception:
@@ -151,8 +296,10 @@ web_app = Starlette(
     routes=[
         Route("/", root),
         Route("/health", health),
+        Route("/api/candles", api_candles, methods=["GET"]),
+        Route("/api/ai-signal", api_ai_signal, methods=["POST"]),
     ],
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 
@@ -161,5 +308,5 @@ if __name__ == "__main__":
         web_app,
         host="0.0.0.0",
         port=PORT,
-        log_level="info"
+        log_level="info",
     )
