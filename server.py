@@ -6,7 +6,6 @@ import json
 import logging
 import math
 import os
-import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -32,6 +31,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
 PO_DEMO_TOKEN = os.getenv("PO_DEMO_TOKEN", "").strip()
 PO_UID = os.getenv("PO_UID", "").strip()
+PO_COOKIE = os.getenv("PO_COOKIE", "").strip()
 PO_WS_URL = os.getenv(
     "PO_WS_URL",
     "wss://demo-api-eu.po.market/socket.io/?EIO=4&transport=websocket",
@@ -63,7 +63,10 @@ WEBAPP_URL = os.getenv(
     "WEBAPP_URL",
     "https://chernoysovfedir-sudo.github.io/DealBot/",
 ).strip()
-RENDER_URL = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+RENDER_URL = os.getenv(
+    "RENDER_EXTERNAL_URL",
+    "https://dealbot-rt2h.onrender.com",
+).rstrip("/")
 PORT = int(os.getenv("PORT", "10000"))
 
 REQUIRED_CLOSED_CANDLES = 20
@@ -554,7 +557,7 @@ def _is_auth_ack(msg_str: str, parsed_data) -> bool:
             return True
     if isinstance(parsed_data, list) and len(parsed_data) >= 1:
         ev = str(parsed_data[0]).lower()
-        if ev in ("auth_ok", "authenticated", "auth_success", "session_ok"):
+        if ev in ("auth_ok", "authenticated", "auth_success", "session_ok", "authorized"):
             return True
     return False
 
@@ -569,9 +572,12 @@ def _build_ws_connect_kwargs() -> dict:
         "Origin": "https://pocketoption.com",
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         ),
     }
+    if PO_COOKIE:
+        headers["Cookie"] = PO_COOKIE
+
     sig = inspect.signature(websockets.connect)
     if "additional_headers" in sig.parameters:
         kwargs["additional_headers"] = headers
@@ -612,6 +618,7 @@ async def quote_stream_worker(stop_event: asyncio.Event):
                 market_store.connected = True
                 market_store.authenticated = False
                 market_store.last_error = None
+                logged_frames = 0
                 logging.info("WS подключён к %s, отправка сессии...", PO_WS_URL)
 
                 if is_socketio:
@@ -638,6 +645,10 @@ async def quote_stream_worker(stop_event: asyncio.Event):
                     if stripped.startswith("40"):
                         await ws.send("42" + json.dumps(["session", session_payload]))
                         continue
+
+                    if not market_store.authenticated and logged_frames < 5:
+                        logged_frames += 1
+                        logging.info("WS входящее: %s", stripped[:240])
 
                     data = _parse_ws_message(stripped)
                     if _is_auth_ack(stripped, data):
@@ -780,6 +791,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
 
+async def root_endpoint(request: Request):
+    return JSONResponse({
+        "ok": True,
+        "service": "DealBot",
+        "webapp_url": WEBAPP_URL,
+        "health": "/health",
+        "ws_connected": market_store.connected,
+        "ws_authenticated": market_store.authenticated,
+        "ticks_received": market_store.ticks_received,
+    })
+
+
 async def health_endpoint(request: Request):
     return JSONResponse({
         "ok": True,
@@ -846,7 +869,7 @@ async def quote_endpoint(request: Request):
                 "ws_connected": market_store.connected,
                 "ws_authenticated": market_store.authenticated,
                 "last_error": market_store.last_error,
-                "error": "Нет свежих авторизованных котировок по выбранной паре",
+                "error": "Нет авторизованного живого потока котировок. Проверьте PO_DEMO_TOKEN и PO_WS_URL на сервере.",
             },
             status_code=503,
         )
@@ -884,8 +907,9 @@ async def predict_endpoint(request: Request):
     is_live = market_store.is_quote_live(norm, now_ts)
     closed_candles20 = market_store.get_closed_candles20(norm)
     missing_min = market_store.missing_minutes_in_window(norm, closed_candles20)
+    quote = market_store.last_quote.get(norm)
 
-    if not is_live:
+    if not is_live or quote is None:
         return JSONResponse(
             {
                 "live": False,
@@ -894,7 +918,10 @@ async def predict_endpoint(request: Request):
                 "closed_candles_count": len(closed_candles20),
                 "required_closed_candles": REQUIRED_CLOSED_CANDLES,
                 "missingMinutes": missing_min,
-                "error": "Поток не авторизован или котировка устарела",
+                "ws_connected": market_store.connected,
+                "ws_authenticated": market_store.authenticated,
+                "last_error": market_store.last_error,
+                "error": "Нет авторизованного живого потока котировок. Проверьте PO_DEMO_TOKEN и PO_WS_URL на сервере.",
             },
             status_code=503,
         )
@@ -902,157 +929,165 @@ async def predict_endpoint(request: Request):
     if len(closed_candles20) < REQUIRED_CLOSED_CANDLES:
         return JSONResponse(
             {
-                "live": False,
+                "live": True,
+                "ready": False,
                 "symbol": symbol,
                 "tf": "1m",
+                "quote": quote,
+                "candles1m": closed_candles20,
                 "closed_candles_count": len(closed_candles20),
                 "required_closed_candles": REQUIRED_CLOSED_CANDLES,
                 "missingMinutes": missing_min,
-                "last_quote": market_store.last_quote.get(norm),
-                "error": f"Накоплено {len(closed_candles20)} из {REQUIRED_CLOSED_CANDLES} закрытых свечей 1m",
+                "error": f"Накоплено {len(closed_candles20)} из {REQUIRED_CLOSED_CANDLES} закрытых 1m свечей.",
             },
-            status_code=503,
+            status_code=409,
         )
 
     if missing_min > 0:
         return JSONResponse(
             {
-                "live": False,
+                "live": True,
+                "ready": False,
                 "symbol": symbol,
                 "tf": "1m",
+                "quote": quote,
+                "candles1m": closed_candles20,
                 "closed_candles_count": len(closed_candles20),
                 "required_closed_candles": REQUIRED_CLOSED_CANDLES,
                 "missingMinutes": missing_min,
-                "error": f"Обнаружены пропуски свечей ({missing_min} мин). Анализ заблокирован.",
+                "error": f"Обнаружены пропуски минут в окне 20 свечей ({missing_min}). Дождитесь непрерывного ряда.",
             },
-            status_code=503,
+            status_code=409,
         )
 
-    last_q = market_store.last_quote.get(norm)
     direction, up_share_14, down_share_14, metrics = compute_exact_metrics_from_closed_20(
-        closed_candles20,
-        quote=last_q,
-        missing_minutes=missing_min,
+        closed_candles20, quote, missing_min
     )
     return JSONResponse({
+        "live": True,
+        "ready": True,
         "symbol": symbol,
         "tf": "1m",
-        "candles20": closed_candles20,
+        "quote": quote,
+        "candles1m": closed_candles20,
+        "closed_candles_count": len(closed_candles20),
+        "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+        "missingMinutes": missing_min,
         "direction": direction,
         "upShare14": up_share_14,
         "downShare14": down_share_14,
         "metrics": metrics,
-        "lastQuote": last_q,
-        "live": True,
     })
 
 
-async def experiments_get_endpoint(request: Request):
+async def experiments_endpoint(request: Request):
     ok, owner_id = _resolve_auth(request)
     if not ok or not owner_id:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
-    experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
-    items = experiments_store.list_items(owner_id)
-    return JSONResponse({"items": items})
+
+    if request.method == "GET":
+        items = experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
+        return JSONResponse({"ok": True, "items": items})
+
+    if request.method == "POST":
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+
+        created, msg, items = experiments_store.create_from_live_quote(
+            owner_id=owner_id,
+            payload=payload,
+            store=market_store,
+        )
+        items = experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
+        if not created:
+            status = 503 if "live quote" in msg else 400
+            return JSONResponse({"ok": False, "error": msg, "items": items}, status_code=status)
+        return JSONResponse({"ok": True, "status": msg, "items": items})
+
+    return JSONResponse({"error": "Method not allowed"}, status_code=405)
 
 
-async def experiments_post_endpoint(request: Request):
-    ok, owner_id = _resolve_auth(request)
-    if not ok or not owner_id:
-        return JSONResponse({"error": "Unauthorized"}, status_code=401)
-    try:
-        payload = await request.json()
-    except Exception:
-        return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+def build_telegram_app() -> Application | None:
+    if not TOKEN:
+        logging.warning("BOT_TOKEN не задан — Telegram-бот не запущен")
+        return None
 
-    experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
-    created_ok, reason, items = experiments_store.create_from_live_quote(owner_id, payload, market_store)
-    if not created_ok:
-        return JSONResponse({"error": reason, "items": items}, status_code=400)
-    return JSONResponse({"ok": True, "items": items})
+    tg_app = Application.builder().token(TOKEN).build()
+    tg_app.add_handler(CommandHandler("start", start))
+    return tg_app
 
 
-def build_asgi_app(ptb_app: Application | None, webhook_secret: str):
-    async def telegram_webhook(request: Request):
-        if ptb_app is None:
-            return Response(status_code=503)
-        secret_header = request.headers.get("X-Telegram-Bot-Api-Secret-Token")
-        if webhook_secret and secret_header != webhook_secret:
-            return Response(status_code=403)
+def build_asgi_app(tg_app: Application | None) -> Starlette:
+    @asynccontextmanager
+    async def lifespan(app: Starlette):
+        stop_event = asyncio.Event()
+        ws_task = asyncio.create_task(quote_stream_worker(stop_event))
 
+        if tg_app is not None:
+            await tg_app.initialize()
+            await tg_app.start()
+            if RENDER_URL:
+                webhook_url = f"{RENDER_URL}/telegram"
+                try:
+                    await tg_app.bot.set_webhook(url=webhook_url, drop_pending_updates=False)
+                    logging.info("Webhook установлен: %s", webhook_url)
+                except Exception as exc:
+                    logging.warning("Не удалось установить webhook (%s): %s", webhook_url, exc)
+
+        try:
+            yield
+        finally:
+            stop_event.set()
+            ws_task.cancel()
+            try:
+                await asyncio.gather(ws_task, return_exceptions=True)
+            except Exception:
+                pass
+
+            if tg_app is not None:
+                try:
+                    await tg_app.stop()
+                    await tg_app.shutdown()
+                except Exception as exc:
+                    logging.warning("Ошибка остановки Telegram-приложения: %s", exc)
+
+    async def telegram_webhook(request: Request) -> Response:
+        if tg_app is None:
+            return JSONResponse({"error": "Bot token not configured"}, status_code=503)
         try:
             data = await request.json()
         except Exception:
-            return Response(status_code=400)
+            return JSONResponse({"error": "Invalid JSON"}, status_code=400)
 
-        update = Update.de_json(data, ptb_app.bot)
-        if update is not None:
-            await ptb_app.update_queue.put(update)
+        update = Update.de_json(data, tg_app.bot)
+        await tg_app.process_update(update)
         return Response(status_code=200)
 
-    @asynccontextmanager
-    async def lifespan(app):
-        stop_event = asyncio.Event()
-        stream_task = asyncio.create_task(quote_stream_worker(stop_event))
-        if ptb_app is not None:
-            async with ptb_app:
-                await ptb_app.start()
-                if RENDER_URL:
-                    await ptb_app.bot.set_webhook(
-                        url=f"{RENDER_URL}/telegram",
-                        secret_token=webhook_secret,
-                    )
-                try:
-                    yield
-                finally:
-                    stop_event.set()
-                    stream_task.cancel()
-                    await asyncio.gather(stream_task, return_exceptions=True)
-                    await ptb_app.stop()
-        else:
-            try:
-                yield
-            finally:
-                stop_event.set()
-                stream_task.cancel()
-                await asyncio.gather(stream_task, return_exceptions=True)
+    routes = [
+        Route("/", root_endpoint, methods=["GET", "HEAD"]),
+        Route("/health", health_endpoint, methods=["GET"]),
+        Route("/api/debug/status", debug_status_endpoint, methods=["GET"]),
+        Route("/api/quote", quote_endpoint, methods=["GET"]),
+        Route("/api/predict", predict_endpoint, methods=["GET"]),
+        Route("/api/experiments", experiments_endpoint, methods=["GET", "POST"]),
+        Route("/telegram", telegram_webhook, methods=["POST"]),
+    ]
 
-    starlette_app = Starlette(
-        routes=[
-            Route("/telegram", telegram_webhook, methods=["POST"]),
-            Route("/health", health_endpoint, methods=["GET"]),
-            Route("/api/debug/status", debug_status_endpoint, methods=["GET"]),
-            Route("/api/quote", quote_endpoint, methods=["GET"]),
-            Route("/api/predict", predict_endpoint, methods=["GET"]),
-            Route("/api/experiments", experiments_get_endpoint, methods=["GET"]),
-            Route("/api/experiments", experiments_post_endpoint, methods=["POST"]),
-        ],
-        lifespan=lifespan,
-    )
-
+    starlette_app = Starlette(routes=routes, lifespan=lifespan)
     starlette_app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["*"],
         allow_headers=["*"],
     )
-
     return starlette_app
 
 
-def main():
-    webhook_secret = secrets.token_urlsafe(32)
-    ptb_app = None
-    if TOKEN:
-        ptb_app = Application.builder().token(TOKEN).updater(None).build()
-        ptb_app.add_handler(CommandHandler("start", start))
-    else:
-        logging.warning("BOT_TOKEN не задан — Telegram-бот не запущен, активен только HTTP API и поток котировок")
-
-    asgi_app = build_asgi_app(ptb_app, webhook_secret)
-    print(f"Запуск DealBot на порту {PORT}...", flush=True)
-    uvicorn.run(asgi_app, host="0.0.0.0", port=PORT, log_level="info")
+tg_application = build_telegram_app()
+app = build_asgi_app(tg_application)
 
 
 if __name__ == "__main__":
-    main()
+    uvicorn.run("server:app", host="0.0.0.0", port=PORT, reload=False)
