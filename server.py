@@ -1,14 +1,16 @@
 import asyncio
+import hashlib
+import hmac
 import json
 import logging
 import math
 import os
-import random
 import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import parse_qsl
 
 import uvicorn
 import websockets
@@ -33,6 +35,28 @@ PO_WS_URL = os.getenv(
     "PO_WS_URL",
     "wss://demo-api-eu.po.market/socket.io/?EIO=4&transport=websocket",
 ).strip()
+API_SECRET_KEY = os.getenv("API_SECRET_KEY", "").strip()
+
+DEFAULT_ALL_58_SYMBOLS = [
+    "EURUSD_otc", "AUDCAD_otc", "AUDCHF_otc", "AUDJPY_otc", "AUDUSD_otc",
+    "BHDCNY_otc", "CADCHF_otc", "CADJPY_otc", "CHFJPY_otc", "CHFNOK_otc",
+    "EURCHF_otc", "EURHUF_otc", "EURJPY_otc", "EURTRY_otc", "KESUSD_otc",
+    "LBPUSD_otc", "MADUSD_otc", "NGNUSD_otc", "OMRCNY_otc", "QARCNY_otc",
+    "SARCNY_otc", "TNDUSD_otc", "UAHUSD_otc", "USDARS_otc", "USDBDT_otc",
+    "USDBRL_otc", "USDCAD_otc", "USDCHF_otc", "USDCNH_otc", "USDCOP_otc",
+    "USDDZD_otc", "USDEGP_otc", "USDIDR_otc", "USDINR_otc", "USDJPY_otc",
+    "USDMXN_otc", "USDMYR_otc", "USDPKR_otc", "USDSGD_otc", "USDTHB_otc",
+    "USDVND_otc", "YERUSD_otc", "ZARUSD_otc",
+    "EURUSD", "AUDCAD", "AUDCHF", "AUDJPY", "AUDUSD",
+    "CADCHF", "CADJPY", "CHFJPY", "EURAUD", "EURCAD",
+    "EURCHF", "EURJPY", "USDCAD", "USDCHF", "USDJPY",
+]
+
+PO_SUBSCRIBE_SYMBOLS = [
+    s.strip()
+    for s in os.getenv("PO_SUBSCRIBE_SYMBOLS", ",".join(DEFAULT_ALL_58_SYMBOLS)).split(",")
+    if s.strip()
+]
 
 WEBAPP_URL = os.getenv(
     "WEBAPP_URL",
@@ -41,13 +65,16 @@ WEBAPP_URL = os.getenv(
 RENDER_URL = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
 PORT = int(os.getenv("PORT", "10000"))
 
-REQUIRED_CANDLES = 20
-STALE_QUOTE_SECONDS = 60.0
+REQUIRED_CLOSED_CANDLES = 20
+STALE_QUOTE_SECONDS = 30.0
+HORIZON_SECONDS = 300.0
+HORIZON_TOLERANCE_SECONDS = 15.0
 
-BANNER = (
-    Path(__file__).resolve().parent
-    / "3e52bc51-61a3-45cd-a5da-b50c5e3f215b.png"
-)
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = Path(os.getenv("DATA_DIR", str(BASE_DIR))).resolve()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+BANNER = BASE_DIR / "3e52bc51-61a3-45cd-a5da-b50c5e3f215b.png"
+EXPERIMENTS_FILE = Path(os.getenv("EXPERIMENTS_FILE", str(DATA_DIR / "experiments_store.json"))).resolve()
 
 
 def _to_float(val) -> float | None:
@@ -60,6 +87,15 @@ def _to_float(val) -> float | None:
         return None
 
 
+def _normalize_ts(ts_val: float | None) -> float:
+    now_ts = ts_val if ts_val is not None else time.time()
+    if now_ts > 1e12:
+        now_ts /= 1000.0
+    if now_ts <= 0 or abs(now_ts - time.time()) > 3600:
+        return time.time()
+    return now_ts
+
+
 def _normalize_symbol(raw_symbol) -> str:
     s = str(raw_symbol or "").strip()
     if not s:
@@ -70,18 +106,101 @@ def _normalize_symbol(raw_symbol) -> str:
     return s.replace("/", "").replace("_", "").replace("-", "").upper()
 
 
+def _verify_telegram_init_data(init_data: str, bot_token: str) -> dict | None:
+    if not init_data or not bot_token:
+        return None
+    try:
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
+    except Exception:
+        return None
+    received_hash = pairs.pop("hash", "").strip()
+    if not received_hash:
+        return None
+
+    auth_date_raw = pairs.get("auth_date", "")
+    try:
+        auth_date = int(auth_date_raw)
+    except (ValueError, TypeError):
+        return None
+    if abs(time.time() - auth_date) > 86400:
+        return None
+
+    data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(pairs.items()))
+    secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
+    computed_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(computed_hash, received_hash):
+        return None
+
+    user_raw = pairs.get("user", "")
+    try:
+        user_obj = json.loads(user_raw) if user_raw else {}
+    except Exception:
+        user_obj = {}
+    uid = str(user_obj.get("id") or "").strip()
+    if not uid:
+        return None
+    return {"user_id": f"tg:{uid}"}
+
+
+def _resolve_auth(request: Request) -> tuple[bool, str | None]:
+    init_data = request.headers.get("X-Telegram-Init-Data", "").strip()
+    if init_data and TOKEN:
+        tg_ctx = _verify_telegram_init_data(init_data, TOKEN)
+        if tg_ctx:
+            return True, tg_ctx["user_id"]
+        return False, None
+
+    if API_SECRET_KEY:
+        header_key = request.headers.get("X-DealBot-Key", "").strip()
+        ts_header = request.headers.get("X-DealBot-Ts", "").strip()
+        sig_header = request.headers.get("X-DealBot-Sig", "").strip()
+
+        if not hmac.compare_digest(header_key, API_SECRET_KEY):
+            return False, None
+
+        if ts_header or sig_header:
+            try:
+                req_ts = float(ts_header)
+            except (ValueError, TypeError):
+                return False, None
+            if abs(time.time() - req_ts) > 120:
+                return False, None
+            expected_sig = hmac.new(
+                API_SECRET_KEY.encode("utf-8"),
+                f"{ts_header}:{request.method}:{request.url.path}".encode("utf-8"),
+                hashlib.sha256,
+            ).hexdigest()
+            if not hmac.compare_digest(sig_header, expected_sig):
+                return False, None
+
+    client_key = request.headers.get("X-Client-Id", "").strip()
+    safe_client = "".join(ch for ch in client_key if ch.isalnum() or ch in ("-", "_"))[:48]
+    return True, f"anon:{safe_client or 'default'}"
+
+
 class LiveMarket1mStore:
-    """Хранит живые котировки и последние 20 1-минутных свечей (19 закрытых + текущая)."""
+    """Хранит реальные котировки, историю тиков и только закрытые 1-минутные свечи."""
 
     def __init__(self):
-        self.closed_candles: dict[str, deque[dict]] = defaultdict(lambda: deque(maxlen=19))
+        self.closed_candles: dict[str, deque[dict]] = defaultdict(
+            lambda: deque(maxlen=REQUIRED_CLOSED_CANDLES)
+        )
         self.current_candle: dict[str, dict] = {}
         self.last_quote: dict[str, dict] = {}
+        self.quote_history: dict[str, deque[tuple[float, float]]] = defaultdict(
+            lambda: deque(maxlen=3600)
+        )
+        self.minute_gap_events: dict[str, deque[tuple[int, int]]] = defaultdict(
+            lambda: deque(maxlen=60)
+        )
+        self.ticks_received: int = 0
+        self.reconnect_count: int = 0
         self.connected: bool = False
+        self.authenticated: bool = False
         self.last_error: str | None = None
 
     def is_quote_live(self, symbol: str, now_ts: float | None = None) -> bool:
-        if not self.connected:
+        if not (self.connected and self.authenticated):
             return False
         norm = _normalize_symbol(symbol)
         quote = self.last_quote.get(norm)
@@ -92,19 +211,19 @@ class LiveMarket1mStore:
 
     def push_tick(self, symbol: str, price: float, ts: float | None = None):
         norm = _normalize_symbol(symbol)
-        if not norm:
+        if not norm or price <= 0:
             return
 
-        now_ts = ts if ts is not None else time.time()
-        if now_ts > 1e12:
-            now_ts /= 1000.0
+        now_ts = _normalize_ts(ts)
         minute_ts = int(now_ts // 60) * 60
+        self.ticks_received += 1
 
         self.last_quote[norm] = {
             "symbol": norm,
             "price": price,
             "ts": now_ts,
         }
+        self.quote_history[norm].append((now_ts, price))
 
         cur = self.current_candle.get(norm)
         if cur is None:
@@ -118,6 +237,10 @@ class LiveMarket1mStore:
             return
 
         if minute_ts > cur["minute"]:
+            gap_minutes = max(0, int((minute_ts - cur["minute"]) // 60) - 1)
+            if gap_minutes > 0:
+                self.minute_gap_events[norm].append((minute_ts, gap_minutes))
+
             self.closed_candles[norm].append({
                 "open": round(cur["open"], 6),
                 "high": round(cur["high"], 6),
@@ -137,28 +260,224 @@ class LiveMarket1mStore:
             cur["low"] = min(cur["low"], price)
             cur["close"] = price
 
-    def get_candles20(self, symbol: str) -> list[dict]:
+    def get_closed_candles20(self, symbol: str) -> list[dict]:
         norm = _normalize_symbol(symbol)
-        items = list(self.closed_candles[norm])
-        cur = self.current_candle.get(norm)
-        if cur is not None:
-            items.append({
-                "open": round(cur["open"], 6),
-                "high": round(cur["high"], 6),
-                "low": round(cur["low"], 6),
-                "close": round(cur["close"], 6),
-                "time": cur["minute"],
-            })
-        return items[-REQUIRED_CANDLES:]
+        return list(self.closed_candles[norm])[-REQUIRED_CLOSED_CANDLES:]
+
+    def missing_minutes_in_window(self, symbol: str, candles20: list[dict]) -> int:
+        norm = _normalize_symbol(symbol)
+        if len(candles20) < 2:
+            return 0
+        start_min = int(candles20[0]["time"])
+        end_min = int(candles20[-1]["time"])
+        expected_steps = (end_min - start_min) // 60
+        actual_steps = len(candles20) - 1
+        candle_gaps = max(0, expected_steps - actual_steps)
+
+        logged_gaps = sum(
+            gap for ev_min, gap in self.minute_gap_events[norm] if start_min <= ev_min <= end_min
+        )
+        return max(candle_gaps, logged_gaps)
+
+    def find_quote_near_ts(
+        self,
+        symbol: str,
+        target_ts: float,
+        max_diff_sec: float = HORIZON_TOLERANCE_SECONDS,
+    ) -> tuple[float, float] | None:
+        norm = _normalize_symbol(symbol)
+        hist = self.quote_history.get(norm)
+        if not hist:
+            return None
+
+        best_ts = None
+        best_price = None
+        best_diff = float("inf")
+
+        for q_ts, q_price in hist:
+            diff = abs(q_ts - target_ts)
+            if diff <= max_diff_sec and diff < best_diff:
+                best_diff = diff
+                best_ts = q_ts
+                best_price = q_price
+
+        if best_ts is None or best_price is None:
+            return None
+        return best_ts, best_price
+
+
+class ExperimentsStore:
+    """Атомарное хранилище экспериментов: entryPrice и ts задаёт только сервер."""
+
+    def __init__(self, path: Path, max_per_user: int = 200):
+        self.path = path
+        self.max_per_user = max_per_user
+        self.by_user: dict[str, list[dict]] = defaultdict(list)
+        self._load()
+
+    def _load(self):
+        if not self.path.is_file():
+            return
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                for uid, items in raw.items():
+                    if isinstance(items, list):
+                        self.by_user[str(uid)] = items[: self.max_per_user]
+        except Exception:
+            self.by_user = defaultdict(list)
+
+    def _save(self):
+        tmp_path = self.path.with_suffix(".tmp")
+        try:
+            serializable = {uid: items[: self.max_per_user] for uid, items in self.by_user.items()}
+            tmp_path.write_text(
+                json.dumps(serializable, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            os.replace(tmp_path, self.path)
+        except Exception as exc:
+            logging.warning("Не удалось атомарно сохранить историю экспериментов: %s", exc)
+            try:
+                if tmp_path.exists():
+                    tmp_path.unlink()
+            except Exception:
+                pass
+
+    def list_items(self, owner_id: str) -> list[dict]:
+        return list(self.by_user.get(owner_id, []))
+
+    def create_from_live_quote(
+        self,
+        owner_id: str,
+        payload: dict,
+        store: LiveMarket1mStore,
+    ) -> tuple[bool, str, list[dict]]:
+        if not isinstance(payload, dict):
+            return False, "Invalid JSON payload", self.list_items(owner_id)
+
+        exp_id = str(payload.get("id") or "").strip()
+        if not exp_id or len(exp_id) > 80 or not all(ch.isalnum() or ch in ("-", "_") for ch in exp_id):
+            return False, "Invalid experiment id", self.list_items(owner_id)
+
+        symbol = _normalize_symbol(payload.get("symbol"))
+        if not symbol or len(symbol) > 24:
+            return False, "Invalid symbol", self.list_items(owner_id)
+
+        now_ts = time.time()
+        if not store.is_quote_live(symbol, now_ts):
+            return False, "No live quote for symbol", self.list_items(owner_id)
+
+        live_q = store.last_quote.get(symbol)
+        entry_price = _to_float(live_q.get("price")) if live_q else None
+        if entry_price is None or entry_price <= 0:
+            return False, "Invalid live entry price", self.list_items(owner_id)
+
+        direction = str(payload.get("direction") or "").upper()
+        if direction not in ("UP", "DOWN"):
+            return False, "Invalid direction", self.list_items(owner_id)
+
+        pair_name = str(payload.get("pairName") or symbol).strip()[:32]
+        share_num = _to_float(payload.get("upShare14"))
+        if share_num is None:
+            share_num = _to_float(payload.get("prob"))
+        if share_num is None or not (0.0 <= share_num <= 100.0):
+            share_num = 0.0
+
+        regime = str(payload.get("regime") or "")[:40]
+        server_ts_ms = int(now_ts * 1000)
+
+        items = list(self.by_user.get(owner_id, []))
+        existing_idx = next((i for i, x in enumerate(items) if x.get("id") == exp_id), None)
+
+        if existing_idx is not None:
+            return True, "Already exists", self.list_items(owner_id)
+
+        record = {
+            "id": exp_id,
+            "ownerId": owner_id,
+            "ts": server_ts_ms,
+            "targetTs": int((now_ts + HORIZON_SECONDS) * 1000),
+            "pairName": pair_name,
+            "symbol": symbol,
+            "direction": direction,
+            "upShare14": int(round(share_num)),
+            "mode": "LIVE",
+            "entryPrice": round(entry_price, 6),
+            "regime": regime,
+            "outcome": "pending",
+        }
+        items.insert(0, record)
+        self.by_user[owner_id] = items[: self.max_per_user]
+        self._save()
+        return True, "Created", self.list_items(owner_id)
+
+    def auto_evaluate_exact_300s(self, owner_id: str, store: LiveMarket1mStore) -> list[dict]:
+        items = list(self.by_user.get(owner_id, []))
+        now_ts = time.time()
+        changed = False
+
+        for item in items:
+            if item.get("outcome") in ("win", "loss"):
+                continue
+
+            created_ts = float(item.get("ts", 0)) / 1000.0
+            if created_ts <= 0:
+                continue
+
+            target_ts = created_ts + HORIZON_SECONDS
+            if now_ts < (target_ts - HORIZON_TOLERANCE_SECONDS):
+                continue
+
+            norm = _normalize_symbol(item.get("symbol"))
+            matched = store.find_quote_near_ts(
+                norm,
+                target_ts=target_ts,
+                max_diff_sec=HORIZON_TOLERANCE_SECONDS,
+            )
+            if matched is None:
+                continue
+
+            exit_ts, exit_price = matched
+            entry_price = _to_float(item.get("entryPrice"))
+            if entry_price is not None and entry_price > 0 and exit_price != entry_price:
+                went_up = exit_price > entry_price
+                predicted_up = item.get("direction") == "UP"
+                item["outcome"] = "win" if (went_up == predicted_up) else "loss"
+                item["evaluatedAt"] = int(exit_ts * 1000)
+                item["exitPrice"] = round(exit_price, 6)
+                item["delta"] = round(exit_price - entry_price, 6)
+                item["horizonErrorSec"] = round(exit_ts - target_ts, 2)
+                changed = True
+
+        if changed:
+            self.by_user[owner_id] = items[: self.max_per_user]
+            self._save()
+        return self.list_items(owner_id)
 
 
 market_store = LiveMarket1mStore()
+experiments_store = ExperimentsStore(EXPERIMENTS_FILE)
 
 
 def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
     ticks: list[tuple[str, float, float | None]] = []
 
     if isinstance(payload, list):
+        if len(payload) >= 2 and isinstance(payload[0], str):
+            sym = _normalize_symbol(payload[0])
+            if sym:
+                if len(payload) >= 3:
+                    p = _to_float(payload[2])
+                    t = _to_float(payload[1])
+                    if p is not None and p > 0:
+                        ticks.append((sym, p, t))
+                        return ticks
+                p = _to_float(payload[1])
+                if p is not None and p > 0:
+                    ticks.append((sym, p, None))
+                    return ticks
+
         for item in payload:
             ticks.extend(_extract_ticks(item))
         return ticks
@@ -166,7 +485,7 @@ def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
     if not isinstance(payload, dict):
         return ticks
 
-    for key in ("data", "ticks", "quotes", "candles"):
+    for key in ("data", "ticks", "quotes", "candles", "prices"):
         if isinstance(payload.get(key), (list, dict)):
             ticks.extend(_extract_ticks(payload[key]))
 
@@ -175,6 +494,7 @@ def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
         or payload.get("asset")
         or payload.get("pair")
         or payload.get("ticker")
+        or payload.get("name")
     )
     raw_price = (
         payload.get("price")
@@ -184,8 +504,18 @@ def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
         else payload.get("rate")
         if payload.get("rate") is not None
         else payload.get("value")
+        if payload.get("value") is not None
+        else payload.get("ask")
+        if payload.get("ask") is not None
+        else payload.get("bid")
     )
-    raw_ts = payload.get("ts") if payload.get("ts") is not None else payload.get("time")
+    raw_ts = (
+        payload.get("ts")
+        if payload.get("ts") is not None
+        else payload.get("time")
+        if payload.get("time") is not None
+        else payload.get("timestamp")
+    )
 
     price = _to_float(raw_price)
     ts = _to_float(raw_ts)
@@ -197,12 +527,10 @@ def _extract_ticks(payload) -> list[tuple[str, float, float | None]]:
 
 
 def _parse_ws_message(raw_msg: str):
-    """Разбирает обычный JSON и пакеты Engine.IO / Socket.IO (например 42[...])."""
     text = raw_msg.strip()
     if not text:
         return None
 
-    # Убираем цифровой префикс Engine.IO / Socket.IO (например '42["quote", {...}]')
     idx = 0
     while idx < len(text) and text[idx].isdigit():
         idx += 1
@@ -217,17 +545,32 @@ def _parse_ws_message(raw_msg: str):
         return None
 
 
+def _is_auth_ack(msg_str: str, parsed_data) -> bool:
+    if isinstance(parsed_data, dict):
+        if parsed_data.get("authorized") is True or parsed_data.get("auth") is True:
+            return True
+        if str(parsed_data.get("event", "")).lower() in ("auth_ok", "authenticated"):
+            return True
+    if isinstance(parsed_data, list) and len(parsed_data) >= 1:
+        ev = str(parsed_data[0]).lower()
+        if ev in ("auth_ok", "authenticated", "auth_success"):
+            return True
+    return False
+
+
 async def quote_stream_worker(stop_event: asyncio.Event):
     if not PO_DEMO_TOKEN:
         market_store.connected = False
-        market_store.last_error = "Не задан PO_DEMO_TOKEN в переменных окружения"
-        logging.warning(market_store.last_error)
+        market_store.authenticated = False
+        market_store.last_error = "Не задан PO_DEMO_TOKEN"
+        logging.warning("PO_DEMO_TOKEN не задан — поток котировок не запущен")
         return
 
     if not PO_WS_URL:
         market_store.connected = False
-        market_store.last_error = "Не задан PO_WS_URL потока котировок"
-        logging.warning(market_store.last_error)
+        market_store.authenticated = False
+        market_store.last_error = "Не задан PO_WS_URL"
+        logging.warning("PO_WS_URL не задан — поток котировок не запущен")
         return
 
     while not stop_event.is_set():
@@ -245,15 +588,21 @@ async def quote_stream_worker(stop_event: asyncio.Event):
                 if PO_UID:
                     auth_payload["uid"] = PO_UID
 
-                if "socket.io" in PO_WS_URL or "EIO=4" in PO_WS_URL:
+                is_socketio = "socket.io" in PO_WS_URL or "EIO=4" in PO_WS_URL
+                if is_socketio:
                     await ws.send("40")
                     await ws.send("42" + json.dumps(["auth", auth_payload]))
+                    if PO_SUBSCRIBE_SYMBOLS:
+                        await ws.send("42" + json.dumps(["subscribe", {"symbols": PO_SUBSCRIBE_SYMBOLS}]))
                 else:
                     await ws.send(json.dumps(auth_payload))
+                    if PO_SUBSCRIBE_SYMBOLS:
+                        await ws.send(json.dumps({"action": "subscribe", "symbols": PO_SUBSCRIBE_SYMBOLS}))
 
                 market_store.connected = True
+                market_store.authenticated = False
                 market_store.last_error = None
-                logging.info("Подключено к потоку котировок")
+                logging.info("WS подключён к %s, ожидание авторизации...", PO_WS_URL)
 
                 async for raw_msg in ws:
                     if stop_event.is_set():
@@ -265,16 +614,22 @@ async def quote_stream_worker(stop_event: asyncio.Event):
                         continue
 
                     data = _parse_ws_message(msg_str)
-                    if data is None:
-                        continue
+                    if _is_auth_ack(msg_str, data):
+                        if not market_store.authenticated:
+                            logging.info("WS авторизация демо-счёта подтверждена")
+                        market_store.authenticated = True
 
-                    for symbol, price, ts in _extract_ticks(data):
-                        market_store.push_tick(symbol=symbol, price=price, ts=ts)
+                    extracted = _extract_ticks(data)
+                    if extracted and market_store.authenticated:
+                        for symbol, price, ts in extracted:
+                            market_store.push_tick(symbol=symbol, price=price, ts=ts)
         except asyncio.CancelledError:
             break
         except Exception as exc:
             market_store.connected = False
+            market_store.authenticated = False
             market_store.last_error = str(exc)
+            market_store.reconnect_count += 1
             logging.warning("Поток котировок отключился (%s), повтор через 5 сек...", exc)
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=5)
@@ -282,74 +637,79 @@ async def quote_stream_worker(stop_event: asyncio.Event):
                 pass
 
     market_store.connected = False
+    market_store.authenticated = False
 
 
-def _ema(values: list[float], period: int) -> float:
-    if not values:
-        return 0.0
-    alpha = 2.0 / (period + 1.0)
-    ema_val = values[0]
-    for v in values[1:]:
-        ema_val = alpha * v + (1.0 - alpha) * ema_val
-    return ema_val
+def compute_true_range_series(candles: list[dict]) -> list[float]:
+    if len(candles) < 2:
+        return []
+    tr_values: list[float] = []
+    for i in range(1, len(candles)):
+        cur = candles[i]
+        prev_close = float(candles[i - 1]["close"])
+        high = float(cur["high"])
+        low = float(cur["low"])
+        tr = max(
+            high - low,
+            abs(high - prev_close),
+            abs(low - prev_close),
+        )
+        tr_values.append(tr)
+    return tr_values
 
 
-def simulate_next_5_candles(candles20: list[dict], simulations: int = 600):
-    closes = [c["close"] for c in candles20]
+def compute_exact_metrics_from_closed_20(candles20: list[dict], quote: dict, missing_minutes: int = 0):
+    closes = [float(c["close"]) for c in candles20]
     diffs = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
 
-    fast_ema = _ema(closes[-8:], 4)
-    slow_ema = _ema(closes, 14)
-    trend_slope = (fast_ema - slow_ema) / max(len(closes), 1)
+    up_candles = sum(1 for c in candles20 if float(c["close"]) > float(c["open"]))
+    down_candles = sum(1 for c in candles20 if float(c["close"]) < float(c["open"]))
 
-    gains = sum(max(d, 0.0) for d in diffs[-14:])
-    losses = sum(max(-d, 0.0) for d in diffs[-14:])
-    total_move = gains + losses
-    oscillator = ((gains - losses) / total_move) if total_move > 0 else 0.0
+    mean_step = sum(diffs) / max(len(diffs), 1)
+    std_step = math.sqrt(sum((d - mean_step) ** 2 for d in diffs) / max(len(diffs), 1))
 
-    ranges = [max(c["high"] - c["low"], abs(c["close"] - c["open"]), 1e-6) for c in candles20]
-    atr = sum(ranges[-10:]) / max(len(ranges[-10:]), 1)
+    recent14 = diffs[-14:]
+    gains = sum(max(d, 0.0) for d in recent14)
+    losses = sum(max(-d, 0.0) for d in recent14)
+    if gains + losses == 0:
+        rsi14 = 50.0
+    else:
+        rs = gains / max(losses, 1e-12)
+        rsi14 = round(100.0 - (100.0 / (1.0 + rs)), 1)
 
-    std_diff = math.sqrt(sum((d - (sum(diffs) / max(len(diffs), 1))) ** 2 for d in diffs) / max(len(diffs), 1))
-    sigma = max(std_diff * 0.75 + atr * 0.25, 0.00015)
-
-    base_drift = trend_slope * 0.55 - oscillator * sigma * 0.22
-
+    tr_series = compute_true_range_series(candles20)
+    tr_window = tr_series[-14:] if len(tr_series) >= 14 else tr_series
+    atr_tr = sum(tr_window) / max(len(tr_window), 1)
     last_close = closes[-1]
-    up_hits = 0
-    step_sums = [0.0] * 5
+    rel_vol_pct = round((atr_tr / max(last_close, 1e-12)) * 100.0, 4)
 
-    for _ in range(simulations):
-        p = last_close
-        drift = base_drift
-        for step in range(5):
-            drift *= 0.82
-            shock = random.gauss(0.0, sigma)
-            p = max(1e-6, p + drift + shock)
-            step_sums[step] += p
-        if p > last_close:
-            up_hits += 1
+    net_move = round(closes[-1] - closes[0], 6)
+    net_move_pct = round(((closes[-1] - closes[0]) / max(closes[0], 1e-12)) * 100.0, 4)
 
-    up_prob = max(5, min(95, round((up_hits / simulations) * 100)))
-    down_prob = 100 - up_prob
+    pos_steps_14 = sum(1 for d in recent14 if d > 0)
+    up_share_14 = round((pos_steps_14 / max(len(recent14), 1)) * 100.0)
+    down_share_14 = 100 - up_share_14
+    direction = "UP" if net_move > 0 else ("DOWN" if net_move < 0 else ("UP" if pos_steps_14 >= 7 else "DOWN"))
 
-    future5 = []
-    prev = last_close
-    for step in range(5):
-        close = step_sums[step] / simulations
-        open_p = prev
-        wick = max(abs(close - open_p) * 0.35, sigma * 0.35)
-        high = max(open_p, close) + wick
-        low = max(1e-6, min(open_p, close) - wick)
-        future5.append({
-            "open": round(open_p, 6),
-            "high": round(high, 6),
-            "low": round(low, 6),
-            "close": round(close, 6),
-        })
-        prev = close
-
-    return future5, up_prob, down_prob
+    quote_age_sec = round(max(0.0, time.time() - float(quote["ts"])), 1)
+    metrics = {
+        "closedCandlesCount": len(candles20),
+        "upCandles20": up_candles,
+        "downCandles20": down_candles,
+        "posSteps14": pos_steps_14,
+        "upShare14": up_share_14,
+        "downShare14": down_share_14,
+        "netMove": net_move,
+        "netMovePct": net_move_pct,
+        "meanStep": round(mean_step, 6),
+        "stepStd": round(std_step, 6),
+        "atrTrueRange": round(atr_tr, 6),
+        "relVolPct": rel_vol_pct,
+        "rsi14": rsi14,
+        "quoteAgeSec": quote_age_sec,
+        "missingMinutes": missing_minutes,
+    }
+    return direction, up_share_14, down_share_14, metrics
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -371,11 +731,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ])
 
     text = (
-        "🤖 <b>Добро пожаловать в DealBot AI!</b>\n\n"
-        "🧠 Интеллектуальная учебная платформа.\n\n"
-        "📊 Статистика\n"
-        "📈 Изучение графиков\n"
-        "⚡ Современный интерфейс\n\n"
+        "🤖 <b>Добро пожаловать в DealBot!</b>\n\n"
+        "📈 Только закрытые свечи 1m и True Range.\n"
+        "⏱ Фиксация исхода на горизонте 300с.\n\n"
         "Нажми кнопку ниже, чтобы открыть приложение."
     )
 
@@ -400,22 +758,52 @@ async def health_endpoint(request: Request):
         "ok": True,
         "has_demo_token": bool(PO_DEMO_TOKEN),
         "has_ws_url": bool(PO_WS_URL),
-        "ws_url": PO_WS_URL,
         "ws_connected": market_store.connected,
+        "ws_authenticated": market_store.authenticated,
+        "ticks_received": market_store.ticks_received,
+        "reconnect_count": market_store.reconnect_count,
         "last_error": market_store.last_error,
-        "tracked_symbols": list(market_store.last_quote.keys())[:15],
+        "subscribed_count": len(PO_SUBSCRIBE_SYMBOLS),
+        "tracked_count": len(market_store.last_quote),
         "timeframe": "1m",
-        "required_candles": REQUIRED_CANDLES,
+        "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+    })
+
+
+async def debug_status_endpoint(request: Request):
+    ok, _ = _resolve_auth(request)
+    if not ok:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    symbol = request.query_params.get("symbol", "EURUSD_otc").strip()
+    norm = _normalize_symbol(symbol)
+    closed = market_store.get_closed_candles20(norm)
+    return JSONResponse({
+        "symbol": norm,
+        "ws_connected": market_store.connected,
+        "ws_authenticated": market_store.authenticated,
+        "ticks_received": market_store.ticks_received,
+        "reconnect_count": market_store.reconnect_count,
+        "last_error": market_store.last_error,
+        "last_quote": market_store.last_quote.get(norm),
+        "current_candle": market_store.current_candle.get(norm),
+        "closed_candles_count": len(closed),
+        "missing_minutes": market_store.missing_minutes_in_window(norm, closed),
     })
 
 
 async def quote_endpoint(request: Request):
+    ok, _ = _resolve_auth(request)
+    if not ok:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
     symbol = request.query_params.get("symbol", "EURUSD_otc").strip()
     norm = _normalize_symbol(symbol)
     now_ts = time.time()
     quote = market_store.last_quote.get(norm)
-    candles1m = market_store.get_candles20(norm)
+    closed_candles = market_store.get_closed_candles20(norm)
     is_live = market_store.is_quote_live(norm, now_ts)
+    missing_min = market_store.missing_minutes_in_window(norm, closed_candles)
 
     if not is_live or quote is None:
         return JSONResponse(
@@ -424,9 +812,14 @@ async def quote_endpoint(request: Request):
                 "symbol": symbol,
                 "tf": "1m",
                 "quote": None,
-                "candles1m": candles1m,
+                "candles1m": closed_candles,
+                "closed_candles_count": len(closed_candles),
+                "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+                "missingMinutes": missing_min,
                 "ws_connected": market_store.connected,
-                "error": market_store.last_error or "Нет свежих живых котировок по выбранной паре",
+                "ws_authenticated": market_store.authenticated,
+                "last_error": market_store.last_error,
+                "error": "Нет свежих авторизованных котировок по выбранной паре",
             },
             status_code=503,
         )
@@ -436,12 +829,20 @@ async def quote_endpoint(request: Request):
         "symbol": symbol,
         "tf": "1m",
         "quote": quote,
-        "candles1m": candles1m,
+        "candles1m": closed_candles,
+        "closed_candles_count": len(closed_candles),
+        "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+        "missingMinutes": missing_min,
         "ws_connected": market_store.connected,
+        "ws_authenticated": market_store.authenticated,
     })
 
 
 async def predict_endpoint(request: Request):
+    ok, _ = _resolve_auth(request)
+    if not ok:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
     symbol = request.query_params.get("symbol", "EURUSD_otc").strip()
     norm = _normalize_symbol(symbol)
     tf = request.query_params.get("tf", "1m").strip()
@@ -454,7 +855,8 @@ async def predict_endpoint(request: Request):
 
     now_ts = time.time()
     is_live = market_store.is_quote_live(norm, now_ts)
-    candles20 = market_store.get_candles20(norm)
+    closed_candles20 = market_store.get_closed_candles20(norm)
+    missing_min = market_store.missing_minutes_in_window(norm, closed_candles20)
 
     if not is_live:
         return JSONResponse(
@@ -462,41 +864,91 @@ async def predict_endpoint(request: Request):
                 "live": False,
                 "symbol": symbol,
                 "tf": "1m",
-                "candles_count": len(candles20),
-                "error": market_store.last_error or "Поток живых котировок отключён или данные устарели",
+                "closed_candles_count": len(closed_candles20),
+                "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+                "missingMinutes": missing_min,
+                "error": "Поток не авторизован или котировка устарела",
             },
             status_code=503,
         )
 
-    if len(candles20) < REQUIRED_CANDLES:
+    if len(closed_candles20) < REQUIRED_CLOSED_CANDLES:
         return JSONResponse(
             {
                 "live": False,
                 "symbol": symbol,
                 "tf": "1m",
-                "candles_count": len(candles20),
-                "required_candles": REQUIRED_CANDLES,
+                "closed_candles_count": len(closed_candles20),
+                "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+                "missingMinutes": missing_min,
                 "last_quote": market_store.last_quote.get(norm),
-                "error": f"Накоплено {len(candles20)} из {REQUIRED_CANDLES} свечей 1m",
+                "error": f"Накоплено {len(closed_candles20)} из {REQUIRED_CLOSED_CANDLES} закрытых свечей 1m",
             },
             status_code=503,
         )
 
-    future5, up_prob, down_prob = simulate_next_5_candles(candles20)
+    if missing_min > 0:
+        return JSONResponse(
+            {
+                "live": False,
+                "symbol": symbol,
+                "tf": "1m",
+                "closed_candles_count": len(closed_candles20),
+                "required_closed_candles": REQUIRED_CLOSED_CANDLES,
+                "missingMinutes": missing_min,
+                "error": f"Обнаружены пропуски свечей ({missing_min} мин). Анализ заблокирован.",
+            },
+            status_code=503,
+        )
+
+    last_q = market_store.last_quote.get(norm)
+    direction, up_share_14, down_share_14, metrics = compute_exact_metrics_from_closed_20(
+        closed_candles20,
+        quote=last_q,
+        missing_minutes=missing_min,
+    )
     return JSONResponse({
         "symbol": symbol,
         "tf": "1m",
-        "candles20": candles20,
-        "future5": future5,
-        "upProb": up_prob,
-        "downProb": down_prob,
-        "lastQuote": market_store.last_quote.get(norm),
+        "candles20": closed_candles20,
+        "direction": direction,
+        "upShare14": up_share_14,
+        "downShare14": down_share_14,
+        "metrics": metrics,
+        "lastQuote": last_q,
         "live": True,
     })
 
 
-def build_asgi_app(ptb_app: Application, webhook_secret: str):
+async def experiments_get_endpoint(request: Request):
+    ok, owner_id = _resolve_auth(request)
+    if not ok or not owner_id:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
+    items = experiments_store.list_items(owner_id)
+    return JSONResponse({"items": items})
+
+
+async def experiments_post_endpoint(request: Request):
+    ok, owner_id = _resolve_auth(request)
+    if not ok or not owner_id:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON"}, status_code=400)
+
+    experiments_store.auto_evaluate_exact_300s(owner_id, market_store)
+    created_ok, reason, items = experiments_store.create_from_live_quote(owner_id, payload, market_store)
+    if not created_ok:
+        return JSONResponse({"error": reason, "items": items}, status_code=400)
+    return JSONResponse({"ok": True, "items": items})
+
+
+def build_asgi_app(ptb_app: Application | None, webhook_secret: str):
     async def telegram_webhook(request: Request):
+        if ptb_app is None:
+            return Response(status_code=503)
         secret_header = request.headers.get("X-Telegram-Bot-Api-Secret-Token")
         if webhook_secret and secret_header != webhook_secret:
             return Response(status_code=403)
@@ -515,27 +967,38 @@ def build_asgi_app(ptb_app: Application, webhook_secret: str):
     async def lifespan(app):
         stop_event = asyncio.Event()
         stream_task = asyncio.create_task(quote_stream_worker(stop_event))
-        async with ptb_app:
-            await ptb_app.start()
-            if RENDER_URL:
-                await ptb_app.bot.set_webhook(
-                    url=f"{RENDER_URL}/telegram",
-                    secret_token=webhook_secret,
-                )
+        if ptb_app is not None:
+            async with ptb_app:
+                await ptb_app.start()
+                if RENDER_URL:
+                    await ptb_app.bot.set_webhook(
+                        url=f"{RENDER_URL}/telegram",
+                        secret_token=webhook_secret,
+                    )
+                try:
+                    yield
+                finally:
+                    stop_event.set()
+                    stream_task.cancel()
+                    await asyncio.gather(stream_task, return_exceptions=True)
+                    await ptb_app.stop()
+        else:
             try:
                 yield
             finally:
                 stop_event.set()
                 stream_task.cancel()
                 await asyncio.gather(stream_task, return_exceptions=True)
-                await ptb_app.stop()
 
     starlette_app = Starlette(
         routes=[
             Route("/telegram", telegram_webhook, methods=["POST"]),
             Route("/health", health_endpoint, methods=["GET"]),
+            Route("/api/debug/status", debug_status_endpoint, methods=["GET"]),
             Route("/api/quote", quote_endpoint, methods=["GET"]),
             Route("/api/predict", predict_endpoint, methods=["GET"]),
+            Route("/api/experiments", experiments_get_endpoint, methods=["GET"]),
+            Route("/api/experiments", experiments_post_endpoint, methods=["POST"]),
         ],
         lifespan=lifespan,
     )
@@ -551,18 +1014,16 @@ def build_asgi_app(ptb_app: Application, webhook_secret: str):
 
 
 def main():
-    if not TOKEN:
-        raise RuntimeError("Не задан BOT_TOKEN")
-
-    if not RENDER_URL:
-        raise RuntimeError("Не найден RENDER_EXTERNAL_URL")
-
     webhook_secret = secrets.token_urlsafe(32)
-    ptb_app = Application.builder().token(TOKEN).updater(None).build()
-    ptb_app.add_handler(CommandHandler("start", start))
+    ptb_app = None
+    if TOKEN:
+        ptb_app = Application.builder().token(TOKEN).updater(None).build()
+        ptb_app.add_handler(CommandHandler("start", start))
+    else:
+        logging.warning("BOT_TOKEN не задан — Telegram-бот не запущен, активен только HTTP API и поток котировок")
 
     asgi_app = build_asgi_app(ptb_app, webhook_secret)
-    print("Запуск DealBot AI...", flush=True)
+    print(f"Запуск DealBot на порту {PORT}...", flush=True)
     uvicorn.run(asgi_app, host="0.0.0.0", port=PORT, log_level="info")
 
 
