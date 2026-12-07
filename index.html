@@ -1,1 +1,618 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RUST ISLAND 3D</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    touch-action: none;
+    user-select: none;
+}
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #111;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+canvas {
+    display: block;
+}
+#logo {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    font-size: 23px;
+    font-weight: 900;
+    color: #ef543d;
+    text-shadow: 2px 2px #111;
+    pointer-events: none;
+}
+#inventory {
+    position: fixed;
+    top: 55px;
+    left: 15px;
+    background: #181818dd;
+    padding: 12px;
+    border-left: 4px solid #bc4936;
+    line-height: 1.8;
+    pointer-events: none;
+}
+#crosshair {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 23px;
+    pointer-events: none;
+}
+#message {
+    position: fixed;
+    top: 25%;
+    width: 100%;
+    text-align: center;
+    font-weight: bold;
+    text-shadow: 1px 2px black;
+    pointer-events: none;
+}
+#joystick {
+    position: fixed;
+    bottom: 35px;
+    left: 22px;
+    width: 125px;
+    height: 125px;
+    border-radius: 50%;
+    background: #1118;
+    border: 2px solid #ffffff44;
+}
+#stick {
+    position: absolute;
+    left: 37px;
+    top: 37px;
+    width: 47px;
+    height: 47px;
+    border-radius: 50%;
+    background: #ffffff66;
+    pointer-events: none;
+}
+#actions {
+    position: fixed;
+    bottom: 35px;
+    right: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+button {
+    background: #a43d2c;
+    border: 1px solid #df7766;
+    color: white;
+    padding: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+}
+button:active {
+    background: #db624d;
+}
+#hint {
+    position: fixed;
+    bottom: 12px;
+    width: 100%;
+    text-align: center;
+    font-size: 10px;
+    opacity: .8;
+    pointer-events: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="logo">◈ RUST ISLAND</div>
+<div id="inventory">
+    🪵 Дерево: <span id="wood">0</span><br>
+    🪨 Камень: <span id="stone">0</span><br>
+    🏠 Базы: <span id="bases">0</span>
+</div>
+
+<div id="crosshair">+</div>
+<div id="message">Загрузка мира...</div>
+
+<div id="joystick">
+    <div id="stick"></div>
+</div>
+
+<div id="actions">
+    <button id="collect">СОБРАТЬ [E]</button>
+    <button id="build">ПОСТРОИТЬ [B]<br>20 🪵 / 10 🪨</button>
+</div>
+
+<div id="hint">WASD — движение | Перетаскивание — обзор</div>
+
+<script type="module">
+
+async function main() {
+
+const THREE = await import(
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+);
+
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91a6ad);
+scene.fog = new THREE.Fog(0x91a6ad, 35, 110);
+
+const camera = new THREE.PerspectiveCamera(
+    75, innerWidth / innerHeight, 0.1, 220
+);
+
+camera.position.set(0, 1.8, 0);
+camera.rotation.order = 'YXZ';
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+document.body.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(
+    0xfff4dd, 0x4a5038, 2
+));
+
+const sun = new THREE.DirectionalLight(0xffe3ba, 2);
+sun.position.set(35, 60, 20);
+scene.add(sun);
+
+// Сохранение прогресса
+let state = {
+    wood: 0,
+    stone: 0,
+    bases: [],
+    collected: []
+};
+
+try {
+    const saved = JSON.parse(
+        localStorage.getItem('rust_island_v1')
+    );
+    if (saved) state = {...state, ...saved};
+} catch {}
+
+function save() {
+    try {
+        localStorage.setItem(
+            'rust_island_v1', JSON.stringify(state)
+        );
+    } catch {}
+    updateHUD();
+}
+
+function updateHUD() {
+    document.getElementById('wood').textContent = state.wood;
+    document.getElementById('stone').textContent = state.stone;
+    document.getElementById('bases').textContent = state.bases.length;
+}
+
+let messageTimer;
+
+function notify(text) {
+    document.getElementById('message').textContent = text;
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => {
+        document.getElementById('message').textContent = '';
+    }, 2500);
+}
+
+function mesh(geometry, color, x, y, z, parent = scene) {
+    const object = new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({
+            color,
+            flatShading: true
+        })
+    );
+    object.position.set(x, y, z);
+    parent.add(object);
+    return object;
+}
+
+// Земля
+const ground = mesh(
+    new THREE.PlaneGeometry(240, 240),
+    0x5c693d, 0, 0, 0
+);
+ground.rotation.x = -Math.PI / 2;
+
+// Генерация карты
+let seed = 76543;
+
+function random() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+}
+
+const resources = [];
+
+function tree(x, z, id) {
+    if (state.collected.includes(id)) return;
+
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    scene.add(group);
+
+    mesh(
+        new THREE.CylinderGeometry(.19, .32, 3.5, 7),
+        0x59402b, 0, 1.75, 0, group
+    );
+
+    for (let i = 0; i < 3; i++) {
+        mesh(
+            new THREE.ConeGeometry(1.6 - i * .3, 2.5, 7),
+            0x304c2e, 0, 3 + i * .9, 0, group
+        );
+    }
+
+    resources.push({
+        object: group,
+        type: 'wood',
+        id
+    });
+}
+
+function rock(x, z, id) {
+    if (state.collected.includes(id)) return;
+
+    const object = mesh(
+        new THREE.DodecahedronGeometry(1, 0),
+        0x777b79, x, .65, z
+    );
+
+    object.scale.set(1.3, .8, 1);
+
+    resources.push({
+        object,
+        type: 'stone',
+        id
+    });
+}
+
+for (let i = 0; i < 145; i++) {
+    const x = (random() - .5) * 170;
+    const z = (random() - .5) * 170;
+
+    if (Math.hypot(x, z) < 5) continue;
+
+    if (i % 3 === 0) rock(x, z, i);
+    else tree(x, z, i);
+}
+
+// Ресурсы возле места появления
+tree(3, -5, 200);
+tree(-4, -6, 201);
+rock(-3, -3, 202);
+
+// Горы
+for (let i = 0; i < 22; i++) {
+    const angle = i / 22 * Math.PI * 2;
+    mesh(
+        new THREE.ConeGeometry(18, 22 + random() * 25, 5),
+        0x777e70,
+        Math.cos(angle) * 112,
+        3,
+        Math.sin(angle) * 112
+    );
+}
+
+// Трава
+const grass = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(.10, .45, 3),
+    new THREE.MeshStandardMaterial({
+        color: 0x7c8a49
+    }),
+    1800
+);
+
+const dummy = new THREE.Object3D();
+
+for (let i = 0; i < 1800; i++) {
+    dummy.position.set(
+        (random() - .5) * 170,
+        .22,
+        (random() - .5) * 170
+    );
+    dummy.rotation.y = random() * Math.PI;
+    dummy.updateMatrix();
+    grass.setMatrixAt(i, dummy.matrix);
+}
+
+scene.add(grass);
+
+// Постройки
+function createBase(x, z) {
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    scene.add(group);
+
+    mesh(new THREE.BoxGeometry(4, .25, 4),
+        0x77736c, 0, .125, 0, group);
+
+    mesh(new THREE.BoxGeometry(4, 2.7, .2),
+        0x805638, 0, 1.6, -2, group);
+
+    mesh(new THREE.BoxGeometry(.2, 2.7, 4),
+        0x805638, -2, 1.6, 0, group);
+
+    mesh(new THREE.BoxGeometry(.2, 2.7, 4),
+        0x805638, 2, 1.6, 0, group);
+
+    mesh(new THREE.BoxGeometry(1.4, 2.7, .2),
+        0x805638, -1.3, 1.6, 2, group);
+
+    mesh(new THREE.BoxGeometry(1.4, 2.7, .2),
+        0x805638, 1.3, 1.6, 2, group);
+
+    mesh(new THREE.BoxGeometry(4.3, .25, 4.3),
+        0x514436, 0, 3.05, 0, group);
+}
+
+state.bases.forEach(base => {
+    createBase(base.x, base.z);
+});
+
+// Управление
+let yaw = 0;
+let pitch = 0;
+
+const keys = {};
+
+addEventListener('keydown', e => {
+    keys[e.code] = true;
+
+    if (!e.repeat && e.code === 'KeyE') collect();
+    if (!e.repeat && e.code === 'KeyB') build();
+});
+
+addEventListener('keyup', e => {
+    keys[e.code] = false;
+});
+
+addEventListener('blur', () => {
+    Object.keys(keys).forEach(key => keys[key] = false);
+    joyX = joyY = 0;
+});
+
+let looking = null;
+let lastX = 0;
+let lastY = 0;
+
+renderer.domElement.addEventListener('pointerdown', e => {
+    if (looking !== null) return;
+    looking = e.pointerId;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener('pointermove', e => {
+    if (looking !== e.pointerId) return;
+
+    yaw -= (e.clientX - lastX) * .004;
+    pitch -= (e.clientY - lastY) * .004;
+
+    pitch = Math.max(-1.4, Math.min(1.4, pitch));
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+});
+
+function stopLook(e) {
+    if (looking === e.pointerId) looking = null;
+}
+
+renderer.domElement.addEventListener('pointerup', stopLook);
+renderer.domElement.addEventListener('pointercancel', stopLook);
+
+// Джойстик
+let joyX = 0;
+let joyY = 0;
+let joyPointer = null;
+
+const joystick = document.getElementById('joystick');
+const stick = document.getElementById('stick');
+
+function moveJoystick(e) {
+    const rect = joystick.getBoundingClientRect();
+
+    let x = e.clientX - rect.left - rect.width / 2;
+    let y = e.clientY - rect.top - rect.height / 2;
+
+    const distance = Math.hypot(x, y);
+    const scale = Math.min(1, 38 / Math.max(distance, 1));
+
+    x *= scale;
+    y *= scale;
+
+    joyX = x / 38;
+    joyY = y / 38;
+
+    stick.style.transform = `translate(${x}px, ${y}px)`;
+}
+
+joystick.addEventListener('pointerdown', e => {
+    joyPointer = e.pointerId;
+    joystick.setPointerCapture(e.pointerId);
+    moveJoystick(e);
+});
+
+joystick.addEventListener('pointermove', e => {
+    if (joyPointer === e.pointerId) moveJoystick(e);
+});
+
+function resetJoystick(e) {
+    if (joyPointer !== e.pointerId) return;
+    joyPointer = null;
+    joyX = 0;
+    joyY = 0;
+    stick.style.transform = '';
+}
+
+joystick.addEventListener('pointerup', resetJoystick);
+joystick.addEventListener('pointercancel', resetJoystick);
+
+// Сбор ресурсов
+function collect() {
+    let closest = null;
+    let distance = 4.5;
+
+    for (const resource of resources) {
+        const d = Math.hypot(
+            resource.object.position.x - camera.position.x,
+            resource.object.position.z - camera.position.z
+        );
+
+        if (d < distance) {
+            closest = resource;
+            distance = d;
+        }
+    }
+
+    if (!closest) {
+        notify('Подойди ближе к дереву или камню');
+        return;
+    }
+
+    state[closest.type] += 10;
+
+    notify(closest.type === 'wood'
+        ? '+10 дерева'
+        : '+10 камня'
+    );
+
+    state.collected.push(closest.id);
+
+    scene.remove(closest.object);
+    resources.splice(resources.indexOf(closest), 1);
+
+    save();
+    tg?.HapticFeedback?.impactOccurred('light');
+}
+
+// Строительство
+function build() {
+    if (state.wood < 20 || state.stone < 10) {
+        notify('Недостаточно ресурсов!');
+        return;
+    }
+
+    const x = camera.position.x - Math.sin(yaw) * 5;
+    const z = camera.position.z - Math.cos(yaw) * 5;
+
+    if (state.bases.some(base =>
+        Math.hypot(base.x - x, base.z - z) < 5
+    )) {
+        notify('Место занято');
+        return;
+    }
+
+    if (resources.some(resource =>
+        Math.hypot(
+            resource.object.position.x - x,
+            resource.object.position.z - z
+        ) < 3
+    )) {
+        notify('Освободи место для постройки');
+        return;
+    }
+
+    state.wood -= 20;
+    state.stone -= 10;
+
+    state.bases.push({x, z});
+    createBase(x, z);
+
+    save();
+    notify('База построена!');
+}
+
+document.getElementById('collect').onclick = collect;
+document.getElementById('build').onclick = build;
+
+updateHUD();
+notify('Добро пожаловать на остров!');
+
+// Игровой цикл
+const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(clock.getDelta(), .05);
+
+    let forward = -joyY
+        + (keys.KeyW ? 1 : 0)
+        - (keys.KeyS ? 1 : 0);
+
+    let side = joyX
+        + (keys.KeyD ? 1 : 0)
+        - (keys.KeyA ? 1 : 0);
+
+    const length = Math.max(1, Math.hypot(forward, side));
+    forward /= length;
+    side /= length;
+
+    const speed = 5 * dt;
+
+    camera.position.x += (
+        -Math.sin(yaw) * forward +
+        Math.cos(yaw) * side
+    ) * speed;
+
+    camera.position.z += (
+        -Math.cos(yaw) * forward -
+        Math.sin(yaw) * side
+    ) * speed;
+
+    camera.position.x = THREE.MathUtils.clamp(
+        camera.position.x, -90, 90
+    );
+
+    camera.position.z = THREE.MathUtils.clamp(
+        camera.position.z, -90, 90
+    );
+
+    camera.position.y = 1.8;
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+
+    renderer.render(scene, camera);
+}
+
+addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+animate();
+}
+
+main().catch(error => {
+    document.getElementById('message').textContent =
+        'Ошибка загрузки 3D: ' + error.message;
+    console.error(error);
+});
+
+</script>
+</body>
+</html>
