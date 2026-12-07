@@ -3,8 +3,8 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RUST ISLAND V2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>RUST ISLAND V3</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -18,36 +18,25 @@ body {
     margin: 0;
     overflow: hidden;
     background: #111;
-    color: white;
+    color: #eee;
     font-family: Arial, sans-serif;
 }
 
 canvas {
-    display: block;
     position: fixed;
     inset: 0;
-    z-index: 0;
+    display: block;
 }
 
 #logo {
     position: fixed;
-    top: 15px;
-    left: 15px;
-    color: #e3573f;
+    top: 18px;
+    left: 18px;
     font-size: 23px;
     font-weight: 900;
-    text-shadow: 2px 2px black;
-    pointer-events: none;
-}
-
-#inventory {
-    position: fixed;
-    top: 55px;
-    left: 15px;
-    background: #181818e8;
-    border-left: 4px solid #bc4936;
-    padding: 12px;
-    line-height: 1.8;
+    letter-spacing: 2px;
+    color: #e96d48;
+    text-shadow: 2px 2px #111;
     pointer-events: none;
 }
 
@@ -56,7 +45,7 @@ canvas {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: 25px;
+    font-size: 23px;
     text-shadow: 1px 1px black;
     pointer-events: none;
 }
@@ -73,29 +62,142 @@ canvas {
 
 #message {
     position: fixed;
-    top: 24%;
+    right: 20px;
+    top: 23%;
+    color: #b8ee92;
+    background: #172017df;
+    padding: 12px 18px;
+    border-left: 3px solid #8ab46d;
+    font-weight: bold;
+    white-space: pre-line;
+    pointer-events: none;
+    transition: opacity .2s;
+}
+
+#hint {
+    position: fixed;
+    bottom: 15px;
     width: 100%;
     text-align: center;
-    font-weight: bold;
+    font-size: 12px;
     text-shadow: 1px 2px black;
     pointer-events: none;
 }
 
+button {
+    background: #353b30;
+    color: white;
+    border: 1px solid #6d7862;
+    padding: 13px 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:active {
+    background: #a24b32;
+}
+
+#inventoryButton {
+    position: fixed;
+    right: 15px;
+    top: 15px;
+}
+
+#inventory {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: #080b08b8;
+    backdrop-filter: blur(5px);
+}
+
+#inventory.open {
+    display: flex;
+}
+
+.inventory-panel {
+    width: min(92%, 650px);
+    padding: 24px;
+    background: #20251f;
+    border: 1px solid #626b59;
+    box-shadow: 0 10px 50px #0008;
+}
+
+.inventory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #50594a;
+    padding-bottom: 15px;
+}
+
+.inventory-header h2 {
+    margin: 0;
+    letter-spacing: 3px;
+    font-size: 19px;
+}
+
+.subtitle {
+    color: #919b88;
+    font-size: 12px;
+    margin: 18px 0 10px;
+}
+
+.slots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.slot {
+    aspect-ratio: 1;
+    background: #30372d;
+    border: 1px solid #505b48;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.slot-name {
+    font-size: 12px;
+    color: #bec8b6;
+}
+
+.slot-amount {
+    font-size: 26px;
+    font-weight: bold;
+}
+
+.slot.empty {
+    background: #181e18;
+    border-color: #333b31;
+}
+
+#buildInventory {
+    width: 100%;
+    margin-top: 20px;
+    background: #925039;
+}
+
 #joystick {
     position: fixed;
-    bottom: 35px;
     left: 22px;
+    bottom: 35px;
     width: 125px;
     height: 125px;
     border-radius: 50%;
-    background: #1118;
+    background: #1117;
     border: 2px solid #ffffff55;
 }
 
 #stick {
     position: absolute;
-    left: 37px;
     top: 37px;
+    left: 37px;
     width: 47px;
     height: 47px;
     border-radius: 50%;
@@ -112,33 +214,21 @@ canvas {
     gap: 8px;
 }
 
-button {
-    background: #913e2e;
-    border: 1px solid #c87865;
-    color: white;
-    padding: 13px;
-    font-weight: bold;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-button:active {
-    background: #dc624c;
-}
-
-#hint {
-    position: fixed;
-    bottom: 10px;
-    width: 100%;
-    font-size: 10px;
-    text-align: center;
-    text-shadow: 1px 1px black;
-    pointer-events: none;
-}
-
 @media (pointer: fine) {
-    #joystick {
+    #joystick, #actions {
         display: none;
+    }
+}
+
+@media (max-width: 450px) {
+    .slot {
+        padding: 6px;
+    }
+    .slot-amount {
+        font-size: 21px;
+    }
+    #logo {
+        font-size: 18px;
     }
 }
 </style>
@@ -146,30 +236,72 @@ button:active {
 
 <body>
 
-<div id="logo">◈ RUST ISLAND V2</div>
-
-<div id="inventory">
-    🪵 Дерево: <span id="wood">0</span><br>
-    🪨 Камень: <span id="stone">0</span><br>
-    🏠 Базы: <span id="bases">0</span>
-</div>
-
+<div id="logo">RUST ISLAND V3</div>
 <div id="crosshair">+</div>
 <div id="target"></div>
 <div id="message">Загрузка мира...</div>
+
+<button id="inventoryButton">ИНВЕНТАРЬ [Q]</button>
+
+<div id="inventory">
+    <div class="inventory-panel">
+
+        <div class="inventory-header">
+            <h2>ИНВЕНТАРЬ</h2>
+            <button id="closeInventory">X</button>
+        </div>
+
+        <div class="subtitle">РЕСУРСЫ</div>
+
+        <div class="slots">
+
+            <div class="slot">
+                <div class="slot-name">Дерево</div>
+                <div class="slot-amount" id="wood">0</div>
+            </div>
+
+            <div class="slot">
+                <div class="slot-name">Камень</div>
+                <div class="slot-amount" id="stone">0</div>
+            </div>
+
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+            <div class="slot empty"></div>
+
+        </div>
+
+        <button id="buildInventory">
+            ПОСТРОИТЬ ДОМ — 20 дерева / 10 камня
+        </button>
+
+        <div class="subtitle">
+            Q — закрыть инвентарь
+        </div>
+
+    </div>
+</div>
 
 <div id="joystick">
     <div id="stick"></div>
 </div>
 
 <div id="actions">
-    <button id="jump">⬆ ПРЫЖОК</button>
-    <button id="collect">⛏ СОБРАТЬ</button>
-    <button id="build">🏠 ПОСТРОИТЬ<br>20 🪵 / 10 🪨</button>
+    <button id="sprint">БЕЖАТЬ</button>
+    <button id="jump">ПРЫЖОК</button>
+    <button id="collect">ДОБЫТЬ</button>
+    <button id="build">СТРОИТЬ</button>
 </div>
 
 <div id="hint">
-    WASD • E — добыча • B — стройка • SPACE — прыжок
+    WASD — ходьба | ЛКМ — добыча | Q — инвентарь
 </div>
 
 <script type="module">
@@ -180,6 +312,8 @@ const THREE = await import(
     'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 );
 
+const $ = id => document.getElementById(id);
+
 const tg = window.Telegram?.WebApp;
 
 tg?.ready();
@@ -188,32 +322,29 @@ tg?.disableVerticalSwipes?.();
 
 const mobile = matchMedia('(pointer: coarse)').matches;
 
-// ========================
-// СОЗДАНИЕ 3D МИРА
-// ========================
+// ====================
+// 3D ГРАФИКА
+// ====================
 
 const scene = new THREE.Scene();
 
-scene.background = new THREE.Color(0x99b3c3);
-scene.fog = new THREE.Fog(0x99b3c3, 45, 125);
+scene.background = new THREE.Color(0xa4bfd0);
+scene.fog = new THREE.FogExp2(0xa4bfd0, 0.009);
 
 const camera = new THREE.PerspectiveCamera(
-    75,
-    innerWidth / innerHeight,
-    0.1,
-    250
+    75, innerWidth / innerHeight, 0.1, 350
 );
 
-camera.position.set(0, 1.8, 0);
 camera.rotation.order = 'YXZ';
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true,
-    alpha: false
+    alpha: false,
+    powerPreference: 'high-performance'
 });
 
 renderer.setPixelRatio(
-    Math.min(devicePixelRatio, mobile ? 1.2 : 1.5)
+    Math.min(devicePixelRatio, mobile ? 1.2 : 1.75)
 );
 
 renderer.setSize(innerWidth, innerHeight);
@@ -223,28 +354,22 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.05;
 
 document.body.prepend(renderer.domElement);
 
-// ========================
-// ОСВЕЩЕНИЕ
-// ========================
+// ====================
+// СВЕТ И НЕБО
+// ====================
 
-const ambient = new THREE.HemisphereLight(
-    0xfff3da,
-    0x575d40,
-    1.8
-);
-
-scene.add(ambient);
+scene.add(new THREE.HemisphereLight(
+    0xdceeff, 0x55503b, 1.7
+));
 
 const sun = new THREE.DirectionalLight(
-    0xffe5bd,
-    2.8
+    0xffe4bc, 3.2
 );
 
-sun.position.set(35, 55, 25);
 sun.castShadow = true;
 
 sun.shadow.mapSize.set(
@@ -252,129 +377,178 @@ sun.shadow.mapSize.set(
     mobile ? 1024 : 2048
 );
 
-sun.shadow.camera.left = -35;
-sun.shadow.camera.right = 35;
-sun.shadow.camera.top = 35;
-sun.shadow.camera.bottom = -35;
-sun.shadow.camera.near = 0.5;
-sun.shadow.camera.far = 140;
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 150;
 sun.shadow.bias = -0.0003;
-sun.shadow.normalBias = 0.03;
+sun.shadow.normalBias = 0.04;
 
 scene.add(sun);
 scene.add(sun.target);
 
-// ========================
-// ТЕКСТУРЫ
-// ========================
+// Градиент неба
 
-function makeTexture(type) {
+const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(270, 32, 20),
+    new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+            topColor: {
+                value: new THREE.Color(0x528cba)
+            },
+            bottomColor: {
+                value: new THREE.Color(0xc4d3d8)
+            }
+        },
+        vertexShader: `
+            varying vec3 vPos;
+            void main() {
+                vPos = position;
+                gl_Position = projectionMatrix *
+                    modelViewMatrix *
+                    vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: `
+            uniform vec3 topColor;
+            uniform vec3 bottomColor;
+            varying vec3 vPos;
 
-    const canvas = document.createElement('canvas');
+            void main() {
+                float h = max(
+                    normalize(vPos).y, 0.0
+                );
 
-    canvas.width = 256;
-    canvas.height = 256;
+                gl_FragColor = vec4(
+                    mix(bottomColor, topColor,
+                    pow(h, 0.65)), 1.0
+                );
+            }
+        `
+    })
+);
 
-    const ctx = canvas.getContext('2d');
+scene.add(sky);
 
-    const size = 256;
+// ====================
+// РЕЛЬЕФ ЗЕМЛИ
+// ====================
+
+function height(x, z) {
+
+    const distance = Math.hypot(x, z);
+
+    const fade = THREE.MathUtils.smoothstep(
+        distance, 4, 20
+    );
+
+    const hills =
+        Math.sin(x * 0.048) * 2.8 +
+        Math.cos(z * 0.053) * 2.3 +
+        Math.sin((x + z) * 0.091) * 0.85 +
+        Math.cos((x - z) * 0.16) * 0.35;
+
+    const edge = Math.max(
+        0, distance - 95
+    );
+
+    const mountains =
+        edge * 0.32 *
+        (1.4 + Math.sin(x * .09) *
+        Math.cos(z * .07));
+
+    return hills * fade + mountains;
+}
+
+// ====================
+// ПРОЦЕДУРНЫЕ ТЕКСТУРЫ
+// ====================
+
+function texture(type) {
+
+    const c = document.createElement('canvas');
+
+    c.width = c.height = 512;
+
+    const ctx = c.getContext('2d');
 
     const colors = {
-        grass: [88, 102, 52],
-        bark: [89, 60, 36],
-        stone: [125, 123, 116],
-        leaves: [37, 67, 29],
-        wood: [139, 99, 60],
-        roof: [72, 63, 52]
+        grass: [83, 96, 51],
+        bark: [94, 71, 46],
+        leaves: [43, 74, 34],
+        stone: [121, 119, 111],
+        wood: [141, 106, 70],
+        roof: [83, 76, 62]
     };
 
     const color = colors[type];
+    const image = ctx.createImageData(512, 512);
 
-    const image = ctx.createImageData(size, size);
+    for (let y = 0; y < 512; y++) {
+        for (let x = 0; x < 512; x++) {
 
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
+            const i = (y * 512 + x) * 4;
 
-            const index = (y * size + x) * 4;
-            const noise = (Math.random() - 0.5) * 48;
+            let n =
+                (Math.random() - .5) * 35 +
+                Math.sin(x * .09 + y * .03) * 8 +
+                Math.cos(y * .07 - x * .04) * 7;
 
-            image.data[index] = color[0] + noise;
-            image.data[index + 1] = color[1] + noise;
-            image.data[index + 2] = color[2] + noise;
-            image.data[index + 3] = 255;
+            if (type === 'bark') {
+                n += Math.sin(
+                    x * .22 + Math.sin(y * .025) * 2
+                ) * 22;
+            }
+
+            if (type === 'wood') {
+                n += Math.sin(
+                    y * .22 + Math.sin(x * .02)
+                ) * 13;
+            }
+
+            image.data[i] = color[0] + n;
+            image.data[i + 1] = color[1] + n;
+            image.data[i + 2] = color[2] + n;
+            image.data[i + 3] = 255;
         }
     }
 
     ctx.putImageData(image, 0, 0);
 
-    if (type === 'bark') {
-
-        for (let i = 0; i < 100; i++) {
-
-            const x = Math.random() * 256;
-
-            ctx.strokeStyle = i % 2
-                ? '#332419'
-                : '#9c7950';
-
-            ctx.globalAlpha = 0.5;
-            ctx.lineWidth = 1 + Math.random() * 5;
-
-            ctx.beginPath();
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x + Math.random() * 12 - 6, 256);
-            ctx.stroke();
-        }
-    }
-
     if (type === 'wood' || type === 'roof') {
 
-        for (let y = 0; y < 256; y += 32) {
+        for (let y = 0; y < 512; y += 64) {
 
-            ctx.fillStyle = '#37291d';
-            ctx.fillRect(0, y, 256, 3);
+            ctx.fillStyle = '#31271d';
+            ctx.fillRect(0, y, 512, 4);
 
-            ctx.fillStyle = '#b58a5b';
-            ctx.globalAlpha = 0.35;
-            ctx.fillRect(0, y + 4, 256, 2);
-            ctx.globalAlpha = 1;
-        }
-
-        for (let i = 0; i < 160; i++) {
-
-            ctx.strokeStyle = '#543a26';
-            ctx.globalAlpha = 0.3;
-
-            const x = Math.random() * 256;
-            const y = Math.random() * 256;
-
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + Math.random() * 90, y + 1);
-            ctx.stroke();
+            ctx.fillStyle = '#b39065';
+            ctx.fillRect(0, y + 5, 512, 2);
         }
     }
 
     if (type === 'stone') {
 
-        for (let i = 0; i < 160; i++) {
+        for (let i = 0; i < 220; i++) {
 
-            const x = Math.random() * 256;
-            const y = Math.random() * 256;
+            ctx.globalAlpha = .12;
 
-            ctx.globalAlpha = 0.18;
-            ctx.fillStyle = i % 2 ? '#222222' : '#dddddd';
+            ctx.fillStyle =
+                i % 2 ? '#252520' : '#d8d5c9';
 
             ctx.beginPath();
 
             ctx.ellipse(
-                x,
-                y,
-                4 + Math.random() * 20,
-                3 + Math.random() * 10,
+                Math.random() * 512,
+                Math.random() * 512,
+                4 + Math.random() * 28,
+                3 + Math.random() * 15,
                 Math.random() * 6,
-                0,
-                Math.PI * 2
+                0, Math.PI * 2
             );
 
             ctx.fill();
@@ -383,84 +557,69 @@ function makeTexture(type) {
 
     if (type === 'grass' || type === 'leaves') {
 
-        for (let i = 0; i < 2500; i++) {
+        for (let i = 0; i < 6000; i++) {
 
-            ctx.strokeStyle = i % 2 ? '#344e22' : '#a0aa59';
+            ctx.globalAlpha = .35;
 
-            ctx.globalAlpha = 0.35;
+            ctx.strokeStyle =
+                i % 2 ? '#273d21' : '#a0ad60';
 
-            const x = Math.random() * 256;
-            const y = Math.random() * 256;
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
 
             ctx.beginPath();
             ctx.moveTo(x, y);
-            ctx.lineTo(x + 2, y + 5);
+            ctx.lineTo(x + 3, y + 7);
             ctx.stroke();
         }
     }
 
     ctx.globalAlpha = 1;
 
-    const texture = new THREE.CanvasTexture(canvas);
+    const t = new THREE.CanvasTexture(c);
 
-    texture.colorSpace = THREE.SRGBColorSpace;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
 
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-
-    texture.anisotropy = Math.min(
-        4,
-        renderer.capabilities.getMaxAnisotropy()
+    t.anisotropy = Math.min(
+        8, renderer.capabilities.getMaxAnisotropy()
     );
 
-    return texture;
+    return t;
 }
 
-const textures = {
-    grass: makeTexture('grass'),
-    bark: makeTexture('bark'),
-    stone: makeTexture('stone'),
-    leaves: makeTexture('leaves'),
-    wood: makeTexture('wood'),
-    roof: makeTexture('roof')
-};
+function makeMaterial(type, bump = .05) {
 
-textures.grass.repeat.set(45, 45);
+    const map = texture(type);
 
-function material(texture) {
     return new THREE.MeshStandardMaterial({
-        map: texture,
-        roughness: 0.95,
+        map,
+        bumpMap: map,
+        bumpScale: bump,
+        roughness: .95,
         metalness: 0,
         transparent: false,
         opacity: 1,
-        depthWrite: true,
-        depthTest: true,
-        side: THREE.FrontSide
+        depthWrite: true
     });
 }
 
 const materials = {
-    grass: material(textures.grass),
-    bark: material(textures.bark),
-    stone: material(textures.stone),
-    leaves: material(textures.leaves),
-    wood: material(textures.wood),
-    roof: material(textures.roof)
+    grass: makeMaterial('grass', .12),
+    bark: makeMaterial('bark', .08),
+    leaves: makeMaterial('leaves', .025),
+    stone: makeMaterial('stone', .1),
+    wood: makeMaterial('wood', .06),
+    roof: makeMaterial('roof', .05)
 };
 
-function mesh(
-    geometry,
-    mat,
-    x,
-    y,
-    z,
-    parent = scene
-) {
+materials.grass.map.repeat.set(65, 65);
+
+function mesh(geometry, mat, x, y, z, parent = scene) {
+
     const object = new THREE.Mesh(geometry, mat);
 
     object.position.set(x, y, z);
-
     object.castShadow = true;
     object.receiveShadow = true;
 
@@ -469,22 +628,57 @@ function mesh(
     return object;
 }
 
-// ========================
-// ЗЕМЛЯ
-// ========================
+// Создание неровной земли
+
+const terrainGeometry = new THREE.PlaneGeometry(
+    260, 260, 220, 220
+);
+
+terrainGeometry.rotateX(-Math.PI / 2);
+
+const positions = terrainGeometry.attributes.position;
+const terrainColors = [];
+
+const color = new THREE.Color();
+
+for (let i = 0; i < positions.count; i++) {
+
+    const x = positions.getX(i);
+    const z = positions.getZ(i);
+
+    const y = height(x, z);
+
+    positions.setY(i, y);
+
+    const shade = .78 +
+        Math.sin(x * .18) *
+        Math.cos(z * .21) * .15;
+
+    color.setRGB(shade, shade, shade * .92);
+
+    terrainColors.push(color.r, color.g, color.b);
+}
+
+terrainGeometry.setAttribute(
+    'color',
+    new THREE.Float32BufferAttribute(terrainColors, 3)
+);
+
+terrainGeometry.computeVertexNormals();
+
+materials.grass.vertexColors = true;
 
 const ground = mesh(
-    new THREE.PlaneGeometry(240, 240),
+    terrainGeometry,
     materials.grass,
     0, 0, 0
 );
 
-ground.rotation.x = -Math.PI / 2;
 ground.castShadow = false;
 
-// ========================
+// ====================
 // СОХРАНЕНИЕ
-// ========================
+// ====================
 
 let state = {
     wood: 0,
@@ -495,20 +689,22 @@ let state = {
 };
 
 try {
-    const saved = JSON.parse(
+    const old = JSON.parse(
         localStorage.getItem('rust_island_v1')
     );
 
-    if (saved) state = {...state, ...saved};
+    if (old) state = {...state, ...old};
+
 } catch {}
 
-function updateHUD() {
-    document.getElementById('wood').textContent = state.wood;
-    document.getElementById('stone').textContent = state.stone;
-    document.getElementById('bases').textContent = state.bases.length;
+function updateInventory() {
+
+    $('wood').textContent = state.wood;
+    $('stone').textContent = state.stone;
 }
 
 function save() {
+
     try {
         localStorage.setItem(
             'rust_island_v1',
@@ -516,69 +712,62 @@ function save() {
         );
     } catch {}
 
-    updateHUD();
+    updateInventory();
 }
 
 let messageTimer;
 
 function notify(text) {
 
-    document.getElementById('message').textContent = text;
+    $('message').textContent = text;
+    $('message').style.opacity = 1;
 
     clearTimeout(messageTimer);
 
     messageTimer = setTimeout(() => {
-        document.getElementById('message').textContent = '';
-    }, 1600);
+        $('message').style.opacity = 0;
+    }, 2200);
 }
 
-// ========================
+// ====================
 // СТОЛКНОВЕНИЯ
-// ========================
+// ====================
 
 const colliders = [];
 
-function addCollider(x, z, width, depth) {
+function addCollider(x, z, w, d) {
 
-    const collider = {
-        x,
-        z,
-        width,
-        depth,
+    const c = {
+        x, z, w, d,
         active: true
     };
 
-    colliders.push(collider);
+    colliders.push(c);
 
-    return collider;
+    return c;
 }
 
 function canMove(x, z) {
 
-    const radius = 0.32;
-
-    if (Math.abs(x) > 90 || Math.abs(z) > 90) {
-        return false;
-    }
+    if (Math.abs(x) > 90 ||
+        Math.abs(z) > 90) return false;
 
     for (const c of colliders) {
 
         if (!c.active) continue;
 
         if (
-            Math.abs(x - c.x) < c.width / 2 + radius &&
-            Math.abs(z - c.z) < c.depth / 2 + radius
-        ) {
-            return false;
-        }
+            Math.abs(x - c.x) < c.w / 2 + .28 &&
+            Math.abs(z - c.z) < c.d / 2 + .28
+        ) return false;
     }
 
     return true;
 }
 
-// ========================
-// ГЕНЕРАЦИЯ МИРА
-// ========================
+// ====================
+// ДЕРЕВЬЯ И КАМНИ
+// ====================
 
 let seed = 76543;
 
@@ -599,271 +788,561 @@ function tree(x, z, id) {
 
     const group = new THREE.Group();
 
-    group.position.set(x, 0, z);
+    group.position.set(x, height(x, z), z);
 
     scene.add(group);
 
+    const size = .85 +
+        ((id * 71) % 100) / 180;
+
+    group.scale.setScalar(size);
+
     mesh(
-        new THREE.CylinderGeometry(0.22, 0.4, 4, 9),
+        new THREE.CylinderGeometry(
+            .12, .32, 5.6, 10
+        ),
         materials.bark,
-        0, 2, 0,
+        0, 2.8, 0,
         group
     );
 
-    for (let i = 0; i < 4; i++) {
+    // Корни дерева
 
-        mesh(
-            new THREE.ConeGeometry(
-                1.7 - i * 0.28,
-                2.8,
-                9
+    for (let i = 0; i < 5; i++) {
+
+        const angle = i / 5 * Math.PI * 2;
+
+        const root = mesh(
+            new THREE.CylinderGeometry(
+                .06, .13, .8, 6
             ),
+            materials.bark,
+            Math.cos(angle) * .25,
+            .12,
+            Math.sin(angle) * .25,
+            group
+        );
+
+        root.rotation.z = Math.PI / 3;
+        root.rotation.y = angle;
+    }
+
+    // Детализированная крона
+
+    for (let i = 0; i < 6; i++) {
+
+        const radius = 1.75 - i * .23;
+
+        const geometry = new THREE.ConeGeometry(
+            radius, 2.1, 12, 3
+        );
+
+        const p = geometry.attributes.position;
+
+        for (let j = 0; j < p.count; j++) {
+
+            const px = p.getX(j);
+            const pz = p.getZ(j);
+
+            const angle = Math.atan2(pz, px);
+
+            const irregular =
+                1 + Math.sin(angle * 7 + i) * .12;
+
+            p.setX(j, px * irregular);
+            p.setZ(j, pz * irregular);
+        }
+
+        geometry.computeVertexNormals();
+
+        const crown = mesh(
+            geometry,
             materials.leaves,
             0,
-            2.8 + i * 0.85,
+            2.2 + i * .73,
             0,
             group
         );
+
+        crown.rotation.y = i * .7;
     }
 
-    const resource = {
+    const r = {
         id,
         type: 'wood',
         object: group,
         hp: state.damage[id] ?? 10,
-        collider: addCollider(x, z, 0.85, 0.85)
+        collider: addCollider(x, z, .8, .8)
     };
 
-    group.traverse(object => {
-
-        if (object.isMesh) {
-            object.userData.resource = resource;
-        }
+    group.traverse(o => {
+        if (o.isMesh) o.userData.resource = r;
     });
 
-    resources.push(resource);
+    resources.push(r);
 }
 
 function rock(x, z, id) {
 
     if (state.collected.includes(id)) return;
 
-    const object = mesh(
-        new THREE.DodecahedronGeometry(1, 0),
-        materials.stone,
-        x, 0.65, z
+    const geometry = new THREE.IcosahedronGeometry(
+        1, 2
     );
 
-    object.scale.set(1.3, 0.85, 1.1);
-    object.rotation.y = id * 0.73;
+    const p = geometry.attributes.position;
 
-    const resource = {
+    for (let i = 0; i < p.count; i++) {
+
+        const x = p.getX(i);
+        const y = p.getY(i);
+        const z = p.getZ(i);
+
+        const n = 1 +
+            Math.sin(x * 7 + z * 4) *
+            Math.cos(y * 8) * .17;
+
+        p.setXYZ(i, x * n, y * n, z * n);
+    }
+
+    geometry.computeVertexNormals();
+
+    const object = mesh(
+        geometry,
+        materials.stone,
+        x, height(x, z) + .65, z
+    );
+
+    object.scale.set(1.4, 1.05, 1.15);
+    object.rotation.y = id * .73;
+
+    const r = {
         id,
         type: 'stone',
         object,
         hp: state.damage[id] ?? 10,
-        collider: addCollider(x, z, 2.1, 1.9)
+        collider: addCollider(x, z, 2.2, 2)
     };
 
-    object.userData.resource = resource;
+    object.userData.resource = r;
 
-    resources.push(resource);
+    resources.push(r);
 }
 
 for (let i = 0; i < 145; i++) {
 
-    const x = (random() - 0.5) * 170;
-    const z = (random() - 0.5) * 170;
+    const x = (random() - .5) * 170;
+    const z = (random() - .5) * 170;
 
     if (Math.hypot(x, z) < 5) continue;
 
-    if (i % 3 === 0) {
-        rock(x, z, i);
-    } else {
-        tree(x, z, i);
-    }
+    if (i % 3 === 0) rock(x, z, i);
+    else tree(x, z, i);
 }
 
 tree(3, -5, 200);
 tree(-4, -6, 201);
 rock(-3, -3, 202);
 
-// Горы
+// ====================
+// ОБЪЁМНАЯ ТРАВА
+// ====================
 
-for (let i = 0; i < 22; i++) {
+const grassGeometry = new THREE.BufferGeometry();
 
-    const angle = i / 22 * Math.PI * 2;
+grassGeometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute([
+        -.08, 0, 0,
+         .08, 0, 0,
+         .04, .33, .08,
 
-    const mountain = mesh(
-        new THREE.ConeGeometry(
-            18,
-            22 + random() * 25,
-            7
-        ),
-        materials.stone,
-        Math.cos(angle) * 112,
-        3,
-        Math.sin(angle) * 112
+         0, 0, -.08,
+         0, 0, .08,
+         .08, .38, .03
+    ], 3)
+);
+
+grassGeometry.computeVertexNormals();
+
+const grassMaterial = new THREE.MeshStandardMaterial({
+    color: 0x77864a,
+    side: THREE.DoubleSide,
+    roughness: 1
+});
+
+const grassCount = mobile ? 10000 : 26000;
+
+const grass = new THREE.InstancedMesh(
+    grassGeometry,
+    grassMaterial,
+    grassCount
+);
+
+const dummy = new THREE.Object3D();
+
+for (let i = 0; i < grassCount; i++) {
+
+    const x = (random() - .5) * 180;
+    const z = (random() - .5) * 180;
+
+    dummy.position.set(x, height(x, z), z);
+
+    dummy.rotation.set(
+        0, random() * Math.PI * 2, 0
     );
 
-    mountain.castShadow = false;
+    const s = .6 + random() * 1.1;
+
+    dummy.scale.set(s, s, s);
+
+    dummy.updateMatrix();
+
+    grass.setMatrixAt(i, dummy.matrix);
+
+    color.setHSL(
+        .18 + random() * .08,
+        .35,
+        .35 + random() * .2
+    );
+
+    grass.setColorAt(i, color);
 }
 
-// ========================
-// СТРОИТЕЛЬСТВО ДОМОВ
-// ========================
+grass.instanceMatrix.needsUpdate = true;
+grass.receiveShadow = true;
+grass.castShadow = false;
+
+scene.add(grass);
+
+// ====================
+// ДОМА И ПОСТРОЙКИ
+// ====================
 
 const buildingMeshes = [];
+const floors = [];
+
+function foundationHeight(x, z) {
+
+    let highest = height(x, z);
+
+    for (const dx of [-2, 0, 2]) {
+        for (const dz of [-2, 0, 2]) {
+
+            highest = Math.max(
+                highest,
+                height(x + dx, z + dz)
+            );
+        }
+    }
+
+    return highest + .12;
+}
 
 function createBase(x, z) {
 
     const group = new THREE.Group();
 
-    group.position.set(x, 0, z);
+    const floor = foundationHeight(x, z);
 
+    group.position.set(x, floor, z);
     scene.add(group);
+
+    floors.push({x, z, y: floor});
+
+    function part(geometry, mat, x, y, z) {
+
+        const m = mesh(
+            geometry, mat, x, y, z, group
+        );
+
+        buildingMeshes.push(m);
+
+        return m;
+    }
 
     function wall(w, h, d, px, py, pz) {
 
-        const object = mesh(
+        part(
             new THREE.BoxGeometry(w, h, d),
             materials.wood,
-            px, py, pz,
-            group
+            px, py, pz
         );
 
         addCollider(x + px, z + pz, w, d);
-
-        buildingMeshes.push(object);
     }
 
-    // Фундамент
-
-    mesh(
-        new THREE.BoxGeometry(4, 0.25, 4),
+    part(
+        new THREE.BoxGeometry(4, .9, 4),
         materials.stone,
-        0, 0.125, 0,
-        group
+        0, -.45, 0
     );
 
-    // Стены
+    wall(4, 2.7, .22, 0, 1.35, -2);
+    wall(.22, 2.7, 4, -2, 1.35, 0);
+    wall(.22, 2.7, 4, 2, 1.35, 0);
 
-    wall(4, 2.7, 0.22, 0, 1.6, -2);
-    wall(0.22, 2.7, 4, -2, 1.6, 0);
-    wall(0.22, 2.7, 4, 2, 1.6, 0);
+    wall(1.25, 2.7, .22, -1.375, 1.35, 2);
+    wall(1.25, 2.7, .22, 1.375, 1.35, 2);
 
-    // Вход
+    // Верх дверного проёма
 
-    wall(1.4, 2.7, 0.22, -1.3, 1.6, 2);
-    wall(1.4, 2.7, 0.22, 1.3, 1.6, 2);
+    part(
+        new THREE.BoxGeometry(1.5, .4, .22),
+        materials.wood,
+        0, 2.5, 2
+    );
 
     // Крыша
 
-    const roof = mesh(
-        new THREE.BoxGeometry(4.3, 0.3, 4.3),
+    part(
+        new THREE.BoxGeometry(4.3, .25, 4.3),
         materials.roof,
-        0, 3.1, 0,
-        group
+        0, 2.8, 0
     );
 
-    buildingMeshes.push(roof);
+    // Угловые балки
+
+    for (const dx of [-1.9, 1.9]) {
+        for (const dz of [-1.9, 1.9]) {
+
+            part(
+                new THREE.BoxGeometry(.25, 2.7, .25),
+                materials.bark,
+                dx, 1.35, dz
+            );
+        }
+    }
 
     scene.updateMatrixWorld(true);
 }
 
-state.bases.forEach(base => {
-    createBase(base.x, base.z);
+state.bases.forEach(b => {
+    createBase(b.x, b.z);
 });
 
-// Если место появления занято
+function walkingHeight(x, z) {
+
+    let h = height(x, z);
+
+    for (const floor of floors) {
+
+        if (
+            Math.abs(x - floor.x) < 2.05 &&
+            Math.abs(z - floor.z) < 2.05
+        ) {
+            h = Math.max(h, floor.y);
+        }
+    }
+
+    return h;
+}
+
+camera.position.set(
+    0, walkingHeight(0, 0) + 1.75, 0
+);
 
 if (!canMove(0, 0)) {
 
     for (let i = 1; i < 20; i++) {
 
         if (canMove(i, 0)) {
-            camera.position.x = i;
+
+            camera.position.set(
+                i, walkingHeight(i, 0) + 1.75, 0
+            );
+
             break;
         }
     }
 }
 
-// ========================
+// ====================
+// ИНВЕНТАРЬ НА Q
+// ====================
+
+let inventoryOpen = false;
+
+const keys = {};
+
+let joyX = 0;
+let joyY = 0;
+let joyPointer = null;
+let lookPointer = null;
+let sprintMobile = false;
+
+function resetControls() {
+
+    Object.keys(keys).forEach(k => keys[k] = false);
+
+    joyX = joyY = 0;
+    joyPointer = null;
+    lookPointer = null;
+    sprintMobile = false;
+
+    $('stick').style.transform = '';
+}
+
+function toggleInventory() {
+
+    inventoryOpen = !inventoryOpen;
+
+    $('inventory').classList.toggle(
+        'open', inventoryOpen
+    );
+
+    $('crosshair').style.display =
+        inventoryOpen ? 'none' : '';
+
+    $('target').style.display =
+        inventoryOpen ? 'none' : '';
+
+    resetControls();
+    updateInventory();
+
+    if (inventoryOpen &&
+        document.pointerLockElement) {
+
+        document.exitPointerLock?.();
+    }
+}
+
+$('inventoryButton').onclick = toggleInventory;
+$('closeInventory').onclick = toggleInventory;
+
+// ====================
 // УПРАВЛЕНИЕ МЫШКОЙ
-// ========================
+// ====================
 
 let yaw = 0;
 let pitch = 0;
 
 function rotate(dx, dy) {
 
-    yaw -= dx * 0.0025;
-    pitch -= dy * 0.0025;
+    if (inventoryOpen) return;
 
-    pitch = Math.max(
-        -1.45,
-        Math.min(1.45, pitch)
+    yaw -= dx * .0025;
+    pitch -= dy * .0025;
+
+    pitch = THREE.MathUtils.clamp(
+        pitch, -1.45, 1.45
     );
 }
 
-if (!mobile) {
+document.addEventListener('mousemove', e => {
 
-    document.addEventListener('mousemove', e => {
+    if (mobile || inventoryOpen) return;
 
-        if (
-            document.pointerLockElement === renderer.domElement ||
-            e.target === renderer.domElement
-        ) {
-            rotate(e.movementX, e.movementY);
-        }
-    });
+    if (
+        document.pointerLockElement === renderer.domElement ||
+        e.target === renderer.domElement
+    ) {
+        rotate(e.movementX, e.movementY);
+    }
+});
 
-    renderer.domElement.addEventListener('click', () => {
+// Только левая кнопка добывает ресурсы
 
-        if (
-            document.pointerLockElement === renderer.domElement
-        ) {
-            collect();
-            return;
-        }
+renderer.domElement.addEventListener('mousedown', e => {
+
+    if (mobile || inventoryOpen) return;
+
+    if (e.button !== 0) return;
+
+    e.preventDefault();
+
+    if (
+        document.pointerLockElement !== renderer.domElement
+    ) {
 
         try {
-            const result = renderer.domElement.requestPointerLock?.();
+            const result =
+                renderer.domElement.requestPointerLock?.();
 
-            if (result?.catch) {
-                result.catch(() => {
-                    notify('Обзор мышкой доступен без захвата');
-                });
-            }
-        } catch {
-            notify('Используй E для добычи');
+            result?.catch?.(() => {});
+
+        } catch {}
+    }
+
+    collect();
+});
+
+renderer.domElement.addEventListener(
+    'contextmenu',
+    e => e.preventDefault()
+);
+
+// ====================
+// КЛАВИАТУРА
+// ====================
+
+addEventListener('keydown', e => {
+
+    if (e.code === 'KeyQ') {
+
+        e.preventDefault();
+
+        if (!e.repeat) toggleInventory();
+
+        return;
+    }
+
+    if (inventoryOpen) {
+
+        if (e.code === 'Escape') {
+            toggleInventory();
         }
-    });
-}
 
-// ========================
+        return;
+    }
+
+    keys[e.code] = true;
+
+    if ([
+        'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'
+    ].includes(e.code)) {
+        e.preventDefault();
+    }
+
+    if (e.repeat) return;
+
+    if (e.code === 'KeyB') build();
+    if (e.code === 'Space') jump();
+
+    // Клавиша E не добывает ресурсы.
+});
+
+addEventListener('keyup', e => {
+    keys[e.code] = false;
+});
+
+addEventListener('blur', resetControls);
+
+// ====================
 // ОБЗОР НА ТЕЛЕФОНЕ
-// ========================
+// ====================
 
-let lookPointer = null;
 let lastX = 0;
 let lastY = 0;
 
-renderer.domElement.addEventListener('pointerdown', e => {
+const canvas = renderer.domElement;
+
+canvas.addEventListener('pointerdown', e => {
 
     if (e.pointerType === 'mouse') return;
-    if (lookPointer !== null) return;
+    if (inventoryOpen || lookPointer !== null) return;
 
     lookPointer = e.pointerId;
+
     lastX = e.clientX;
     lastY = e.clientY;
 
-    renderer.domElement.setPointerCapture(e.pointerId);
+    canvas.setPointerCapture(e.pointerId);
 });
 
-renderer.domElement.addEventListener('pointermove', e => {
+canvas.addEventListener('pointermove', e => {
 
-    if (lookPointer !== e.pointerId) return;
+    if (e.pointerId !== lookPointer) return;
 
     rotate(
         (e.clientX - lastX) * 1.7,
@@ -875,64 +1354,33 @@ renderer.domElement.addEventListener('pointermove', e => {
 });
 
 function stopLook(e) {
-    if (lookPointer === e.pointerId) {
+
+    if (e.pointerId === lookPointer) {
         lookPointer = null;
     }
 }
 
-renderer.domElement.addEventListener('pointerup', stopLook);
-renderer.domElement.addEventListener('pointercancel', stopLook);
-renderer.domElement.addEventListener('lostpointercapture', stopLook);
+canvas.addEventListener('pointerup', stopLook);
+canvas.addEventListener('pointercancel', stopLook);
+canvas.addEventListener('lostpointercapture', stopLook);
 
-// ========================
-// КЛАВИАТУРА
-// ========================
-
-const keys = {};
-
-addEventListener('keydown', e => {
-
-    keys[e.code] = true;
-
-    if (
-        ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].includes(e.code)
-    ) {
-        e.preventDefault();
-    }
-
-    if (e.repeat) return;
-
-    if (e.code === 'KeyE') collect();
-    if (e.code === 'KeyB') build();
-    if (e.code === 'Space') jump();
-});
-
-addEventListener('keyup', e => {
-    keys[e.code] = false;
-});
-
-// ========================
+// ====================
 // ДЖОЙСТИК
-// ========================
+// ====================
 
-let joyX = 0;
-let joyY = 0;
-let joyPointer = null;
+const joystick = $('joystick');
 
-const joystick = document.getElementById('joystick');
-const stick = document.getElementById('stick');
-
-function moveJoystick(e) {
+function moveJoy(e) {
 
     const rect = joystick.getBoundingClientRect();
 
     let x = e.clientX - rect.left - rect.width / 2;
     let y = e.clientY - rect.top - rect.height / 2;
 
-    const distance = Math.hypot(x, y);
+    const length = Math.hypot(x, y);
+
     const scale = Math.min(
-        1,
-        38 / Math.max(distance, 1)
+        1, 38 / Math.max(length, 1)
     );
 
     x *= scale;
@@ -941,7 +1389,7 @@ function moveJoystick(e) {
     joyX = x / 38;
     joyY = y / 38;
 
-    stick.style.transform =
+    $('stick').style.transform =
         `translate(${x}px, ${y}px)`;
 }
 
@@ -953,60 +1401,61 @@ joystick.addEventListener('pointerdown', e => {
 
     joystick.setPointerCapture(e.pointerId);
 
-    moveJoystick(e);
+    moveJoy(e);
 });
 
 joystick.addEventListener('pointermove', e => {
 
-    if (joyPointer === e.pointerId) {
-        moveJoystick(e);
-    }
+    if (e.pointerId === joyPointer) moveJoy(e);
 });
 
-function resetJoystick(e) {
+function stopJoy(e) {
 
-    if (joyPointer !== e.pointerId) return;
+    if (e.pointerId !== joyPointer) return;
 
     joyPointer = null;
     joyX = joyY = 0;
 
-    stick.style.transform = '';
+    $('stick').style.transform = '';
 }
 
-joystick.addEventListener('pointerup', resetJoystick);
-joystick.addEventListener('pointercancel', resetJoystick);
-joystick.addEventListener('lostpointercapture', resetJoystick);
+joystick.addEventListener('pointerup', stopJoy);
+joystick.addEventListener('pointercancel', stopJoy);
+joystick.addEventListener('lostpointercapture', stopJoy);
 
-addEventListener('blur', () => {
+$('sprint').addEventListener('pointerdown', e => {
 
-    Object.keys(keys).forEach(key => {
-        keys[key] = false;
-    });
+    sprintMobile = true;
 
-    joyX = joyY = 0;
-    joyPointer = null;
-    lookPointer = null;
-    stick.style.transform = '';
+    $('sprint').setPointerCapture(e.pointerId);
 });
 
-// ========================
+function stopSprint() {
+    sprintMobile = false;
+}
+
+$('sprint').addEventListener('pointerup', stopSprint);
+$('sprint').addEventListener('pointercancel', stopSprint);
+$('sprint').addEventListener('lostpointercapture', stopSprint);
+
+// ====================
 // ПРЫЖОК
-// ========================
+// ====================
 
 let verticalSpeed = 0;
 let grounded = true;
 
 function jump() {
 
-    if (!grounded) return;
+    if (!grounded || inventoryOpen) return;
 
-    verticalSpeed = 5;
+    verticalSpeed = 5.2;
     grounded = false;
 }
 
-// ========================
-// РАБОЧИЙ ПРИЦЕЛ
-// ========================
+// ====================
+// ПРИЦЕЛ И ДОБЫЧА
+// ====================
 
 const raycaster = new THREE.Raycaster();
 
@@ -1027,47 +1476,37 @@ function getTarget() {
 
     const objects = resources.map(r => r.object);
 
-    objects.push(...buildingMeshes);
+    objects.push(...buildingMeshes, ground);
 
     const hits = raycaster.intersectObjects(
-        objects,
-        true
+        objects, true
     );
 
-    if (!hits.length) return null;
-
-    return hits[0].object.userData.resource || null;
+    return hits[0]?.object.userData.resource || null;
 }
 
 function updateTarget() {
 
+    if (inventoryOpen) return;
+
     const target = getTarget();
 
-    const crosshair = document.getElementById('crosshair');
-    const label = document.getElementById('target');
+    $('crosshair').style.color =
+        target ? '#aaff77' : '#ffffff';
 
-    if (target) {
-
-        crosshair.style.color = '#aaff66';
-
-        label.textContent =
-            (target.type === 'wood' ? 'ДЕРЕВО' : 'КАМЕНЬ') +
-            ' | ' + target.hp + '/10';
-
-    } else {
-
-        crosshair.style.color = '#ffffff';
-        label.textContent = '';
-    }
+    $('target').textContent = target
+        ? (target.type === 'wood'
+            ? 'ДЕРЕВО'
+            : 'КАМЕНЬ') +
+            ' — ' + target.hp + '/10'
+        : '';
 }
-
-// ========================
-// ДОБЫЧА ПО 1 РЕСУРСУ
-// ========================
 
 let lastCollect = -Infinity;
 
 function collect() {
+
+    if (inventoryOpen) return;
 
     const now = performance.now();
 
@@ -1075,12 +1514,11 @@ function collect() {
 
     const target = getTarget();
 
-    if (!target) {
-        notify('Подойди ближе и наведи прицел');
-        return;
-    }
+    if (!target) return;
 
     lastCollect = now;
+
+    // Ровно один ресурс за клик
 
     state[target.type] += 1;
 
@@ -1088,10 +1526,12 @@ function collect() {
 
     state.damage[target.id] = target.hp;
 
+    const name = target.type === 'wood'
+        ? 'Дерево'
+        : 'Камень';
+
     notify(
-        target.type === 'wood'
-            ? '+1 ДЕРЕВО'
-            : '+1 КАМЕНЬ'
+        name + ' +1\nВсего: ' + state[target.type]
     );
 
     if (target.hp <= 0) {
@@ -1105,8 +1545,7 @@ function collect() {
         scene.remove(target.object);
 
         resources.splice(
-            resources.indexOf(target),
-            1
+            resources.indexOf(target), 1
         );
     }
 
@@ -1118,39 +1557,67 @@ function collect() {
     } catch {}
 }
 
-// ========================
-// ПОСТРОЙКА БАЗЫ
-// ========================
+// ====================
+// СТРОИТЕЛЬСТВО
+// ====================
 
 function build() {
 
+    if (inventoryOpen) return;
+
     if (state.wood < 20 || state.stone < 10) {
+
         notify('Недостаточно ресурсов');
+
         return;
     }
 
-    const x = camera.position.x - Math.sin(yaw) * 5;
-    const z = camera.position.z - Math.cos(yaw) * 5;
+    const x = camera.position.x -
+        Math.sin(yaw) * 5;
 
-    if (Math.abs(x) > 85 || Math.abs(z) > 85) {
+    const z = camera.position.z -
+        Math.cos(yaw) * 5;
+
+    if (Math.abs(x) > 85 ||
+        Math.abs(z) > 85) {
+
         notify('Здесь нельзя строить');
+
         return;
     }
 
-    if (state.bases.some(base =>
-        Math.abs(base.x - x) < 5 &&
-        Math.abs(base.z - z) < 5
+    if (state.bases.some(b =>
+        Math.abs(b.x - x) < 5 &&
+        Math.abs(b.z - z) < 5
     )) {
-        notify('Место уже занято');
+
+        notify('Место занято');
+
         return;
     }
 
-    if (resources.some(resource =>
-        Math.abs(resource.object.position.x - x) < 3.5 &&
-        Math.abs(resource.object.position.z - z) < 3.5
+    if (resources.some(r =>
+        Math.abs(r.object.position.x - x) < 3 &&
+        Math.abs(r.object.position.z - z) < 3
     )) {
-        notify('Убери деревья и камни');
+
+        notify('Освободи место для дома');
+
         return;
+    }
+
+    const floor = foundationHeight(x, z);
+
+    for (const dx of [-2, 0, 2]) {
+        for (const dz of [-2, 0, 2]) {
+
+            if (
+                floor - height(x + dx, z + dz) > .65
+            ) {
+                notify('Слишком крутой склон');
+                return;
+            }
+        }
     }
 
     state.wood -= 20;
@@ -1162,20 +1629,22 @@ function build() {
 
     save();
 
-    notify('БАЗА ПОСТРОЕНА!');
+    notify('Дом построен');
 }
 
-document.getElementById('collect').onclick = collect;
-document.getElementById('jump').onclick = jump;
-document.getElementById('build').onclick = build;
+$('collect').onclick = collect;
+$('jump').onclick = jump;
+$('build').onclick = build;
 
-updateHUD();
+$('buildInventory').onclick = () => {
 
-scene.updateMatrixWorld(true);
+    toggleInventory();
+    build();
+};
 
-// ========================
+// ====================
 // ИГРОВОЙ ЦИКЛ
-// ========================
+// ====================
 
 const clock = new THREE.Clock();
 
@@ -1185,100 +1654,136 @@ function animate() {
 
     requestAnimationFrame(animate);
 
-    const dt = Math.min(
-        clock.getDelta(),
-        0.05
-    );
+    const dt = Math.min(clock.getDelta(), .05);
 
-    let forward =
-        -joyY +
-        (keys.KeyW ? 1 : 0) -
-        (keys.KeyS ? 1 : 0);
+    if (!inventoryOpen) {
 
-    let side =
-        joyX +
-        (keys.KeyD ? 1 : 0) -
-        (keys.KeyA ? 1 : 0);
+        let forward =
+            -joyY +
+            (keys.KeyW ? 1 : 0) -
+            (keys.KeyS ? 1 : 0);
 
-    const length = Math.max(
-        1,
-        Math.hypot(forward, side)
-    );
+        let side =
+            joyX +
+            (keys.KeyD ? 1 : 0) -
+            (keys.KeyA ? 1 : 0);
 
-    forward /= length;
-    side /= length;
+        // Бег только строго вперёд
 
-    const speed = keys.ShiftLeft ? 7 : 4.5;
+        const sprintRequested =
+            keys.ShiftLeft ||
+            keys.ShiftRight ||
+            sprintMobile;
 
-    const dx = (
-        -Math.sin(yaw) * forward +
-        Math.cos(yaw) * side
-    ) * speed * dt;
+        const sprint =
+            sprintRequested &&
+            forward > .5 &&
+            Math.abs(side) < .1 &&
+            !keys.KeyA &&
+            !keys.KeyD &&
+            !keys.KeyS;
 
-    const dz = (
-        -Math.cos(yaw) * forward -
-        Math.sin(yaw) * side
-    ) * speed * dt;
+        if (sprint) side = 0;
 
-    // Столкновения по двум осям
+        const length = Math.max(
+            1, Math.hypot(forward, side)
+        );
 
-    if (canMove(
-        camera.position.x + dx,
-        camera.position.z
-    )) {
-        camera.position.x += dx;
-    }
+        forward /= length;
+        side /= length;
 
-    if (canMove(
-        camera.position.x,
-        camera.position.z + dz
-    )) {
-        camera.position.z += dz;
-    }
+        const speed = sprint ? 7.4 : 4.1;
 
-    // Гравитация
+        const dx = (
+            -Math.sin(yaw) * forward +
+            Math.cos(yaw) * side
+        ) * speed * dt;
 
-    if (!grounded) {
+        const dz = (
+            -Math.cos(yaw) * forward -
+            Math.sin(yaw) * side
+        ) * speed * dt;
 
-        verticalSpeed -= 12 * dt;
+        // Столкновения
 
-        camera.position.y += verticalSpeed * dt;
-
-        if (camera.position.y <= 1.8) {
-
-            camera.position.y = 1.8;
-            verticalSpeed = 0;
-            grounded = true;
+        if (canMove(
+            camera.position.x + dx,
+            camera.position.z
+        )) {
+            camera.position.x += dx;
         }
+
+        if (canMove(
+            camera.position.x,
+            camera.position.z + dz
+        )) {
+            camera.position.z += dz;
+        }
+
+        // Игрок следует за рельефом
+
+        const groundY = walkingHeight(
+            camera.position.x,
+            camera.position.z
+        ) + 1.75;
+
+        if (grounded) {
+
+            camera.position.y = groundY;
+
+        } else {
+
+            verticalSpeed -= 12 * dt;
+
+            camera.position.y +=
+                verticalSpeed * dt;
+
+            if (camera.position.y <= groundY) {
+
+                camera.position.y = groundY;
+                verticalSpeed = 0;
+                grounded = true;
+            }
+        }
+
+        // Изменение обзора во время бега
+
+        const desiredFov = sprint ? 82 : 75;
+
+        camera.fov = THREE.MathUtils.lerp(
+            camera.fov,
+            desiredFov,
+            dt * 5
+        );
+
+        camera.updateProjectionMatrix();
     }
 
     camera.rotation.set(
-        pitch,
-        yaw,
-        0,
-        'YXZ'
+        pitch, yaw, 0, 'YXZ'
     );
 
-    // Солнце и тени вокруг игрока
+    // Освещение вокруг игрока
 
     sun.position.set(
         camera.position.x + 35,
-        55,
+        camera.position.y + 55,
         camera.position.z + 25
     );
 
     sun.target.position.set(
         camera.position.x,
-        0,
+        camera.position.y - 1.75,
         camera.position.z
     );
 
+    sky.position.copy(camera.position);
+
     targetTimer += dt;
 
-    if (targetTimer > 0.12) {
+    if (targetTimer > .12) {
 
         updateTarget();
-
         targetTimer = 0;
     }
 
@@ -1291,13 +1796,20 @@ addEventListener('resize', () => {
 
     camera.updateProjectionMatrix();
 
-    renderer.setSize(
-        innerWidth,
-        innerHeight
-    );
+    renderer.setSize(innerWidth, innerHeight);
 });
 
-notify('RUST ISLAND V2 — ДОБРО ПОЖАЛОВАТЬ');
+if (mobile) {
+
+    $('hint').textContent =
+        'Джойстик — ходьба | Свайп — обзор';
+}
+
+updateInventory();
+
+scene.updateMatrixWorld(true);
+
+notify('RUST ISLAND V3');
 
 animate();
 
