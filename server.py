@@ -7,6 +7,7 @@ import time
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib import parse, request as urlrequest
 
 import uvicorn
 import websockets
@@ -22,7 +23,6 @@ logging.basicConfig(
     level=logging.INFO,
 )
 
-# Читаем и DEMO_FEED_URL, и WS_URL — сработает любая из двух переменных в Render
 WS_URL = (
     os.getenv("DEMO_FEED_URL")
     or os.getenv("WS_URL")
@@ -32,7 +32,9 @@ WS_URL = (
 DEMO_TOKEN = os.getenv("DEMO_TOKEN", "").strip()
 RAW_UID = os.getenv("DEMO_UID", "135017604").strip()
 DEMO_UID = int(RAW_UID) if RAW_UID.isdigit() else 135017604
-PORT = int(os.getenv("PORT", "10001"))
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+APP_URL = (os.getenv("RENDER_EXTERNAL_URL") or os.getenv("APP_URL") or "https://dealbot-rt2h.onrender.com").strip().rstrip("/")
+PORT = int(os.getenv("PORT", "10000"))
 BASE_DIR = Path(__file__).resolve().parent
 
 ALLOWED_SYMBOLS = {
@@ -57,7 +59,7 @@ subscribed_symbols: set[str] = set()
 pending_subs: asyncio.Queue[str] = asyncio.Queue()
 ws_connected = False
 ws_auth_sent = False
-last_raw_sample = ""
+last_raw_frames: deque[str] = deque(maxlen=10)
 
 
 def normalize_symbol(raw_sym: str) -> str:
@@ -71,10 +73,11 @@ def normalize_symbol(raw_sym: str) -> str:
     return clean if clean in ALLOWED_SYMBOLS else ""
 
 
-def _append_closed_candle(sym: str, minute_key: int, o: float, h: float, l: float, c: float):
+def _upsert_candle(sym: str, minute_key: int, o: float, h: float, l: float, c: float):
     dq = candles_store[sym]
     if dq and dq[-1]["time"] == minute_key * 60:
         existing = dq[-1]
+        existing["open"] = min(existing["open"], o) if False else existing["open"]
         existing["high"] = max(existing["high"], h)
         existing["low"] = min(existing["low"], l)
         existing["close"] = c
@@ -99,7 +102,7 @@ def record_tick(raw_symbol: str, price: float, ts: float):
 
     if cur is None or cur["minute"] != minute_key:
         if cur is not None:
-            _append_closed_candle(
+            _upsert_candle(
                 sym,
                 cur["minute"],
                 cur["open"],
@@ -120,24 +123,122 @@ def record_tick(raw_symbol: str, price: float, ts: float):
         cur["close"] = price
 
 
-def _parse_price(val):
-    if isinstance(val, dict):
-        for k in ("price", "p", "close", "c", "rate", "quote", "ask", "bid"):
-            if k in val and val[k] is not None:
-                return float(val[k])
+def _to_float(val):
+    if isinstance(val, bool) or val is None:
         return None
-    if val is None or isinstance(val, bool):
+    try:
+        num = float(val)
+        return num if num == num and abs(num) != float("inf") else None
+    except (TypeError, ValueError):
         return None
-    return float(val)
+
+
+def _extract_price_from_dict(d: dict):
+    for key in ("price", "p", "close", "c", "rate", "quote", "ask", "bid", "value", "val"):
+        if key in d:
+            p = _to_float(d[key])
+            if p is not None and p > 0:
+                return p
+    return None
+
+
+def _ingest_bars_list(raw_symbol: str, bars: list):
+    sym = normalize_symbol(raw_symbol)
+    if not sym:
+        return
+    for bar in bars:
+        if isinstance(bar, dict):
+            ts_raw = bar.get("time") or bar.get("timestamp") or bar.get("t")
+            c_val = _to_float(bar.get("close") if bar.get("close") is not None else bar.get("c"))
+            o_val = _to_float(bar.get("open") if bar.get("open") is not None else bar.get("o"))
+            h_val = _to_float(bar.get("high") if bar.get("high") is not None else bar.get("h"))
+            l_val = _to_float(bar.get("low") if bar.get("low") is not None else bar.get("l"))
+            ts_num = _to_float(ts_raw)
+            if ts_num is not None and c_val is not None and c_val > 0:
+                if ts_num > 1e12:
+                    ts_num /= 1000.0
+                o_final = o_val if o_val is not None else c_val
+                h_final = h_val if h_val is not None else max(o_final, c_val)
+                l_final = l_val if l_val is not None else min(o_final, c_val)
+                _upsert_candle(sym, int(ts_num // 60), o_final, h_final, l_final, c_val)
+        elif isinstance(bar, (list, tuple)) and len(bar) >= 2:
+            # Возможный формат [timestamp, open, close, high, low] или [timestamp, price]
+            ts_num = _to_float(bar[0])
+            if ts_num is None:
+                continue
+            if ts_num > 1e12:
+                ts_num /= 1000.0
+            nums = [_to_float(x) for x in bar[1:]]
+            valid = [x for x in nums if x is not None and x > 0]
+            if not valid:
+                continue
+            if len(valid) >= 4:
+                o_v, c_v, h_v, l_v = valid[0], valid[1], valid[2], valid[3]
+                _upsert_candle(sym, int(ts_num // 60), o_v, max(h_v, o_v, c_v), min(l_v, o_v, c_v), c_v)
+            else:
+                record_tick(sym, valid[-1], ts_num)
+
+
+def _walk_payload_for_ticks(node, default_sym: str = "", now_ts: float = 0.0):
+    if isinstance(node, dict):
+        sym = str(
+            node.get("asset")
+            or node.get("symbol")
+            or node.get("pair")
+            or node.get("s")
+            or default_sym
+            or ""
+        )
+        for list_key in ("candles", "history", "bars", "data", "quotes", "ticks"):
+            if isinstance(node.get(list_key), list):
+                if list_key in ("candles", "history", "bars"):
+                    _ingest_bars_list(sym, node[list_key])
+                else:
+                    for sub in node[list_key]:
+                        _walk_payload_for_ticks(sub, sym, now_ts)
+
+        price = _extract_price_from_dict(node)
+        if price is not None and normalize_symbol(sym):
+            ts_raw = node.get("time") or node.get("timestamp") or node.get("t")
+            ts_num = _to_float(ts_raw)
+            if ts_num is None:
+                ts_num = now_ts
+            elif ts_num > 1e12:
+                ts_num /= 1000.0
+            record_tick(sym, price, ts_num)
+
+        for k, v in node.items():
+            if k not in ("candles", "history", "bars", "data", "quotes", "ticks"):
+                if isinstance(v, (dict, list)):
+                    _walk_payload_for_ticks(v, sym, now_ts)
+
+    elif isinstance(node, (list, tuple)):
+        if len(node) >= 2 and isinstance(node[0], str) and normalize_symbol(node[0]):
+            sym = node[0]
+            ts_num = _to_float(node[1])
+            if ts_num is None:
+                ts_num = now_ts
+            elif ts_num > 1e12:
+                ts_num /= 1000.0
+            if len(node) >= 3:
+                p_val = _to_float(node[2])
+                if p_val is not None and p_val > 0:
+                    record_tick(sym, p_val, ts_num)
+                    return
+            _walk_payload_for_ticks(node[1:], sym, now_ts)
+            return
+
+        for item in node:
+            if isinstance(item, (dict, list, tuple)):
+                _walk_payload_for_ticks(item, default_sym, now_ts)
 
 
 def handle_incoming_message(raw_msg: str):
-    global last_raw_sample
     if raw_msg == "2":
         return "3"
 
     if raw_msg.startswith("42"):
-        last_raw_sample = raw_msg[:180]
+        last_raw_frames.append(raw_msg[:220])
         body = raw_msg[2:]
         try:
             parsed = json.loads(body)
@@ -147,35 +248,10 @@ def handle_incoming_message(raw_msg: str):
         if not isinstance(parsed, list) or len(parsed) < 2:
             return None
 
+        event_name = str(parsed[0] or "")
         payload = parsed[1]
         now_ts = time.time()
-        items = payload if isinstance(payload, list) else [payload]
-
-        for item in items:
-            if isinstance(item, dict):
-                sym = item.get("asset") or item.get("symbol") or item.get("pair") or ""
-                ts_val = item.get("time") or item.get("timestamp") or item.get("t") or now_ts
-                price_val = item
-            elif isinstance(item, (list, tuple)) and len(item) >= 2:
-                sym = str(item[0])
-                ts_val = item[1]
-                price_val = item[2] if len(item) >= 3 else None
-            else:
-                continue
-
-            try:
-                ts_num = float(ts_val)
-                if ts_num > 1e12:
-                    ts_num /= 1000.0
-            except (TypeError, ValueError):
-                ts_num = now_ts
-
-            try:
-                p_num = _parse_price(price_val)
-                if p_num is not None:
-                    record_tick(str(sym), p_num, ts_num)
-            except (TypeError, ValueError):
-                continue
+        _walk_payload_for_ticks(payload, default_sym=event_name, now_ts=now_ts)
 
     return None
 
@@ -184,6 +260,16 @@ async def request_symbol_subscription(symbol: str):
     sym = normalize_symbol(symbol)
     if sym and sym not in subscribed_symbols:
         await pending_subs.put(sym)
+
+
+async def _send_symbol_subscribe(ws, sym: str):
+    frames = [
+        f'42["changeSymbol",{json.dumps({"asset": sym, "period": 60})}]',
+        f'42["subscribe",{json.dumps({"asset": sym})}]',
+    ]
+    for fr in frames:
+        await ws.send(fr)
+        await asyncio.sleep(0.1)
 
 
 async def socket_worker():
@@ -213,7 +299,7 @@ async def socket_worker():
                 "isDemo": 1,
                 "uid": DEMO_UID,
                 "platform": 2,
-                "isFastHistory": False,
+                "isFastHistory": True,
                 "isOptimized": True,
             }
             auth_frame = f'42["auth",{json.dumps(auth_payload, separators=(",", ":"))}]'
@@ -230,7 +316,7 @@ async def socket_worker():
 
             async with websockets.connect(WS_URL, **connect_kwargs) as ws:
                 ws_connected = True
-                logging.info("Подключено к живому сокету: %s", WS_URL)
+                logging.info("Подключено к сокету: %s", WS_URL)
 
                 await ws.send("40")
                 await asyncio.sleep(0.3)
@@ -238,9 +324,8 @@ async def socket_worker():
                 ws_auth_sent = True
                 await asyncio.sleep(0.5)
 
-                for sym in ("EURUSD_otc", "EURUSD"):
-                    sub_frame = f'42["changeSymbol",{json.dumps({"asset": sym, "period": 60})}]'
-                    await ws.send(sub_frame)
+                for sym in ("EURUSD_otc", "EURUSD", "AUDCAD_otc", "USDJPY_otc"):
+                    await _send_symbol_subscribe(ws, sym)
                     subscribed_symbols.add(sym)
                     await asyncio.sleep(0.15)
 
@@ -248,8 +333,7 @@ async def socket_worker():
                     while True:
                         sym = await pending_subs.get()
                         if sym not in subscribed_symbols:
-                            frame = f'42["changeSymbol",{json.dumps({"asset": sym, "period": 60})}]'
-                            await ws.send(frame)
+                            await _send_symbol_subscribe(ws, sym)
                             subscribed_symbols.add(sym)
                             logging.info("Подписка на символ: %s", sym)
                         await asyncio.sleep(0.15)
@@ -274,15 +358,64 @@ async def socket_worker():
             break
         except Exception as exc:
             ws_connected = False
-            logging.warning("Ошибка сокета (%s), повтор через 10 сек", exc)
-            await asyncio.sleep(10)
+            logging.warning("Ошибка сокета (%s), повтор через 5 сек", exc)
+            await asyncio.sleep(5)
+
+
+def _tg_api_call(method: str, payload: dict):
+    if not BOT_TOKEN:
+        return None
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
+    data = json.dumps(payload).encode("utf-8")
+    req = urlrequest.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urlrequest.urlopen(req, timeout=8) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        logging.warning("Ошибка Telegram API (%s): %s", method, exc)
+        return None
+
+
+async def _register_webhook():
+    if not BOT_TOKEN or not APP_URL.startswith("https://"):
+        return
+    webhook_url = f"{APP_URL}/webhook"
+    await asyncio.to_thread(_tg_api_call, "setWebhook", {"url": webhook_url})
+    logging.info("Telegram webhook зарегистрирован: %s", webhook_url)
+
+
+async def telegram_webhook(request: Request):
+    if not BOT_TOKEN:
+        return JSONResponse({"ok": False, "error": "BOT_TOKEN not set"}, status_code=200)
+    try:
+        update = await request.json()
+    except Exception:
+        return JSONResponse({"ok": True})
+
+    msg = update.get("message") or update.get("edited_message")
+    if isinstance(msg, dict):
+        chat_id = (msg.get("chat") or {}).get("id")
+        text = (msg.get("text") or "").strip()
+        if chat_id and text.startswith("/start"):
+            reply_payload = {
+                "chat_id": chat_id,
+                "text": "DealBot запущен. Открой мини-приложение для анализа 1m свечей и учёта сделок.",
+                "reply_markup": {
+                    "inline_keyboard": [[
+                        {"text": "Открыть DealBot", "web_app": {"url": f"{APP_URL}/"}}
+                    ]]
+                },
+            }
+            await asyncio.to_thread(_tg_api_call, "sendMessage", reply_payload)
+
+    return JSONResponse({"ok": True})
 
 
 async def index_endpoint(request: Request):
     html_path = BASE_DIR / "index.html"
     if html_path.exists():
         return FileResponse(html_path, media_type="text/html; charset=utf-8")
-    return JSONResponse({"ok": True, "service": "DealBot Live Feed"})
+    return JSONResponse({"ok": True, "service": "DealBot"})
 
 
 async def health_endpoint(request: Request):
@@ -295,19 +428,20 @@ async def health_endpoint(request: Request):
     fresh_ticks = {
         sym: round(now - ts, 1)
         for sym, ts in last_tick_time.items()
-        if now - ts < 120
+        if now - ts < 180
     }
     return JSONResponse({
         "ok": True,
-        "ws_url_host": WS_URL.split("/")[2] if "://" in WS_URL else WS_URL,
+        "ws_url": WS_URL,
         "token_loaded": bool(DEMO_TOKEN),
+        "bot_token_loaded": bool(BOT_TOKEN),
         "uid": DEMO_UID,
         "ws_connected": ws_connected,
         "ws_auth_sent": ws_auth_sent,
-        "subscribed_count": len(subscribed_symbols),
-        "live_candle_counts": live_counts,
+        "subscribed_symbols": sorted(subscribed_symbols),
+        "candle_counts": live_counts,
         "last_tick_age_sec": fresh_ticks,
-        "last_raw_sample": last_raw_sample,
+        "last_raw_frames": list(last_raw_frames),
     })
 
 
@@ -339,7 +473,6 @@ async def candles_endpoint(request: Request):
     return JSONResponse({
         "symbol": symbol,
         "timeframe": "1m",
-        "source": "live_stream",
         "ws_connected": ws_connected,
         "last_tick_age_sec": age,
         "candles": selected,
@@ -348,15 +481,17 @@ async def candles_endpoint(request: Request):
 
 @asynccontextmanager
 async def lifespan(app):
-    task = asyncio.create_task(socket_worker())
+    ws_task = asyncio.create_task(socket_worker())
+    wh_task = asyncio.create_task(_register_webhook())
     try:
         yield
     finally:
-        task.cancel()
-        try:
-            await task
-        except asyncio.CancelledError:
-            pass
+        for t in (ws_task, wh_task):
+            t.cancel()
+            try:
+                await t
+            except asyncio.CancelledError:
+                pass
 
 
 app = Starlette(
@@ -364,12 +499,13 @@ app = Starlette(
         Middleware(
             CORSMiddleware,
             allow_origins=["*"],
-            allow_methods=["GET", "OPTIONS"],
+            allow_methods=["GET", "POST", "OPTIONS"],
             allow_headers=["*"],
         )
     ],
     routes=[
         Route("/", index_endpoint, methods=["GET"]),
+        Route("/webhook", telegram_webhook, methods=["POST"]),
         Route("/health", health_endpoint, methods=["GET"]),
         Route("/api/candles", candles_endpoint, methods=["GET"]),
         Route("/candles", candles_endpoint, methods=["GET"]),
