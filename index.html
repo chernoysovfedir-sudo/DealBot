@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>RUST ISLAND V3.1</title>
+<title>RUST ISLAND V5</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -26,6 +26,19 @@ canvas {
     position: fixed;
     inset: 0;
     display: block;
+}
+
+button {
+    background: #353b30;
+    color: white;
+    border: 1px solid #6d7862;
+    padding: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:active {
+    background: #a24b32;
 }
 
 #logo {
@@ -72,35 +85,23 @@ canvas {
     white-space: pre-line;
     pointer-events: none;
     transition: opacity .2s;
-}
-
-#hint {
-    position: fixed;
-    bottom: 15px;
-    width: 100%;
-    text-align: center;
-    font-size: 12px;
-    text-shadow: 1px 2px black;
-    pointer-events: none;
-}
-
-button {
-    background: #353b30;
-    color: white;
-    border: 1px solid #6d7862;
-    padding: 13px 17px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-button:active {
-    background: #a24b32;
+    z-index: 110;
 }
 
 #inventoryButton {
     position: fixed;
     right: 15px;
     top: 15px;
+}
+
+#hint {
+    position: fixed;
+    bottom: 12px;
+    width: 100%;
+    text-align: center;
+    font-size: 12px;
+    text-shadow: 1px 2px black;
+    pointer-events: none;
 }
 
 #inventory {
@@ -110,8 +111,8 @@ button:active {
     display: none;
     align-items: center;
     justify-content: center;
-    background: #080b08b8;
-    backdrop-filter: blur(4px);
+    background: #080b08c9;
+    backdrop-filter: blur(5px);
 }
 
 #inventory.open {
@@ -119,11 +120,14 @@ button:active {
 }
 
 .inventory-panel {
-    width: min(92%, 650px);
-    padding: 24px;
+    width: min(94%, 700px);
+    max-height: 95vh;
+    overflow: auto;
+    padding: 20px;
     background: #20251f;
     border: 1px solid #626b59;
     box-shadow: 0 10px 50px #0008;
+    touch-action: pan-y;
 }
 
 .inventory-header {
@@ -136,40 +140,29 @@ button:active {
 
 .inventory-header h2 {
     margin: 0;
-    letter-spacing: 3px;
     font-size: 19px;
+    letter-spacing: 3px;
 }
 
 .subtitle {
     color: #919b88;
     font-size: 12px;
-    margin: 18px 0 10px;
+    margin: 15px 0 8px;
 }
 
 .slots {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
 }
 
 .slot {
-    aspect-ratio: 1;
+    min-height: 76px;
     background: #30372d;
     border: 1px solid #505b48;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.slot-name {
-    font-size: 12px;
-    color: #bec8b6;
-}
-
-.slot-amount {
-    font-size: 26px;
-    font-weight: bold;
+    padding: 5px;
+    position: relative;
+    text-align: center;
 }
 
 .slot.empty {
@@ -177,18 +170,135 @@ button:active {
     border-color: #333b31;
 }
 
+.slot-name {
+    font-size: 10px;
+    color: #bec8b6;
+}
+
+.slot-amount {
+    position: absolute;
+    bottom: 4px;
+    right: 5px;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.itemicon {
+    width: 52px;
+    height: 48px;
+    max-width: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(2px 3px 2px #0006);
+}
+
+#craft {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.craft-item {
+    flex: 1;
+    min-width: 115px;
+    background: #343b30;
+}
+
+.craft-item img {
+    display: block;
+    margin: auto;
+}
+
+.craft-item small {
+    display: block;
+    margin-top: 5px;
+    color: #b9c1af;
+}
+
+#tools {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+#tools button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#tools button.moving {
+    border-color: #e8bd78;
+    background: #66563b;
+}
+
+#hotbar {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    z-index: 5;
+}
+
+#inventoryHot {
+    display: flex;
+    gap: 4px;
+}
+
+.hot {
+    width: clamp(38px, 9vw, 65px);
+    height: 62px;
+    padding: 5px;
+    background: #252b23dd;
+    border: 1px solid #7c8575;
+    position: relative;
+}
+
+.hot.active {
+    border: 2px solid #e8bd78;
+    background: #585c43ee;
+}
+
+.hot small {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    color: #ddd;
+    font-size: 11px;
+}
+
+#held {
+    position: fixed;
+    right: 12%;
+    bottom: 12%;
+    width: 150px;
+    height: 220px;
+    pointer-events: none;
+    transform: rotate(-25deg);
+    filter: drop-shadow(4px 5px 4px #0007);
+}
+
+#held img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 #buildInventory {
     width: 100%;
-    margin-top: 20px;
+    margin-top: 14px;
     background: #925039;
 }
 
 #joystick {
     position: fixed;
     left: 22px;
-    bottom: 35px;
-    width: 125px;
-    height: 125px;
+    bottom: 70px;
+    width: 120px;
+    height: 120px;
     border-radius: 50%;
     background: #1117;
     border: 2px solid #ffffff55;
@@ -196,10 +306,10 @@ button:active {
 
 #stick {
     position: absolute;
-    top: 37px;
-    left: 37px;
-    width: 47px;
-    height: 47px;
+    top: 35px;
+    left: 35px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: #ffffff88;
     pointer-events: none;
@@ -207,30 +317,40 @@ button:active {
 
 #actions {
     position: fixed;
-    bottom: 35px;
+    bottom: 80px;
     right: 15px;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-@media (pointer: fine) {
+@media(pointer: fine) {
     #joystick, #actions {
         display: none;
     }
 }
 
-@media (max-width: 450px) {
-    .slot {
-        padding: 6px;
+@media(pointer: coarse) {
+    #hotbar {
+        bottom: 5px;
     }
 
-    .slot-amount {
-        font-size: 21px;
+    #hint {
+        display: none;
+    }
+
+    #held {
+        right: 25%;
+        width: 85px;
+        height: 125px;
     }
 
     #logo {
         font-size: 16px;
+    }
+
+    .inventory-panel {
+        padding: 12px;
     }
 }
 </style>
@@ -238,57 +358,70 @@ button:active {
 
 <body>
 
-<div id="logo">RUST ISLAND V3.1</div>
+<div id="logo">RUST ISLAND V5</div>
 <div id="crosshair">+</div>
 <div id="target"></div>
 <div id="message">Загрузка мира...</div>
+<div id="held"></div>
+<div id="hotbar"></div>
 
 <button id="inventoryButton">ИНВЕНТАРЬ [Q]</button>
 
 <div id="inventory">
-    <div class="inventory-panel">
+<div class="inventory-panel">
 
-        <div class="inventory-header">
-            <h2>ИНВЕНТАРЬ</h2>
-            <button id="closeInventory">X</button>
+    <div class="inventory-header">
+        <h2>ИНВЕНТАРЬ</h2>
+        <button id="closeInventory">X</button>
+    </div>
+
+    <div class="subtitle">РЕСУРСЫ</div>
+
+    <div class="slots" id="resourceSlots">
+
+        <div class="slot">
+            <div class="slot-name">Дерево</div>
+            <div class="slot-amount" id="wood">0</div>
         </div>
 
-        <div class="subtitle">РЕСУРСЫ</div>
-
-        <div class="slots">
-
-            <div class="slot">
-                <div class="slot-name">Дерево</div>
-                <div class="slot-amount" id="wood">0</div>
-            </div>
-
-            <div class="slot">
-                <div class="slot-name">Камень</div>
-                <div class="slot-amount" id="stone">0</div>
-            </div>
-
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-            <div class="slot empty"></div>
-
-        </div>
-
-        <button id="buildInventory">
-            ПОСТРОИТЬ ДОМ — 20 дерева / 10 камня
-        </button>
-
-        <div class="subtitle">
-            Q — закрыть инвентарь
+        <div class="slot">
+            <div class="slot-name">Камень</div>
+            <div class="slot-amount" id="stone">0</div>
         </div>
 
     </div>
+
+    <div class="subtitle">КРАФТ</div>
+
+    <div id="craft">
+
+        <button class="craft-item" id="craftAxe">
+            Каменный топор
+            <small>5 дерева / 3 камня</small>
+        </button>
+
+        <button class="craft-item" id="craftPick">
+            Каменная кирка
+            <small>3 дерева / 5 камня</small>
+        </button>
+
+    </div>
+
+    <div class="subtitle">ИНСТРУМЕНТЫ</div>
+
+    <div id="tools"></div>
+
+    <div class="subtitle">
+        Выбери инструмент и нажми на быстрый слот
+    </div>
+
+    <div id="inventoryHot"></div>
+
+    <button id="buildInventory">
+        ПОСТРОИТЬ ДОМ — 20 дерева / 10 камня
+    </button>
+
+</div>
 </div>
 
 <div id="joystick">
@@ -303,7 +436,7 @@ button:active {
 </div>
 
 <div id="hint">
-    WASD — ходьба | ЛКМ — добыча | Q — инвентарь
+    WASD — ходьба | ЛКМ — добыча | Q — инвентарь | 1–6 — инструменты
 </div>
 
 <script type="module">
@@ -324,7 +457,10 @@ tg?.disableVerticalSwipes?.();
 
 const mobile = matchMedia('(pointer: coarse)').matches;
 
-// 3D МИР
+// НАСТРОЙКИ МИРА
+
+const MAP_SIZE = 520;
+const MAP_LIMIT = 180;
 
 const scene = new THREE.Scene();
 
@@ -351,7 +487,6 @@ renderer.setSize(innerWidth, innerHeight);
 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -377,7 +512,6 @@ sun.shadow.camera.top = 40;
 sun.shadow.camera.bottom = -40;
 sun.shadow.camera.near = 1;
 sun.shadow.camera.far = 150;
-
 sun.shadow.bias = -.0003;
 sun.shadow.normalBias = .04;
 
@@ -388,6 +522,7 @@ scene.add(sun.target);
 
 const sky = new THREE.Mesh(
     new THREE.SphereGeometry(270, 32, 20),
+
     new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
@@ -408,8 +543,7 @@ const sky = new THREE.Mesh(
                 vPos = position;
 
                 gl_Position = projectionMatrix *
-                    modelViewMatrix *
-                    vec4(position, 1.0);
+                modelViewMatrix * vec4(position, 1.0);
             }
         `,
 
@@ -419,9 +553,7 @@ const sky = new THREE.Mesh(
             varying vec3 vPos;
 
             void main() {
-                float h = max(
-                    normalize(vPos).y, 0.0
-                );
+                float h = max(normalize(vPos).y, 0.0);
 
                 gl_FragColor = vec4(
                     mix(bottomColor, topColor,
@@ -434,7 +566,7 @@ const sky = new THREE.Mesh(
 
 scene.add(sky);
 
-// РЕЛЬЕФ
+// ГЛАДКИЙ РЕЛЬЕФ
 
 function height(x, z) {
 
@@ -450,9 +582,7 @@ function height(x, z) {
         Math.sin((x + z) * .091) * .85 +
         Math.cos((x - z) * .16) * .35;
 
-    const edge = Math.max(
-        0, distance - 95
-    );
+    const edge = Math.max(0, distance - 190);
 
     const mountains =
         edge * .32 *
@@ -483,7 +613,7 @@ function texture(type) {
         roof: [83, 76, 62]
     };
 
-    const color = colors[type];
+    const base = colors[type];
     const image = ctx.createImageData(size, size);
 
     for (let y = 0; y < size; y++) {
@@ -500,20 +630,22 @@ function texture(type) {
             if (type === 'bark') {
 
                 n += Math.sin(
-                    x * .22 + Math.sin(y * .025) * 2
+                    x * .22 +
+                    Math.sin(y * .025) * 2
                 ) * 22;
             }
 
             if (type === 'wood') {
 
                 n += Math.sin(
-                    y * .22 + Math.sin(x * .02)
+                    y * .22 +
+                    Math.sin(x * .02)
                 ) * 13;
             }
 
-            image.data[i] = color[0] + n;
-            image.data[i + 1] = color[1] + n;
-            image.data[i + 2] = color[2] + n;
+            image.data[i] = base[0] + n;
+            image.data[i + 1] = base[1] + n;
+            image.data[i + 2] = base[2] + n;
             image.data[i + 3] = 255;
         }
     }
@@ -558,7 +690,7 @@ function texture(type) {
 
     if (type === 'grass' || type === 'leaves') {
 
-        for (let i = 0; i < 4000; i++) {
+        for (let i = 0; i < 6000; i++) {
 
             ctx.globalAlpha = .35;
 
@@ -600,13 +732,12 @@ function makeMaterial(type, bump = .05) {
         roughness: .95,
         metalness: 0,
         transparent: false,
-        opacity: 1,
-        depthWrite: true
+        opacity: 1
     });
 }
 
 const materials = {
-    grass: makeMaterial('grass', .10),
+    grass: makeMaterial('grass', .12),
     bark: makeMaterial('bark', .08),
     leaves: makeMaterial('leaves', .025),
     stone: makeMaterial('stone', .1),
@@ -614,16 +745,17 @@ const materials = {
     roof: makeMaterial('roof', .05)
 };
 
-materials.grass.map.repeat.set(65, 65);
+materials.grass.map.repeat.set(130, 130);
 
 function mesh(
-    geometry, mat, x, y, z, parent = scene
+    geometry, material, x, y, z, parent = scene
 ) {
 
-    const object = new THREE.Mesh(geometry, mat);
+    const object = new THREE.Mesh(
+        geometry, material
+    );
 
     object.position.set(x, y, z);
-
     object.castShadow = true;
     object.receiveShadow = true;
 
@@ -632,18 +764,20 @@ function mesh(
     return object;
 }
 
-// ЗЕМЛЯ БЕЗ ОБЪЁМНОЙ ТРАВЫ
+// СОЗДАНИЕ ЗЕМЛИ
 
 const terrainGeometry = new THREE.PlaneGeometry(
-    260, 260, 160, 160
+    MAP_SIZE, MAP_SIZE, 260, 260
 );
 
 terrainGeometry.rotateX(-Math.PI / 2);
 
 const positions = terrainGeometry.attributes.position;
-const terrainColors = [];
+const normals = terrainGeometry.attributes.normal;
 
+const terrainColors = [];
 const color = new THREE.Color();
+const normal = new THREE.Vector3();
 
 for (let i = 0; i < positions.count; i++) {
 
@@ -661,7 +795,22 @@ for (let i = 0; i < positions.count; i++) {
     terrainColors.push(
         color.r, color.g, color.b
     );
+
+    const e = .1;
+
+    normal.set(
+        height(x-e,z)-height(x+e,z),
+        2*e,
+        height(x,z-e)-height(x,z+e)
+    ).normalize();
+
+    normals.setXYZ(
+        i, normal.x, normal.y, normal.z
+    );
 }
+
+normals.needsUpdate = true;
+positions.needsUpdate = true;
 
 terrainGeometry.setAttribute(
     'color',
@@ -669,8 +818,6 @@ terrainGeometry.setAttribute(
         terrainColors, 3
     )
 );
-
-terrainGeometry.computeVertexNormals();
 
 materials.grass.vertexColors = true;
 
@@ -682,45 +829,31 @@ const ground = mesh(
 
 ground.castShadow = false;
 
-// СОХРАНЕНИЕ ПРОГРЕССА
+// СОХРАНЕНИЕ
 
 let state = {
     wood: 0,
     stone: 0,
     bases: [],
     collected: [],
-    damage: {}
+    damage: {},
+    tools: [],
+    hotbar: [null,null,null,null,null,null],
+    picked: []
 };
 
 try {
 
     const old = JSON.parse(
-        localStorage.getItem('rust_island_v1')
+        localStorage.getItem('rust_island_v5')
     );
 
     if (old) state = {...state, ...old};
 
 } catch {}
 
-function updateInventory() {
-
-    $('wood').textContent = state.wood;
-    $('stone').textContent = state.stone;
-}
-
-function save() {
-
-    try {
-
-        localStorage.setItem(
-            'rust_island_v1',
-            JSON.stringify(state)
-        );
-
-    } catch {}
-
-    updateInventory();
-}
+let selected = 0;
+let moving = null;
 
 let messageTimer;
 
@@ -738,14 +871,327 @@ function notify(text) {
     }, 2200);
 }
 
+// ИКОНКИ ПРЕДМЕТОВ
+
+const names = {
+    wood: 'Дерево',
+    stone: 'Камень',
+    axe: 'Каменный топор',
+    pick: 'Каменная кирка'
+};
+
+const shapes = {
+
+wood: `
+<path d="M7 43L35 8 56 20 29 56Z"
+fill="#88603b" stroke="#493521" stroke-width="3"/>
+
+<path d="M12 43L39 13M19 47L46 17M23 51L51 22"
+stroke="#c39a65" stroke-width="3"/>
+
+<ellipse cx="18" cy="49" rx="12" ry="8"
+transform="rotate(35 18 49)"
+fill="#c4a06b" stroke="#715033" stroke-width="2"/>
+`,
+
+stone: `
+<path d="M5 42L15 18 39 8 59 28 50 52 23 59Z"
+fill="#858781" stroke="#424740" stroke-width="3"/>
+
+<path d="M15 18L34 29 39 8Z" fill="#b7b9af"/>
+
+<path d="M34 29L50 52 59 28Z" fill="#626860"/>
+
+<path d="M5 42L23 59 34 29Z" fill="#939990"/>
+`,
+
+axe: `
+<path d="M17 59L38 12"
+stroke="#49341e" stroke-width="12"/>
+
+<path d="M17 59L38 12"
+stroke="#986b3c" stroke-width="8"/>
+
+<path d="M27 10L50 4 60 22 39 31 27 23Z"
+fill="#92958d" stroke="#454941" stroke-width="3"/>
+
+<path d="M50 4L60 22 48 26Z"
+fill="#c0c3b8"/>
+
+<path d="M30 17L43 24M32 12L45 19"
+stroke="#b69b70" stroke-width="3"/>
+`,
+
+pick: `
+<path d="M18 59L37 15"
+stroke="#49341e" stroke-width="12"/>
+
+<path d="M18 59L37 15"
+stroke="#986b3c" stroke-width="8"/>
+
+<path d="M5 18Q30 -5 60 22L48 18 34 13 20 16Z"
+fill="#969991" stroke="#454941" stroke-width="3"/>
+
+<path d="M30 12L42 18"
+stroke="#b69b70" stroke-width="5"/>
+`
+
+};
+
+function icon(type) {
+
+    const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" ' +
+        'viewBox="0 0 64 64">' +
+        shapes[type] +
+        '</svg>';
+
+    return '<img class="itemicon" ' +
+        'alt="' + names[type] + '" ' +
+        'src="data:image/svg+xml,' +
+        encodeURIComponent(svg) + '">';
+}
+
+for (let i = 0; i < 16; i++) {
+
+    const slot = document.createElement('div');
+
+    slot.className = 'slot empty';
+
+    $('resourceSlots').append(slot);
+}
+
+$('craftAxe').insertAdjacentHTML(
+    'afterbegin', icon('axe')
+);
+
+$('craftPick').insertAdjacentHTML(
+    'afterbegin', icon('pick')
+);
+
+// ИНВЕНТАРЬ И БЫСТРЫЕ СЛОТЫ
+
+function equip(i) {
+
+    selected = i;
+    updateInventory();
+}
+
+function put(i, type) {
+
+    if (!state.tools.includes(type)) return;
+
+    const old = state.hotbar.indexOf(type);
+
+    if (old >= 0) {
+
+        const replaced = state.hotbar[i];
+
+        state.hotbar[old] = replaced;
+    }
+
+    state.hotbar[i] = type;
+
+    moving = null;
+
+    save();
+}
+
+function updateInventory() {
+
+    $('wood').textContent = state.wood;
+    $('stone').textContent = state.stone;
+
+    for (const type of ['wood','stone']) {
+
+        const el = $(type).parentElement;
+
+        if (!el.querySelector('img')) {
+
+            el.querySelector('.slot-name')
+                .insertAdjacentHTML(
+                    'afterend', icon(type)
+                );
+        }
+    }
+
+    $('tools').innerHTML = '';
+
+    for (const type of state.tools) {
+
+        const b = document.createElement('button');
+
+        b.innerHTML = icon(type) + names[type];
+
+        b.draggable = true;
+
+        if (moving === type) {
+            b.classList.add('moving');
+        }
+
+        b.onclick = () => {
+
+            moving = type;
+
+            updateInventory();
+
+            notify('Выбери быстрый слот');
+        };
+
+        b.ondragstart = e => {
+
+            e.dataTransfer.setData(
+                'text/plain', type
+            );
+        };
+
+        $('tools').append(b);
+    }
+
+    for (const id of ['hotbar','inventoryHot']) {
+
+        const root = $(id);
+
+        root.innerHTML = '';
+
+        for (let i = 0; i < 6; i++) {
+
+            const type = state.hotbar[i];
+
+            const b = document.createElement('button');
+
+            b.className =
+                'hot' +
+                (selected === i ? ' active' : '');
+
+            b.innerHTML =
+                '<small>' + (i+1) + '</small>' +
+                (type ? icon(type) : '');
+
+            b.onclick = () => {
+
+                if (id === 'inventoryHot') {
+
+                    if (moving) {
+
+                        put(i, moving);
+
+                    } else if (type) {
+
+                        state.hotbar[i] = null;
+                        save();
+                    }
+
+                } else {
+
+                    equip(i);
+                }
+            };
+
+            if (type && id === 'inventoryHot') {
+
+                b.draggable = true;
+
+                b.ondragstart = e => {
+
+                    e.dataTransfer.setData(
+                        'text/plain', type
+                    );
+                };
+            }
+
+            b.ondragover = e => {
+                e.preventDefault();
+            };
+
+            b.ondrop = e => {
+
+                e.preventDefault();
+
+                put(
+                    i,
+                    e.dataTransfer.getData('text/plain')
+                );
+            };
+
+            root.append(b);
+        }
+    }
+
+    const equipped = state.hotbar[selected];
+
+    $('held').innerHTML =
+        equipped ? icon(equipped) : '';
+}
+
+function save() {
+
+    try {
+
+        localStorage.setItem(
+            'rust_island_v5',
+            JSON.stringify(state)
+        );
+
+    } catch {}
+
+    updateInventory();
+}
+
+// КРАФТ
+
+function craft(type, wood, stone) {
+
+    if (state.tools.includes(type)) {
+
+        notify('Инструмент уже есть');
+
+        return;
+    }
+
+    if (
+        state.wood < wood ||
+        state.stone < stone
+    ) {
+
+        notify('Недостаточно ресурсов');
+
+        return;
+    }
+
+    state.wood -= wood;
+    state.stone -= stone;
+
+    state.tools.push(type);
+
+    const free = state.hotbar.indexOf(null);
+
+    if (free >= 0) {
+
+        state.hotbar[free] = type;
+    }
+
+    save();
+
+    notify('Создан: ' + names[type]);
+}
+
+$('craftAxe').onclick = () => {
+    craft('axe', 5, 3);
+};
+
+$('craftPick').onclick = () => {
+    craft('pick', 3, 5);
+};
+
 // СТОЛКНОВЕНИЯ
 
 const colliders = [];
 
-function addCollider(x, z, w, d) {
+function addCollider(x,z,w,d) {
 
     const c = {
-        x, z, w, d,
+        x,z,w,d,
         active: true
     };
 
@@ -754,11 +1200,11 @@ function addCollider(x, z, w, d) {
     return c;
 }
 
-function canMove(x, z) {
+function canMove(x,z) {
 
     if (
-        Math.abs(x) > 90 ||
-        Math.abs(z) > 90
+        Math.abs(x) > MAP_LIMIT ||
+        Math.abs(z) > MAP_LIMIT
     ) return false;
 
     for (const c of colliders) {
@@ -766,15 +1212,15 @@ function canMove(x, z) {
         if (!c.active) continue;
 
         if (
-            Math.abs(x - c.x) < c.w / 2 + .28 &&
-            Math.abs(z - c.z) < c.d / 2 + .28
+            Math.abs(x-c.x) < c.w/2+.28 &&
+            Math.abs(z-c.z) < c.d/2+.28
         ) return false;
     }
 
     return true;
 }
 
-// ДЕРЕВЬЯ И КАМНИ
+// ГЕНЕРАЦИЯ МИРА
 
 let seed = 76543;
 
@@ -788,16 +1234,19 @@ function random() {
 }
 
 const resources = [];
+const loose = [];
+const floors = [];
+const buildingMeshes = [];
 
-function tree(x, z, id) {
+// ДЕРЕВЬЯ
+
+function tree(x,z,id) {
 
     if (state.collected.includes(id)) return;
 
     const group = new THREE.Group();
 
-    group.position.set(
-        x, height(x, z), z
-    );
+    group.position.set(x,height(x,z),z);
 
     scene.add(group);
 
@@ -808,42 +1257,36 @@ function tree(x, z, id) {
 
     mesh(
         new THREE.CylinderGeometry(
-            .12, .32, 5.6, 10
+            .12,.32,5.6,10
         ),
         materials.bark,
-        0, 2.8, 0,
+        0,2.8,0,
         group
     );
 
-    // Корни
-
     for (let i = 0; i < 5; i++) {
 
-        const angle = i / 5 * Math.PI * 2;
+        const angle = i/5*Math.PI*2;
 
         const root = mesh(
             new THREE.CylinderGeometry(
-                .06, .13, .8, 6
+                .06,.13,.8,6
             ),
             materials.bark,
-            Math.cos(angle) * .25,
+            Math.cos(angle)*.25,
             .12,
-            Math.sin(angle) * .25,
+            Math.sin(angle)*.25,
             group
         );
 
-        root.rotation.z = Math.PI / 3;
+        root.rotation.z = Math.PI/3;
         root.rotation.y = angle;
     }
 
-    // Крона
-
     for (let i = 0; i < 6; i++) {
 
-        const radius = 1.75 - i * .23;
-
         const geometry = new THREE.ConeGeometry(
-            radius, 2.1, 12, 3
+            1.75-i*.23,2.1,12,3
         );
 
         const p = geometry.attributes.position;
@@ -853,13 +1296,13 @@ function tree(x, z, id) {
             const px = p.getX(j);
             const pz = p.getZ(j);
 
-            const angle = Math.atan2(pz, px);
+            const angle = Math.atan2(pz,px);
 
-            const irregular =
-                1 + Math.sin(angle * 7 + i) * .12;
+            const n =
+                1+Math.sin(angle*7+i)*.12;
 
-            p.setX(j, px * irregular);
-            p.setZ(j, pz * irregular);
+            p.setX(j,px*n);
+            p.setZ(j,pz*n);
         }
 
         geometry.computeVertexNormals();
@@ -867,13 +1310,11 @@ function tree(x, z, id) {
         const crown = mesh(
             geometry,
             materials.leaves,
-            0,
-            2.2 + i * .73,
-            0,
+            0,2.2+i*.73,0,
             group
         );
 
-        crown.rotation.y = i * .7;
+        crown.rotation.y = i*.7;
     }
 
     const r = {
@@ -882,7 +1323,7 @@ function tree(x, z, id) {
         object: group,
         hp: state.damage[id] ?? 10,
         collider: addCollider(
-            x, z, .8 * size, .8 * size
+            x,z,.8*size,.8*size
         )
     };
 
@@ -896,13 +1337,14 @@ function tree(x, z, id) {
     resources.push(r);
 }
 
-function rock(x, z, id) {
+// БОЛЬШИЕ КАМНИ
+
+function rock(x,z,id) {
 
     if (state.collected.includes(id)) return;
 
-    const geometry = new THREE.IcosahedronGeometry(
-        1, 2
-    );
+    const geometry =
+        new THREE.IcosahedronGeometry(1,2);
 
     const p = geometry.attributes.position;
 
@@ -912,13 +1354,11 @@ function rock(x, z, id) {
         const y = p.getY(i);
         const z = p.getZ(i);
 
-        const n = 1 +
-            Math.sin(x * 7 + z * 4) *
-            Math.cos(y * 8) * .17;
+        const n =
+            1+Math.sin(x*7+z*4) *
+            Math.cos(y*8)*.17;
 
-        p.setXYZ(
-            i, x * n, y * n, z * n
-        );
+        p.setXYZ(i,x*n,y*n,z*n);
     }
 
     geometry.computeVertexNormals();
@@ -926,18 +1366,19 @@ function rock(x, z, id) {
     const object = mesh(
         geometry,
         materials.stone,
-        x, height(x, z) + .65, z
+        x,height(x,z)+.65,z
     );
 
-    object.scale.set(1.4, 1.05, 1.15);
-    object.rotation.y = id * .73;
+    object.scale.set(1.4,1.05,1.15);
+
+    object.rotation.y = id*.73;
 
     const r = {
         id,
         type: 'stone',
         object,
         hp: state.damage[id] ?? 10,
-        collider: addCollider(x, z, 2.2, 2)
+        collider: addCollider(x,z,2.2,2)
     };
 
     object.userData.resource = r;
@@ -945,67 +1386,305 @@ function rock(x, z, id) {
     resources.push(r);
 }
 
-// Генерация ресурсов
+for (let i = 0; i < 580; i++) {
 
-for (let i = 0; i < 145; i++) {
+    const x = (random()-.5)*340;
+    const z = (random()-.5)*340;
 
-    const x = (random() - .5) * 170;
-    const z = (random() - .5) * 170;
+    if (Math.hypot(x,z)<5) continue;
 
-    if (Math.hypot(x, z) < 5) continue;
+    if (i%3===0) {
 
-    if (i % 3 === 0) {
-        rock(x, z, i);
+        rock(x,z,i+1000);
+
     } else {
-        tree(x, z, i);
+
+        tree(x,z,i+1000);
     }
 }
 
-tree(3, -5, 200);
-tree(-4, -6, 201);
-rock(-3, -3, 202);
+tree(3,-5,200);
+tree(-4,-6,201);
+rock(-3,-3,202);
 
-// ДОМА
+// ПАЛКИ И МАЛЕНЬКИЕ КАМНИ
 
-const buildingMeshes = [];
-const floors = [];
+const stickGeo = new THREE.CylinderGeometry(
+    .045,.065,.65,6
+);
 
-function foundationHeight(x, z) {
+const pebbleGeo =
+    new THREE.IcosahedronGeometry(.19,1);
 
-    let highest = height(x, z);
+function pickup(x,z,id,type) {
 
-    for (const dx of [-2, 0, 2]) {
+    if (state.picked.includes(id)) return;
 
-        for (const dz of [-2, 0, 2]) {
+    const object = mesh(
+        type==='wood' ? stickGeo : pebbleGeo,
+        type==='wood' ? materials.bark : materials.stone,
+        x,height(x,z)+.13,z
+    );
 
-            highest = Math.max(
-                highest,
-                height(x + dx, z + dz)
+    if (type==='wood') {
+
+        object.rotation.z = Math.PI/2;
+
+        object.rotation.y = id*.7;
+    }
+
+    object.castShadow = false;
+
+    const r = {
+        id,
+        type,
+        object,
+        loose: true
+    };
+
+    object.userData.resource = r;
+
+    loose.push(r);
+}
+
+for (let i = 0; i < 420; i++) {
+
+    const x = (random()-.5)*350;
+    const z = (random()-.5)*350;
+
+    pickup(
+        x,z,i,
+        i%2 ? 'wood' : 'stone'
+    );
+}
+
+// Стартовые ресурсы рядом с игроком
+
+for (let i = 0; i < 24; i++) {
+
+    const a = i*2.4;
+    const distance = 2+i*.38;
+
+    pickup(
+        Math.cos(a)*distance,
+        Math.sin(a)*distance,
+        1000+i,
+        i%2 ? 'wood' : 'stone'
+    );
+}
+
+// ОБЪЁМНАЯ ТРАВА С ВЕТРОМ
+
+const grassGeo = new THREE.BufferGeometry();
+
+grassGeo.setAttribute(
+    'position',
+
+    new THREE.Float32BufferAttribute([
+        -.055,0,0,
+         .055,0,0,
+         .025,.22,0,
+
+        -.055,0,0,
+         .025,.22,0,
+         .09,.43,0,
+
+         0,0,-.055,
+         0,0,.055,
+         0,.38,.04
+    ],3)
+);
+
+grassGeo.computeVertexNormals();
+
+const wind = {value:0};
+
+const grassMat =
+    new THREE.MeshStandardMaterial({
+
+        color: 0x82984b,
+        roughness: 1,
+        side: THREE.DoubleSide
+    });
+
+grassMat.onBeforeCompile = shader => {
+
+    shader.uniforms.windTime = wind;
+
+    shader.vertexShader =
+        'uniform float windTime;\n' +
+        shader.vertexShader;
+
+    shader.vertexShader =
+        shader.vertexShader.replace(
+
+        '#include <begin_vertex>',
+
+        `
+        #include <begin_vertex>
+
+        float phase =
+            instanceMatrix[3].x * .27 +
+            instanceMatrix[3].z * .19;
+
+        transformed.x +=
+            sin(windTime * 1.8 + phase) *
+            position.y * position.y * .65;
+        `
+    );
+};
+
+const gridSize = mobile ? 48 : 72;
+const spacing = .8;
+
+const grass = new THREE.InstancedMesh(
+    grassGeo,
+    grassMat,
+    gridSize*gridSize
+);
+
+grass.frustumCulled = false;
+grass.castShadow = false;
+grass.receiveShadow = false;
+
+grass.instanceMatrix.setUsage(
+    THREE.DynamicDrawUsage
+);
+
+scene.add(grass);
+
+const blade = new THREE.Object3D();
+const bladeColor = new THREE.Color();
+
+let grassX = Infinity;
+let grassZ = Infinity;
+
+function hash(x,z,k) {
+
+    const n = Math.sin(
+        x*127.1+z*311.7+k*74.7
+    )*43758.5453;
+
+    return n-Math.floor(n);
+}
+
+function updateGrass() {
+
+    const cx =
+        Math.floor(
+            camera.position.x/spacing/4
+        )*4;
+
+    const cz =
+        Math.floor(
+            camera.position.z/spacing/4
+        )*4;
+
+    if (cx===grassX && cz===grassZ) return;
+
+    grassX = cx;
+    grassZ = cz;
+
+    let i = 0;
+
+    for (let a=0; a<gridSize; a++) {
+
+        for (let b=0; b<gridSize; b++) {
+
+            const gx = cx+a-gridSize/2;
+            const gz = cz+b-gridSize/2;
+
+            const x =
+                (gx+hash(gx,gz,1))*spacing;
+
+            const z =
+                (gz+hash(gx,gz,2))*spacing;
+
+            const s =
+                .65+hash(gx,gz,3)*.85;
+
+            const blocked = floors.some(f =>
+
+                Math.abs(x-f.x)<2.2 &&
+                Math.abs(z-f.z)<2.2
+            );
+
+            blade.position.set(
+                x,height(x,z)-.04,z
+            );
+
+            blade.rotation.set(
+                0,
+                hash(gx,gz,4)*Math.PI*2,
+                0
+            );
+
+            blade.scale.setScalar(
+                blocked ? 0 : s
+            );
+
+            blade.updateMatrix();
+
+            grass.setMatrixAt(
+                i,blade.matrix
+            );
+
+            bladeColor.setHSL(
+                .20+hash(gx,gz,5)*.06,
+                .40,
+                .32+hash(gx,gz,6)*.19
+            );
+
+            grass.setColorAt(
+                i++,bladeColor
             );
         }
     }
 
-    return highest + .12;
+    grass.instanceMatrix.needsUpdate = true;
+    grass.instanceColor.needsUpdate = true;
 }
 
-function createBase(x, z) {
+// СТРОИТЕЛЬСТВО
+
+function foundationHeight(x,z) {
+
+    let highest = height(x,z);
+
+    for (const dx of [-2,0,2]) {
+
+        for (const dz of [-2,0,2]) {
+
+            highest = Math.max(
+                highest,
+                height(x+dx,z+dz)
+            );
+        }
+    }
+
+    return highest+.12;
+}
+
+function createBase(x,z) {
 
     const group = new THREE.Group();
 
-    const floor = foundationHeight(x, z);
+    const floor = foundationHeight(x,z);
 
-    group.position.set(x, floor, z);
+    group.position.set(x,floor,z);
 
     scene.add(group);
 
     floors.push({
-        x, z, y: floor
+        x,z,y:floor
     });
 
-    function part(geometry, mat, x, y, z) {
+    grassX = Infinity;
+
+    function part(geometry,mat,x,y,z) {
 
         const m = mesh(
-            geometry, mat, x, y, z, group
+            geometry,mat,x,y,z,group
         );
 
         buildingMeshes.push(m);
@@ -1013,62 +1692,54 @@ function createBase(x, z) {
         return m;
     }
 
-    function wall(w, h, d, px, py, pz) {
+    function wall(w,h,d,px,py,pz) {
 
         part(
-            new THREE.BoxGeometry(w, h, d),
+            new THREE.BoxGeometry(w,h,d),
             materials.wood,
-            px, py, pz
+            px,py,pz
         );
 
         addCollider(
-            x + px, z + pz, w, d
+            x+px,z+pz,w,d
         );
     }
 
-    // Фундамент
-
     part(
-        new THREE.BoxGeometry(4, .9, 4),
+        new THREE.BoxGeometry(4,.9,4),
         materials.stone,
-        0, -.45, 0
+        0,-.45,0
     );
 
-    // Стены
+    wall(4,2.7,.22,0,1.35,-2);
+    wall(.22,2.7,4,-2,1.35,0);
+    wall(.22,2.7,4,2,1.35,0);
 
-    wall(4, 2.7, .22, 0, 1.35, -2);
-    wall(.22, 2.7, 4, -2, 1.35, 0);
-    wall(.22, 2.7, 4, 2, 1.35, 0);
-
-    // Дверной проём
-
-    wall(1.25, 2.7, .22, -1.375, 1.35, 2);
-    wall(1.25, 2.7, .22, 1.375, 1.35, 2);
+    wall(1.25,2.7,.22,-1.375,1.35,2);
+    wall(1.25,2.7,.22,1.375,1.35,2);
 
     part(
-        new THREE.BoxGeometry(1.5, .4, .22),
+        new THREE.BoxGeometry(1.5,.4,.22),
         materials.wood,
-        0, 2.5, 2
+        0,2.5,2
     );
-
-    // Крыша
 
     part(
-        new THREE.BoxGeometry(4.3, .25, 4.3),
+        new THREE.BoxGeometry(4.3,.25,4.3),
         materials.roof,
-        0, 2.8, 0
+        0,2.8,0
     );
 
-    // Балки
+    for (const dx of [-1.9,1.9]) {
 
-    for (const dx of [-1.9, 1.9]) {
-
-        for (const dz of [-1.9, 1.9]) {
+        for (const dz of [-1.9,1.9]) {
 
             part(
-                new THREE.BoxGeometry(.25, 2.7, .25),
+                new THREE.BoxGeometry(
+                    .25,2.7,.25
+                ),
                 materials.bark,
-                dx, 1.35, dz
+                dx,1.35,dz
             );
         }
     }
@@ -1077,22 +1748,21 @@ function createBase(x, z) {
 }
 
 state.bases.forEach(b => {
-
-    createBase(b.x, b.z);
+    createBase(b.x,b.z);
 });
 
-function walkingHeight(x, z) {
+function walkingHeight(x,z) {
 
-    let h = height(x, z);
+    let h = height(x,z);
 
     for (const floor of floors) {
 
         if (
-            Math.abs(x - floor.x) < 2.05 &&
-            Math.abs(z - floor.z) < 2.05
+            Math.abs(x-floor.x)<2.05 &&
+            Math.abs(z-floor.z)<2.05
         ) {
 
-            h = Math.max(h, floor.y);
+            h = Math.max(h,floor.y);
         }
     }
 
@@ -1100,19 +1770,17 @@ function walkingHeight(x, z) {
 }
 
 camera.position.set(
-    0, walkingHeight(0, 0) + 1.75, 0
+    0,walkingHeight(0,0)+1.75,0
 );
 
-if (!canMove(0, 0)) {
+if (!canMove(0,0)) {
 
-    for (let i = 1; i < 20; i++) {
+    for (let i=1; i<20; i++) {
 
-        if (canMove(i, 0)) {
+        if (canMove(i,0)) {
 
             camera.position.set(
-                i,
-                walkingHeight(i, 0) + 1.75,
-                0
+                i,walkingHeight(i,0)+1.75,0
             );
 
             break;
@@ -1120,7 +1788,7 @@ if (!canMove(0, 0)) {
     }
 }
 
-// ИНВЕНТАРЬ
+// УПРАВЛЕНИЕ
 
 let inventoryOpen = false;
 
@@ -1128,9 +1796,16 @@ const keys = {};
 
 let joyX = 0;
 let joyY = 0;
+
 let joyPointer = null;
 let lookPointer = null;
 let sprintMobile = false;
+
+let yaw = 0;
+let pitch = 0;
+
+let verticalSpeed = 0;
+let grounded = true;
 
 function resetControls() {
 
@@ -1152,7 +1827,7 @@ function toggleInventory() {
     inventoryOpen = !inventoryOpen;
 
     $('inventory').classList.toggle(
-        'open', inventoryOpen
+        'open',inventoryOpen
     );
 
     $('crosshair').style.display =
@@ -1160,6 +1835,11 @@ function toggleInventory() {
 
     $('target').style.display =
         inventoryOpen ? 'none' : '';
+
+    $('held').style.display =
+        inventoryOpen ? 'none' : '';
+
+    moving = null;
 
     resetControls();
     updateInventory();
@@ -1176,86 +1856,91 @@ function toggleInventory() {
 $('inventoryButton').onclick = toggleInventory;
 $('closeInventory').onclick = toggleInventory;
 
-// ОБЗОР МЫШКОЙ
-
-let yaw = 0;
-let pitch = 0;
-
-function rotate(dx, dy) {
+function rotate(dx,dy) {
 
     if (inventoryOpen) return;
 
-    yaw -= dx * .0025;
-    pitch -= dy * .0025;
+    yaw -= dx*.0025;
+    pitch -= dy*.0025;
 
     pitch = THREE.MathUtils.clamp(
-        pitch, -1.45, 1.45
+        pitch,-1.45,1.45
     );
 }
 
-document.addEventListener('mousemove', e => {
+document.addEventListener('mousemove',e => {
 
     if (mobile || inventoryOpen) return;
 
     if (
-        document.pointerLockElement === renderer.domElement ||
+        document.pointerLockElement ===
+            renderer.domElement ||
+
         e.target === renderer.domElement
     ) {
 
-        rotate(e.movementX, e.movementY);
+        rotate(e.movementX,e.movementY);
     }
 });
-
-// ДОБЫЧА НА ЛЕВУЮ КНОПКУ
 
 renderer.domElement.addEventListener(
-    'mousedown', e => {
+    'mousedown',e => {
 
-    if (mobile || inventoryOpen) return;
-    if (e.button !== 0) return;
+        if (mobile || inventoryOpen) return;
 
-    e.preventDefault();
+        if (e.button!==0) return;
 
-    if (
-        document.pointerLockElement !== renderer.domElement
-    ) {
+        e.preventDefault();
 
-        try {
+        if (
+            document.pointerLockElement !==
+            renderer.domElement
+        ) {
 
-            const result =
-                renderer.domElement.requestPointerLock?.();
+            try {
 
-            result?.catch?.(() => {});
+                const result =
+                    renderer.domElement
+                    .requestPointerLock?.();
 
-        } catch {}
+                result?.catch?.(() => {});
+
+            } catch {}
+        }
+
+        collect();
     }
-
-    collect();
-});
+);
 
 renderer.domElement.addEventListener(
     'contextmenu',
     e => e.preventDefault()
 );
 
-// КЛАВИАТУРА
+addEventListener('keydown',e => {
 
-addEventListener('keydown', e => {
+    if (
+        !inventoryOpen &&
+        /^Digit[1-6]$/.test(e.code)
+    ) {
 
-    if (e.code === 'KeyQ') {
+        equip(Number(e.code.slice(-1))-1);
+
+        return;
+    }
+
+    if (e.code==='KeyQ') {
 
         e.preventDefault();
 
-        if (!e.repeat) {
-            toggleInventory();
-        }
+        if (!e.repeat) toggleInventory();
 
         return;
     }
 
     if (inventoryOpen) {
 
-        if (e.code === 'Escape') {
+        if (e.code==='Escape') {
             toggleInventory();
         }
 
@@ -1265,8 +1950,8 @@ addEventListener('keydown', e => {
     keys[e.code] = true;
 
     if ([
-        'KeyW', 'KeyA', 'KeyS',
-        'KeyD', 'Space'
+        'KeyW','KeyA','KeyS',
+        'KeyD','Space'
     ].includes(e.code)) {
 
         e.preventDefault();
@@ -1274,33 +1959,43 @@ addEventListener('keydown', e => {
 
     if (e.repeat) return;
 
-    if (e.code === 'KeyB') build();
-    if (e.code === 'Space') jump();
+    if (e.code==='KeyB') build();
 
-    // Клавиша E не добывает ресурсы.
+    if (e.code==='Space') jump();
 });
 
-addEventListener('keyup', e => {
+addEventListener('keyup',e => {
 
     keys[e.code] = false;
 });
 
-addEventListener('blur', resetControls);
+addEventListener('blur',resetControls);
 
-// УПРАВЛЕНИЕ НА ТЕЛЕФОНЕ
+// ПРЫЖОК
+
+function jump() {
+
+    if (!grounded || inventoryOpen) return;
+
+    verticalSpeed = 5.2;
+
+    grounded = false;
+}
+
+// МОБИЛЬНЫЙ ОБЗОР
+
+const canvas = renderer.domElement;
 
 let lastX = 0;
 let lastY = 0;
 
-const canvas = renderer.domElement;
+canvas.addEventListener('pointerdown',e => {
 
-canvas.addEventListener('pointerdown', e => {
-
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType==='mouse') return;
 
     if (
         inventoryOpen ||
-        lookPointer !== null
+        lookPointer!==null
     ) return;
 
     lookPointer = e.pointerId;
@@ -1311,13 +2006,13 @@ canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
 });
 
-canvas.addEventListener('pointermove', e => {
+canvas.addEventListener('pointermove',e => {
 
-    if (e.pointerId !== lookPointer) return;
+    if (e.pointerId!==lookPointer) return;
 
     rotate(
-        (e.clientX - lastX) * 1.7,
-        (e.clientY - lastY) * 1.7
+        (e.clientX-lastX)*1.7,
+        (e.clientY-lastY)*1.7
     );
 
     lastX = e.clientX;
@@ -1326,14 +2021,14 @@ canvas.addEventListener('pointermove', e => {
 
 function stopLook(e) {
 
-    if (e.pointerId === lookPointer) {
+    if (e.pointerId===lookPointer) {
         lookPointer = null;
     }
 }
 
-canvas.addEventListener('pointerup', stopLook);
-canvas.addEventListener('pointercancel', stopLook);
-canvas.addEventListener('lostpointercapture', stopLook);
+canvas.addEventListener('pointerup',stopLook);
+canvas.addEventListener('pointercancel',stopLook);
+canvas.addEventListener('lostpointercapture',stopLook);
 
 // ДЖОЙСТИК
 
@@ -1343,33 +2038,33 @@ function moveJoy(e) {
 
     const rect = joystick.getBoundingClientRect();
 
-    let x = e.clientX -
-        rect.left - rect.width / 2;
+    let x =
+        e.clientX-rect.left-rect.width/2;
 
-    let y = e.clientY -
-        rect.top - rect.height / 2;
+    let y =
+        e.clientY-rect.top-rect.height/2;
 
-    const length = Math.hypot(x, y);
+    const length = Math.hypot(x,y);
 
     const scale = Math.min(
-        1, 38 / Math.max(length, 1)
+        1,38/Math.max(length,1)
     );
 
     x *= scale;
     y *= scale;
 
-    joyX = x / 38;
-    joyY = y / 38;
+    joyX = x/38;
+    joyY = y/38;
 
     $('stick').style.transform =
-        `translate(${x}px, ${y}px)`;
+        `translate(${x}px,${y}px)`;
 }
 
-joystick.addEventListener('pointerdown', e => {
+joystick.addEventListener('pointerdown',e => {
 
     if (
         inventoryOpen ||
-        joyPointer !== null
+        joyPointer!==null
     ) return;
 
     joyPointer = e.pointerId;
@@ -1379,28 +2074,29 @@ joystick.addEventListener('pointerdown', e => {
     moveJoy(e);
 });
 
-joystick.addEventListener('pointermove', e => {
+joystick.addEventListener('pointermove',e => {
 
-    if (e.pointerId === joyPointer) {
+    if (e.pointerId===joyPointer) {
         moveJoy(e);
     }
 });
 
 function stopJoy(e) {
 
-    if (e.pointerId !== joyPointer) return;
+    if (e.pointerId!==joyPointer) return;
 
     joyPointer = null;
+
     joyX = joyY = 0;
 
     $('stick').style.transform = '';
 }
 
-joystick.addEventListener('pointerup', stopJoy);
-joystick.addEventListener('pointercancel', stopJoy);
-joystick.addEventListener('lostpointercapture', stopJoy);
+joystick.addEventListener('pointerup',stopJoy);
+joystick.addEventListener('pointercancel',stopJoy);
+joystick.addEventListener('lostpointercapture',stopJoy);
 
-$('sprint').addEventListener('pointerdown', e => {
+$('sprint').addEventListener('pointerdown',e => {
 
     if (inventoryOpen) return;
 
@@ -1414,22 +2110,9 @@ function stopSprint() {
     sprintMobile = false;
 }
 
-$('sprint').addEventListener('pointerup', stopSprint);
-$('sprint').addEventListener('pointercancel', stopSprint);
-$('sprint').addEventListener('lostpointercapture', stopSprint);
-
-// ПРЫЖОК
-
-let verticalSpeed = 0;
-let grounded = true;
-
-function jump() {
-
-    if (!grounded || inventoryOpen) return;
-
-    verticalSpeed = 5.2;
-    grounded = false;
-}
+$('sprint').addEventListener('pointerup',stopSprint);
+$('sprint').addEventListener('pointercancel',stopSprint);
+$('sprint').addEventListener('lostpointercapture',stopSprint);
 
 // ПРИЦЕЛ
 
@@ -1437,34 +2120,46 @@ const raycaster = new THREE.Raycaster();
 
 raycaster.far = 5;
 
-const screenCenter = new THREE.Vector2(0, 0);
+const screenCenter = new THREE.Vector2(0,0);
 
 function getTarget() {
 
     camera.rotation.set(
-        pitch, yaw, 0, 'YXZ'
+        pitch,yaw,0,'YXZ'
     );
 
     camera.updateMatrixWorld(true);
 
     raycaster.setFromCamera(
-        screenCenter,
-        camera
+        screenCenter,camera
     );
 
-    const objects = resources.filter(r => {
+    const objects = resources.filter(r =>
 
-        return Math.hypot(
-            r.object.position.x - camera.position.x,
-            r.object.position.z - camera.position.z
-        ) < 8;
+        Math.hypot(
+            r.object.position.x-camera.position.x,
+            r.object.position.z-camera.position.z
+        )<8
 
-    }).map(r => r.object);
+    ).map(r => r.object);
 
-    objects.push(...buildingMeshes, ground);
+    objects.push(
+
+        ...loose.filter(r =>
+
+            r.object.position.distanceTo(
+                camera.position
+            )<6
+
+        ).map(r => r.object),
+
+        ...buildingMeshes,
+
+        ground
+    );
 
     const hits = raycaster.intersectObjects(
-        objects, true
+        objects,true
     );
 
     return hits[0]?.object.userData.resource || null;
@@ -1477,17 +2172,44 @@ function updateTarget() {
     const target = getTarget();
 
     $('crosshair').style.color =
-        target ? '#aaff77' : '#ffffff';
+        target ? '#aaff77' : '#fff';
 
-    $('target').textContent = target
-        ? (target.type === 'wood'
-            ? 'ДЕРЕВО'
-            : 'КАМЕНЬ') +
-            ' — ' + target.hp + '/10'
-        : '';
+    if (!target) {
+
+        $('target').textContent = '';
+
+        return;
+    }
+
+    if (target.loose) {
+
+        $('target').textContent =
+            'ПОДОБРАТЬ: ' +
+            (target.type==='wood'
+            ? 'ПАЛКА' : 'КАМУШЕК');
+
+        return;
+    }
+
+    const required =
+        target.type==='wood' ? 'axe' : 'pick';
+
+    if (state.hotbar[selected]!==required) {
+
+        $('target').textContent =
+            'Требуется: ' + names[required];
+
+        $('crosshair').style.color = '#e7ad68';
+
+        return;
+    }
+
+    $('target').textContent =
+        names[target.type] +
+        ' — ' + target.hp + '/10';
 }
 
-// ДОБЫЧА РЕСУРСОВ
+// ПОДБОР И ДОБЫЧА
 
 let lastCollect = -Infinity;
 
@@ -1497,7 +2219,7 @@ function collect() {
 
     const now = performance.now();
 
-    if (now - lastCollect < 180) return;
+    if (now-lastCollect<180) return;
 
     const target = getTarget();
 
@@ -1505,22 +2227,60 @@ function collect() {
 
     lastCollect = now;
 
-    state[target.type] += 1;
+    // Подбор ресурсов руками
 
-    target.hp -= 1;
+    if (target.loose) {
+
+        state[target.type]++;
+
+        state.picked.push(target.id);
+
+        scene.remove(target.object);
+
+        loose.splice(
+            loose.indexOf(target),1
+        );
+
+        save();
+
+        notify(
+            names[target.type] +
+            ' +1\nВсего: ' +
+            state[target.type]
+        );
+
+        updateTarget();
+
+        return;
+    }
+
+    // Проверка выбранного инструмента
+
+    const required =
+        target.type==='wood' ? 'axe' : 'pick';
+
+    if (state.hotbar[selected]!==required) {
+
+        notify('Требуется: '+names[required]);
+
+        return;
+    }
+
+    // Добыча одного ресурса за клик
+
+    state[target.type]++;
+
+    target.hp--;
 
     state.damage[target.id] = target.hp;
 
-    const name = target.type === 'wood'
-        ? 'Дерево'
-        : 'Камень';
-
     notify(
-        name + ' +1\nВсего: ' +
+        names[target.type] +
+        ' +1\nВсего: ' +
         state[target.type]
     );
 
-    if (target.hp <= 0) {
+    if (target.hp<=0) {
 
         state.collected.push(target.id);
 
@@ -1531,7 +2291,7 @@ function collect() {
         scene.remove(target.object);
 
         resources.splice(
-            resources.indexOf(target), 1
+            resources.indexOf(target),1
         );
 
         target.object.traverse(o => {
@@ -1552,15 +2312,15 @@ function collect() {
     } catch {}
 }
 
-// СТРОИТЕЛЬСТВО
+// ПОСТРОЙКА ДОМА
 
 function build() {
 
     if (inventoryOpen) return;
 
     if (
-        state.wood < 20 ||
-        state.stone < 10
+        state.wood<20 ||
+        state.stone<10
     ) {
 
         notify('Недостаточно ресурсов');
@@ -1568,15 +2328,15 @@ function build() {
         return;
     }
 
-    const x = camera.position.x -
-        Math.sin(yaw) * 5;
+    const x =
+        camera.position.x-Math.sin(yaw)*5;
 
-    const z = camera.position.z -
-        Math.cos(yaw) * 5;
+    const z =
+        camera.position.z-Math.cos(yaw)*5;
 
     if (
-        Math.abs(x) > 85 ||
-        Math.abs(z) > 85
+        Math.abs(x)>MAP_LIMIT-5 ||
+        Math.abs(z)>MAP_LIMIT-5
     ) {
 
         notify('Здесь нельзя строить');
@@ -1586,8 +2346,8 @@ function build() {
 
     if (state.bases.some(b =>
 
-        Math.abs(b.x - x) < 5 &&
-        Math.abs(b.z - z) < 5
+        Math.abs(b.x-x)<5 &&
+        Math.abs(b.z-z)<5
 
     )) {
 
@@ -1598,8 +2358,8 @@ function build() {
 
     if (resources.some(r =>
 
-        Math.abs(r.object.position.x - x) < 3 &&
-        Math.abs(r.object.position.z - z) < 3
+        Math.abs(r.object.position.x-x)<3 &&
+        Math.abs(r.object.position.z-z)<3
 
     )) {
 
@@ -1608,14 +2368,14 @@ function build() {
         return;
     }
 
-    const floor = foundationHeight(x, z);
+    const floor = foundationHeight(x,z);
 
-    for (const dx of [-2, 0, 2]) {
+    for (const dx of [-2,0,2]) {
 
-        for (const dz of [-2, 0, 2]) {
+        for (const dz of [-2,0,2]) {
 
             if (
-                floor - height(x + dx, z + dz) > .65
+                floor-height(x+dx,z+dz)>.65
             ) {
 
                 notify('Слишком крутой склон');
@@ -1628,9 +2388,9 @@ function build() {
     state.wood -= 20;
     state.stone -= 10;
 
-    state.bases.push({x, z});
+    state.bases.push({x,z});
 
-    createBase(x, z);
+    createBase(x,z);
 
     save();
 
@@ -1644,6 +2404,7 @@ $('build').onclick = build;
 $('buildInventory').onclick = () => {
 
     toggleInventory();
+
     build();
 };
 
@@ -1658,7 +2419,7 @@ function animate() {
     requestAnimationFrame(animate);
 
     const dt = Math.min(
-        clock.getDelta(), .05
+        clock.getDelta(),.05
     );
 
     if (!inventoryOpen) {
@@ -1673,8 +2434,6 @@ function animate() {
             (keys.KeyD ? 1 : 0) -
             (keys.KeyA ? 1 : 0);
 
-        // Бег только вперёд
-
         const sprintRequested =
             keys.ShiftLeft ||
             keys.ShiftRight ||
@@ -1682,8 +2441,8 @@ function animate() {
 
         const sprint =
             sprintRequested &&
-            forward > .5 &&
-            Math.abs(side) < .1 &&
+            forward>.5 &&
+            Math.abs(side)<.1 &&
             !keys.KeyA &&
             !keys.KeyD &&
             !keys.KeyS;
@@ -1691,7 +2450,7 @@ function animate() {
         if (sprint) side = 0;
 
         const length = Math.max(
-            1, Math.hypot(forward, side)
+            1,Math.hypot(forward,side)
         );
 
         forward /= length;
@@ -1700,17 +2459,21 @@ function animate() {
         const speed = sprint ? 7.4 : 4.1;
 
         const dx = (
-            -Math.sin(yaw) * forward +
-            Math.cos(yaw) * side
-        ) * speed * dt;
+
+            -Math.sin(yaw)*forward +
+            Math.cos(yaw)*side
+
+        )*speed*dt;
 
         const dz = (
-            -Math.cos(yaw) * forward -
-            Math.sin(yaw) * side
-        ) * speed * dt;
+
+            -Math.cos(yaw)*forward -
+            Math.sin(yaw)*side
+
+        )*speed*dt;
 
         if (canMove(
-            camera.position.x + dx,
+            camera.position.x+dx,
             camera.position.z
         )) {
 
@@ -1719,35 +2482,39 @@ function animate() {
 
         if (canMove(
             camera.position.x,
-            camera.position.z + dz
+            camera.position.z+dz
         )) {
 
             camera.position.z += dz;
         }
 
-        // Гравитация и рельеф
-
         const groundY = walkingHeight(
             camera.position.x,
             camera.position.z
-        ) + 1.75;
+        )+1.75;
 
         if (grounded) {
 
-            camera.position.y = groundY;
+            camera.position.y =
+                THREE.MathUtils.lerp(
+                    camera.position.y,
+                    groundY,
+                    1-Math.exp(-dt*18)
+                );
 
         } else {
 
-            verticalSpeed -= 12 * dt;
+            verticalSpeed -= 12*dt;
 
             camera.position.y +=
-                verticalSpeed * dt;
+                verticalSpeed*dt;
 
-            if (camera.position.y <= groundY) {
+            if (camera.position.y<=groundY) {
 
                 camera.position.y = groundY;
 
                 verticalSpeed = 0;
+
                 grounded = true;
             }
         }
@@ -1755,13 +2522,13 @@ function animate() {
         const desiredFov = sprint ? 82 : 75;
 
         if (
-            Math.abs(camera.fov - desiredFov) > .01
+            Math.abs(camera.fov-desiredFov)>.01
         ) {
 
             camera.fov = THREE.MathUtils.lerp(
                 camera.fov,
                 desiredFov,
-                dt * 5
+                dt*5
             );
 
             camera.updateProjectionMatrix();
@@ -1769,20 +2536,18 @@ function animate() {
     }
 
     camera.rotation.set(
-        pitch, yaw, 0, 'YXZ'
+        pitch,yaw,0,'YXZ'
     );
 
-    // Солнце
-
     sun.position.set(
-        camera.position.x + 35,
-        camera.position.y + 55,
-        camera.position.z + 25
+        camera.position.x+35,
+        camera.position.y+55,
+        camera.position.z+25
     );
 
     sun.target.position.set(
         camera.position.x,
-        camera.position.y - 1.75,
+        camera.position.y-1.75,
         camera.position.z
     );
 
@@ -1790,39 +2555,37 @@ function animate() {
 
     targetTimer += dt;
 
-    if (targetTimer > .18) {
+    if (targetTimer>.15) {
 
         updateTarget();
 
         targetTimer = 0;
     }
 
-    renderer.render(scene, camera);
+    wind.value += dt;
+
+    updateGrass();
+
+    renderer.render(scene,camera);
 }
 
-addEventListener('resize', () => {
+addEventListener('resize',() => {
 
     camera.aspect =
-        innerWidth / innerHeight;
+        innerWidth/innerHeight;
 
     camera.updateProjectionMatrix();
 
     renderer.setSize(
-        innerWidth, innerHeight
+        innerWidth,innerHeight
     );
 });
-
-if (mobile) {
-
-    $('hint').textContent =
-        'Джойстик — ходьба | Свайп — обзор';
-}
 
 updateInventory();
 
 scene.updateMatrixWorld(true);
 
-notify('RUST ISLAND V3.1');
+notify('RUST ISLAND V5');
 
 animate();
 
@@ -1831,7 +2594,7 @@ animate();
 main().catch(error => {
 
     document.getElementById('message').textContent =
-        'Ошибка загрузки: ' + error.message;
+        'Ошибка загрузки: '+error.message;
 
     console.error(error);
 });
