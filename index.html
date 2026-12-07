@@ -4,51 +4,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>RUST ISLAND V5</title>
+<title>RUST ISLAND V6</title>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
 * {
     box-sizing: border-box;
     user-select: none;
-    touch-action: none;
 }
 
 body {
     margin: 0;
     overflow: hidden;
-    background: #111;
+    background: #151a14;
     color: #eee;
     font-family: Arial, sans-serif;
+    touch-action: none;
 }
 
-canvas {
+canvas.game {
     position: fixed;
     inset: 0;
     display: block;
 }
 
 button {
-    background: #353b30;
+    padding: 11px;
+    background: #383e33;
     color: white;
-    border: 1px solid #6d7862;
-    padding: 12px;
+    border: 1px solid #6c7662;
     font-weight: bold;
     cursor: pointer;
+    touch-action: none;
+}
+
+button:hover {
+    background: #4a5142;
 }
 
 button:active {
-    background: #a24b32;
+    background: #aa6542;
 }
 
 #logo {
     position: fixed;
-    top: 18px;
-    left: 18px;
-    font-size: 23px;
-    font-weight: 900;
+    top: 15px;
+    left: 15px;
+    font-size: 22px;
     letter-spacing: 2px;
-    color: #e96d48;
+    color: #e9774c;
+    font-weight: 900;
     text-shadow: 2px 2px #111;
     pointer-events: none;
 }
@@ -57,300 +63,376 @@ button:active {
     position: fixed;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 23px;
-    text-shadow: 1px 1px black;
+    transform: translate(-50%,-50%);
+    font-size: 25px;
+    text-shadow: 1px 2px black;
     pointer-events: none;
 }
 
 #target {
     position: fixed;
-    top: 55%;
+    top: 54%;
     width: 100%;
     text-align: center;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: bold;
     text-shadow: 1px 2px black;
     pointer-events: none;
 }
 
 #message {
     position: fixed;
-    right: 20px;
-    top: 23%;
-    color: #b8ee92;
-    background: #172017df;
-    padding: 12px 18px;
-    border-left: 3px solid #8ab46d;
-    font-weight: bold;
-    white-space: pre-line;
+    top: 20%;
+    right: 15px;
+    padding: 13px;
+    background: #202b1de8;
+    color: #b2ef8b;
+    border-left: 3px solid #8db76a;
     pointer-events: none;
-    transition: opacity .2s;
-    z-index: 110;
+    z-index: 120;
+    transition: opacity .25s;
 }
 
 #inventoryButton {
     position: fixed;
-    right: 15px;
     top: 15px;
+    right: 15px;
+}
+
+#health {
+    position: fixed;
+    bottom: 35px;
+    left: 18px;
+    width: 180px;
+    padding: 10px;
+    background: #151b15df;
+}
+
+#healthTrack {
+    height: 13px;
+    background: #462923;
+    margin-top: 6px;
+}
+
+#healthFill {
+    width: 100%;
+    height: 100%;
+    background: #78b84f;
+    transition: width .2s;
+}
+
+#healthText {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#damageFlash {
+    position: fixed;
+    inset: 0;
+    box-shadow: inset 0 0 100px 20px #a52525;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .4s;
+}
+
+#hotbar {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 5px;
 }
 
 #hint {
     position: fixed;
-    bottom: 12px;
+    bottom: 8px;
     width: 100%;
     text-align: center;
     font-size: 12px;
-    text-shadow: 1px 2px black;
+    text-shadow: 1px 1px black;
     pointer-events: none;
 }
 
 #inventory {
+    display: none;
     position: fixed;
     inset: 0;
-    z-index: 100;
-    display: none;
+    background: #080b08d9;
+    backdrop-filter: blur(5px);
     align-items: center;
     justify-content: center;
-    background: #080b08c9;
-    backdrop-filter: blur(5px);
+    z-index: 100;
 }
 
 #inventory.open {
     display: flex;
 }
 
-.inventory-panel {
-    width: min(94%, 700px);
+.panel {
+    width: min(95%,850px);
     max-height: 95vh;
     overflow: auto;
-    padding: 20px;
-    background: #20251f;
-    border: 1px solid #626b59;
-    box-shadow: 0 10px 50px #0008;
+    padding: 18px;
+    background: #252b23;
+    border: 1px solid #717966;
     touch-action: pan-y;
 }
 
-.inventory-header {
+.header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #50594a;
-    padding-bottom: 15px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #59634f;
 }
 
-.inventory-header h2 {
+.header h2 {
     margin: 0;
-    font-size: 19px;
+    font-size: 20px;
     letter-spacing: 3px;
 }
 
 .subtitle {
-    color: #919b88;
+    color: #a9b29f;
     font-size: 12px;
     margin: 15px 0 8px;
+    letter-spacing: 1px;
 }
 
-.slots {
+#bag {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6,1fr);
+    gap: 5px;
+}
+
+#bagHot {
+    display: grid;
+    grid-template-columns: repeat(6,1fr);
     gap: 5px;
 }
 
 .slot {
-    min-height: 76px;
-    background: #30372d;
-    border: 1px solid #505b48;
-    padding: 5px;
+    height: 72px;
     position: relative;
+    background: #353d30;
+    border: 1px solid #626e56;
+    cursor: pointer;
     text-align: center;
+    padding: 4px;
+    min-width: 0;
 }
 
 .slot.empty {
-    background: #181e18;
-    border-color: #333b31;
+    background: #191f19;
+    border-color: #3c4637;
 }
 
-.slot-name {
-    font-size: 10px;
-    color: #bec8b6;
+.slot.active {
+    border: 2px solid #e6b971;
+    background: #545941;
 }
 
-.slot-amount {
-    position: absolute;
-    bottom: 4px;
-    right: 5px;
-    font-size: 17px;
-    font-weight: bold;
+.slot.selected {
+    border: 2px solid #f0bd68;
+    box-shadow: inset 0 0 12px #deb56944;
 }
 
-.itemicon {
-    width: 52px;
+.slot svg {
+    width: 48px;
     height: 48px;
     max-width: 100%;
-    object-fit: contain;
     pointer-events: none;
-    filter: drop-shadow(2px 3px 2px #0006);
+    filter: drop-shadow(2px 3px 2px #0008);
 }
 
-#craft {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+.slot .amount {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    font-size: 14px;
+    font-weight: bold;
+    text-shadow: 1px 1px black;
+    pointer-events: none;
 }
 
-.craft-item {
-    flex: 1;
-    min-width: 115px;
-    background: #343b30;
-}
-
-.craft-item img {
-    display: block;
-    margin: auto;
-}
-
-.craft-item small {
-    display: block;
-    margin-top: 5px;
-    color: #b9c1af;
-}
-
-#tools {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-top: 8px;
-}
-
-#tools button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-#tools button.moving {
-    border-color: #e8bd78;
-    background: #66563b;
-}
-
-#hotbar {
-    position: fixed;
-    bottom: 40px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 4px;
-    z-index: 5;
-}
-
-#inventoryHot {
-    display: flex;
-    gap: 4px;
-}
-
-.hot {
-    width: clamp(38px, 9vw, 65px);
-    height: 62px;
-    padding: 5px;
-    background: #252b23dd;
-    border: 1px solid #7c8575;
-    position: relative;
-}
-
-.hot.active {
-    border: 2px solid #e8bd78;
-    background: #585c43ee;
-}
-
-.hot small {
+.slot .number {
     position: absolute;
     top: 3px;
-    left: 4px;
-    color: #ddd;
+    left: 5px;
+    color: #ccc;
     font-size: 11px;
 }
 
-#held {
-    position: fixed;
-    right: 12%;
-    bottom: 12%;
-    width: 150px;
-    height: 220px;
+.slot .name {
+    position: absolute;
+    bottom: 3px;
+    left: 3px;
+    font-size: 9px;
+    color: #c1cab8;
+    max-width: 75%;
+    overflow: hidden;
+    white-space: nowrap;
     pointer-events: none;
-    transform: rotate(-25deg);
-    filter: drop-shadow(4px 5px 4px #0007);
 }
 
-#held img {
+#hotbar .slot {
+    width: 64px;
+    height: 64px;
+}
+
+#recipes {
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    gap: 5px;
+}
+
+.recipe {
+    min-height: 95px;
+    font-size: 11px;
+}
+
+.recipe svg {
+    display: block;
+    margin: auto;
+    width: 42px;
+    height: 42px;
+}
+
+.recipe small {
+    display: block;
+    margin-top: 5px;
+    color: #bcc7b0;
+}
+
+#campPanel {
+    display: none;
+    margin-top: 15px;
+    background: #1c221b;
+    border: 1px solid #626d56;
+    padding: 12px;
+}
+
+#campPanel.open {
+    display: block;
+}
+
+.campGrid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr;
+    gap: 10px;
+    align-items: center;
+}
+
+.campGrid .slot {
+    margin-bottom: 6px;
+}
+
+.campCenter {
+    text-align: center;
+}
+
+.fireIcon {
+    font-size: 48px;
+}
+
+#cookTrack {
     width: 100%;
+    height: 12px;
+    margin: 12px 0;
+    background: #111710;
+}
+
+#cookFill {
+    width: 0;
     height: 100%;
-    object-fit: contain;
+    background: #e39139;
 }
 
-#buildInventory {
-    width: 100%;
-    margin-top: 14px;
-    background: #925039;
+#cookText {
+    font-size: 12px;
+    color: #eac38a;
 }
 
 #joystick {
     position: fixed;
-    left: 22px;
-    bottom: 70px;
-    width: 120px;
-    height: 120px;
+    left: 15px;
+    bottom: 80px;
+    width: 112px;
+    height: 112px;
     border-radius: 50%;
-    background: #1117;
+    background: #1116;
     border: 2px solid #ffffff55;
 }
 
 #stick {
     position: absolute;
-    top: 35px;
-    left: 35px;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
+    top: 32px;
+    left: 32px;
     border-radius: 50%;
-    background: #ffffff88;
+    background: #ffffff77;
     pointer-events: none;
 }
 
 #actions {
     position: fixed;
-    bottom: 80px;
-    right: 15px;
+    bottom: 82px;
+    right: 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 5px;
 }
 
-@media(pointer: fine) {
-    #joystick, #actions {
+@media(pointer:fine) {
+    #joystick,#actions {
         display: none;
     }
 }
 
-@media(pointer: coarse) {
+@media(pointer:coarse) {
+
+    #logo {
+        font-size: 15px;
+    }
+
+    #health {
+        left: 8px;
+        bottom: 62px;
+        width: 105px;
+        padding: 5px;
+    }
+
     #hotbar {
-        bottom: 5px;
+        bottom: 4px;
+        gap: 3px;
+    }
+
+    #hotbar .slot {
+        width: clamp(40px,14vw,60px);
+        height: 55px;
     }
 
     #hint {
         display: none;
     }
 
-    #held {
-        right: 25%;
-        width: 85px;
-        height: 125px;
+    .panel {
+        padding: 10px;
     }
 
-    #logo {
-        font-size: 16px;
+    .slot {
+        height: 56px;
     }
 
-    .inventory-panel {
-        padding: 12px;
+    .slot svg {
+        width: 35px;
+        height: 35px;
+    }
+
+    #recipes {
+        grid-template-columns: repeat(3,1fr);
     }
 }
 </style>
@@ -358,68 +440,93 @@ button:active {
 
 <body>
 
-<div id="logo">RUST ISLAND V5</div>
+<div id="logo">RUST ISLAND V6</div>
 <div id="crosshair">+</div>
 <div id="target"></div>
 <div id="message">Загрузка мира...</div>
-<div id="held"></div>
-<div id="hotbar"></div>
+<div id="damageFlash"></div>
 
 <button id="inventoryButton">ИНВЕНТАРЬ [Q]</button>
 
-<div id="inventory">
-<div class="inventory-panel">
+<div id="health">
+    <div id="healthText">100 HP</div>
+    <div id="healthTrack">
+        <div id="healthFill"></div>
+    </div>
+</div>
 
-    <div class="inventory-header">
-        <h2>ИНВЕНТАРЬ</h2>
+<div id="hotbar"></div>
+
+<div id="inventory">
+<div class="panel">
+
+    <div class="header">
+        <h2 id="panelTitle">ИНВЕНТАРЬ</h2>
         <button id="closeInventory">X</button>
     </div>
 
-    <div class="subtitle">РЕСУРСЫ</div>
+    <div class="subtitle">
+        ПРЕДМЕТЫ — нажми на предмет, затем на другой слот
+    </div>
 
-    <div class="slots" id="resourceSlots">
+    <div id="bag"></div>
 
-        <div class="slot">
-            <div class="slot-name">Дерево</div>
-            <div class="slot-amount" id="wood">0</div>
+    <div class="subtitle">БЫСТРЫЕ СЛОТЫ</div>
+
+    <div id="bagHot"></div>
+
+    <div id="campPanel">
+
+        <div class="subtitle">КОСТЁР</div>
+
+        <div class="campGrid">
+
+            <div>
+                <div class="subtitle">Сырое мясо</div>
+                <div id="campRaw"></div>
+
+                <div class="subtitle">Дерево</div>
+                <div id="campWood"></div>
+            </div>
+
+            <div class="campCenter">
+                <div class="fireIcon">🔥</div>
+
+                <div id="cookTrack">
+                    <div id="cookFill"></div>
+                </div>
+
+                <div id="cookText">Не горит</div>
+
+                <button id="fireToggle">
+                    РАЗЖЕЧЬ
+                </button>
+            </div>
+
+            <div>
+                <div class="subtitle">Жареное мясо</div>
+                <div id="campCooked"></div>
+
+                <div class="subtitle">Уголь</div>
+                <div id="campCoal"></div>
+            </div>
+
         </div>
-
-        <div class="slot">
-            <div class="slot-name">Камень</div>
-            <div class="slot-amount" id="stone">0</div>
-        </div>
-
     </div>
 
     <div class="subtitle">КРАФТ</div>
 
-    <div id="craft">
-
-        <button class="craft-item" id="craftAxe">
-            Каменный топор
-            <small>5 дерева / 3 камня</small>
-        </button>
-
-        <button class="craft-item" id="craftPick">
-            Каменная кирка
-            <small>3 дерева / 5 камня</small>
-        </button>
-
-    </div>
-
-    <div class="subtitle">ИНСТРУМЕНТЫ</div>
-
-    <div id="tools"></div>
+    <div id="recipes"></div>
 
     <div class="subtitle">
-        Выбери инструмент и нажми на быстрый слот
+        <button id="eatButton">
+            СЪЕСТЬ ЖАРЕНОЕ МЯСО
+        </button>
+
+        <button id="buildInventory">
+            ПОСТРОИТЬ ДОМ
+        </button>
     </div>
-
-    <div id="inventoryHot"></div>
-
-    <button id="buildInventory">
-        ПОСТРОИТЬ ДОМ — 20 дерева / 10 камня
-    </button>
 
 </div>
 </div>
@@ -431,12 +538,15 @@ button:active {
 <div id="actions">
     <button id="sprint">БЕЖАТЬ</button>
     <button id="jump">ПРЫЖОК</button>
-    <button id="collect">ДОБЫТЬ</button>
+    <button id="action">ДЕЙСТВИЕ</button>
+    <button id="interact">ОТКРЫТЬ</button>
     <button id="build">СТРОИТЬ</button>
 </div>
 
 <div id="hint">
-    WASD — ходьба | ЛКМ — добыча | Q — инвентарь | 1–6 — инструменты
+    WASD — ходьба | Shift — бег | ЛКМ — действие |
+    Q — инвентарь | E — открыть костёр |
+    1–6 — предметы | B — дом
 </div>
 
 <script type="module">
@@ -455,109 +565,358 @@ tg?.ready();
 tg?.expand();
 tg?.disableVerticalSwipes?.();
 
-const mobile = matchMedia('(pointer: coarse)').matches;
-
-// НАСТРОЙКИ МИРА
+const mobile = matchMedia('(pointer:coarse)').matches;
 
 const MAP_SIZE = 520;
-const MAP_LIMIT = 180;
+const MAP_LIMIT = 250;
+
+const MAX_WOLVES = 25;
+const WOLF_HP = 100;
+const WOLF_DAMAGE = 8;
+const ARROW_DAMAGE = 20;
+const WOLF_RESPAWN = 60;
+const COOK_TIME = 8;
+
+// СЦЕНА
 
 const scene = new THREE.Scene();
 
-scene.background = new THREE.Color(0xa4bfd0);
-scene.fog = new THREE.FogExp2(0xa4bfd0, .009);
+scene.background = new THREE.Color(0xa6c0d1);
+scene.fog = new THREE.FogExp2(0xa6c0d1,.008);
 
 const camera = new THREE.PerspectiveCamera(
-    75, innerWidth / innerHeight, .1, 350
+    75,innerWidth/innerHeight,.06,380
 );
 
 camera.rotation.order = 'YXZ';
 
 const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: false,
+    antialias: !mobile,
     powerPreference: 'high-performance'
 });
 
 renderer.setPixelRatio(
-    Math.min(devicePixelRatio, mobile ? 1 : 1.5)
+    Math.min(devicePixelRatio,mobile?1:1.5)
 );
 
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(innerWidth,innerHeight);
 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1;
+
+renderer.domElement.className = 'game';
 
 document.body.prepend(renderer.domElement);
 
-// ОСВЕЩЕНИЕ
-
-scene.add(new THREE.HemisphereLight(
-    0xdceeff, 0x55503b, 1.7
-));
+scene.add(
+    new THREE.HemisphereLight(
+        0xe2efff,0x54503d,1.7
+    )
+);
 
 const sun = new THREE.DirectionalLight(
-    0xffe4bc, 3.2
+    0xffe8c7,2.8
 );
 
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(1024,1024);
 
-sun.shadow.camera.left = -40;
-sun.shadow.camera.right = 40;
-sun.shadow.camera.top = 40;
-sun.shadow.camera.bottom = -40;
+sun.shadow.camera.left = -32;
+sun.shadow.camera.right = 32;
+sun.shadow.camera.top = 32;
+sun.shadow.camera.bottom = -32;
 sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 150;
-sun.shadow.bias = -.0003;
+sun.shadow.camera.far = 140;
 sun.shadow.normalBias = .04;
+sun.shadow.bias = -.0003;
 
 scene.add(sun);
 scene.add(sun.target);
 
+// ТЕКСТУРЫ
+
+function texture(type) {
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = canvas.height = 256;
+
+    const ctx = canvas.getContext('2d');
+
+    const colors = {
+        grass:[87,103,55],
+        bark:[91,65,42],
+        leaf:[46,77,35],
+        stone:[119,122,116],
+        wood:[151,112,72],
+        leather:[104,80,58]
+    };
+
+    const color = colors[type];
+
+    const img = ctx.createImageData(256,256);
+
+    for(let y=0;y<256;y++){
+
+        for(let x=0;x<256;x++){
+
+            const i=(y*256+x)*4;
+
+            let n=(Math.random()-.5)*42;
+
+            n+=Math.sin(x*.16+y*.05)*8;
+
+            if(type==='bark'){
+
+                n+=Math.sin(
+                    x*.32+Math.sin(y*.04)*3
+                )*25;
+            }
+
+            if(type==='wood'){
+
+                n+=Math.sin(
+                    y*.28+Math.sin(x*.04)
+                )*18;
+            }
+
+            img.data[i]=color[0]+n;
+            img.data[i+1]=color[1]+n;
+            img.data[i+2]=color[2]+n;
+            img.data[i+3]=255;
+        }
+    }
+
+    ctx.putImageData(img,0,0);
+
+    if(type==='wood'){
+
+        for(let y=0;y<256;y+=32){
+
+            ctx.fillStyle='#49331e';
+            ctx.fillRect(0,y,256,2);
+        }
+    }
+
+    if(type==='grass'||type==='leaf'){
+
+        for(let i=0;i<2500;i++){
+
+            const x=Math.random()*256;
+            const y=Math.random()*256;
+
+            ctx.strokeStyle=i%2
+                ?'#849754'
+                :'#43552d';
+
+            ctx.globalAlpha=.4;
+            ctx.beginPath();
+            ctx.moveTo(x,y);
+            ctx.lineTo(x+2,y+5);
+            ctx.stroke();
+        }
+    }
+
+    ctx.globalAlpha=1;
+
+    const t=new THREE.CanvasTexture(canvas);
+
+    t.colorSpace=THREE.SRGBColorSpace;
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;
+
+    t.anisotropy=Math.min(
+        4,renderer.capabilities.getMaxAnisotropy()
+    );
+
+    return t;
+}
+
+function textured(type,bump=.06){
+
+    const map=texture(type);
+
+    return new THREE.MeshStandardMaterial({
+        map,
+        bumpMap:map,
+        bumpScale:bump,
+        roughness:.94
+    });
+}
+
+function material(color){
+
+    return new THREE.MeshStandardMaterial({
+        color,
+        roughness:.9
+    });
+}
+
+const mat={
+    grass:textured('grass',.08),
+    bark:textured('bark'),
+    leaf:textured('leaf'),
+    stone:textured('stone'),
+    wood:textured('wood'),
+    leather:textured('leather'),
+    skin:material(0xbc9576),
+    sleeve:material(0x535c45),
+    rope:material(0xac9472),
+    coal:material(0x292c29),
+    wolf:material(0x858780),
+    wolfDark:material(0x51564e),
+    wolfLight:material(0xb5b5aa),
+    black:material(0x242721),
+    meat:material(0xa65c53),
+    cooked:material(0x895433)
+};
+
+function mesh(g,m,x=0,y=0,z=0,parent=scene){
+
+    const o=new THREE.Mesh(g,m);
+
+    o.position.set(x,y,z);
+    o.castShadow=true;
+    o.receiveShadow=true;
+
+    parent.add(o);
+
+    return o;
+}
+
+function sphere(parent,m,x,y,z,sx,sy,sz){
+
+    const o=mesh(
+        new THREE.SphereGeometry(1,12,8),
+        m,x,y,z,parent
+    );
+
+    o.scale.set(sx,sy,sz);
+
+    return o;
+}
+
+function rod(parent,a,b,r1,r2,m){
+
+    const start=new THREE.Vector3(...a);
+    const end=new THREE.Vector3(...b);
+
+    const direction=end.clone().sub(start);
+
+    const o=mesh(
+        new THREE.CylinderGeometry(
+            r2,r1,direction.length(),8
+        ),
+        m,0,0,0,parent
+    );
+
+    o.position.copy(
+        start.clone().add(end).multiplyScalar(.5)
+    );
+
+    o.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0,1,0),
+        direction.normalize()
+    );
+
+    return o;
+}
+
+// РЕЛЬЕФ
+
+function height(x,z){
+
+    const d=Math.hypot(x,z);
+
+    const fade=THREE.MathUtils.smoothstep(d,4,20);
+
+    const hills=
+        Math.sin(x*.048)*2.8+
+        Math.cos(z*.053)*2.3+
+        Math.sin((x+z)*.091)*.85+
+        Math.cos((x-z)*.16)*.35;
+
+    const edge=Math.max(0,d-225);
+
+    return hills*fade+
+        edge*.18*(1.4+
+        Math.sin(x*.04)*Math.cos(z*.05));
+}
+
+const terrainGeo=new THREE.PlaneGeometry(
+    MAP_SIZE,MAP_SIZE,260,260
+);
+
+terrainGeo.rotateX(-Math.PI/2);
+
+const tp=terrainGeo.attributes.position;
+const tn=terrainGeo.attributes.normal;
+
+const normal=new THREE.Vector3();
+
+for(let i=0;i<tp.count;i++){
+
+    const x=tp.getX(i);
+    const z=tp.getZ(i);
+
+    tp.setY(i,height(x,z));
+
+    const e=.1;
+
+    normal.set(
+        height(x-e,z)-height(x+e,z),
+        2*e,
+        height(x,z-e)-height(x,z+e)
+    ).normalize();
+
+    tn.setXYZ(i,normal.x,normal.y,normal.z);
+}
+
+tp.needsUpdate=true;
+tn.needsUpdate=true;
+
+terrainGeo.computeBoundingSphere();
+
+mat.grass.map.repeat.set(130,130);
+
+const ground=mesh(terrainGeo,mat.grass);
+
+ground.castShadow=false;
+
 // НЕБО
 
-const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(270, 32, 20),
-
+const sky=new THREE.Mesh(
+    new THREE.SphereGeometry(300,32,20),
     new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-
-        uniforms: {
-            topColor: {
-                value: new THREE.Color(0x528cba)
+        side:THREE.BackSide,
+        depthWrite:false,
+        uniforms:{
+            top:{
+                value:new THREE.Color(0x548fbd)
             },
-            bottomColor: {
-                value: new THREE.Color(0xc4d3d8)
+            bottom:{
+                value:new THREE.Color(0xd2dde1)
             }
         },
-
-        vertexShader: `
-            varying vec3 vPos;
-
-            void main() {
-                vPos = position;
-
-                gl_Position = projectionMatrix *
-                modelViewMatrix * vec4(position, 1.0);
+        vertexShader:`
+            varying vec3 vP;
+            void main(){
+                vP=position;
+                gl_Position=projectionMatrix*
+                    modelViewMatrix*vec4(position,1.);
             }
         `,
+        fragmentShader:`
+            uniform vec3 top;
+            uniform vec3 bottom;
+            varying vec3 vP;
 
-        fragmentShader: `
-            uniform vec3 topColor;
-            uniform vec3 bottomColor;
-            varying vec3 vPos;
-
-            void main() {
-                float h = max(normalize(vPos).y, 0.0);
-
-                gl_FragColor = vec4(
-                    mix(bottomColor, topColor,
-                    pow(h, 0.65)), 1.0
+            void main(){
+                float h=max(normalize(vP).y,0.);
+                gl_FragColor=vec4(
+                    mix(bottom,top,pow(h,.65)),1.
                 );
             }
         `
@@ -566,986 +925,920 @@ const sky = new THREE.Mesh(
 
 scene.add(sky);
 
-// ГЛАДКИЙ РЕЛЬЕФ
+// СОХРАНЕНИЕ И ПРЕДМЕТЫ
 
-function height(x, z) {
-
-    const distance = Math.hypot(x, z);
-
-    const fade = THREE.MathUtils.smoothstep(
-        distance, 4, 20
-    );
-
-    const hills =
-        Math.sin(x * .048) * 2.8 +
-        Math.cos(z * .053) * 2.3 +
-        Math.sin((x + z) * .091) * .85 +
-        Math.cos((x - z) * .16) * .35;
-
-    const edge = Math.max(0, distance - 190);
-
-    const mountains =
-        edge * .32 *
-        (1.4 + Math.sin(x * .09) *
-        Math.cos(z * .07));
-
-    return hills * fade + mountains;
-}
-
-// ТЕКСТУРЫ
-
-function texture(type) {
-
-    const c = document.createElement('canvas');
-
-    const size = 512;
-
-    c.width = c.height = size;
-
-    const ctx = c.getContext('2d');
-
-    const colors = {
-        grass: [83, 96, 51],
-        bark: [94, 71, 46],
-        leaves: [43, 74, 34],
-        stone: [121, 119, 111],
-        wood: [141, 106, 70],
-        roof: [83, 76, 62]
-    };
-
-    const base = colors[type];
-    const image = ctx.createImageData(size, size);
-
-    for (let y = 0; y < size; y++) {
-
-        for (let x = 0; x < size; x++) {
-
-            const i = (y * size + x) * 4;
-
-            let n =
-                (Math.random() - .5) * 35 +
-                Math.sin(x * .09 + y * .03) * 8 +
-                Math.cos(y * .07 - x * .04) * 7;
-
-            if (type === 'bark') {
-
-                n += Math.sin(
-                    x * .22 +
-                    Math.sin(y * .025) * 2
-                ) * 22;
-            }
-
-            if (type === 'wood') {
-
-                n += Math.sin(
-                    y * .22 +
-                    Math.sin(x * .02)
-                ) * 13;
-            }
-
-            image.data[i] = base[0] + n;
-            image.data[i + 1] = base[1] + n;
-            image.data[i + 2] = base[2] + n;
-            image.data[i + 3] = 255;
-        }
-    }
-
-    ctx.putImageData(image, 0, 0);
-
-    if (type === 'wood' || type === 'roof') {
-
-        for (let y = 0; y < size; y += 64) {
-
-            ctx.fillStyle = '#31271d';
-            ctx.fillRect(0, y, size, 4);
-
-            ctx.fillStyle = '#b39065';
-            ctx.fillRect(0, y + 5, size, 2);
-        }
-    }
-
-    if (type === 'stone') {
-
-        for (let i = 0; i < 220; i++) {
-
-            ctx.globalAlpha = .12;
-
-            ctx.fillStyle =
-                i % 2 ? '#252520' : '#d8d5c9';
-
-            ctx.beginPath();
-
-            ctx.ellipse(
-                Math.random() * size,
-                Math.random() * size,
-                4 + Math.random() * 28,
-                3 + Math.random() * 15,
-                Math.random() * 6,
-                0, Math.PI * 2
-            );
-
-            ctx.fill();
-        }
-    }
-
-    if (type === 'grass' || type === 'leaves') {
-
-        for (let i = 0; i < 6000; i++) {
-
-            ctx.globalAlpha = .35;
-
-            ctx.strokeStyle =
-                i % 2 ? '#273d21' : '#a0ad60';
-
-            const x = Math.random() * size;
-            const y = Math.random() * size;
-
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + 3, y + 7);
-            ctx.stroke();
-        }
-    }
-
-    ctx.globalAlpha = 1;
-
-    const t = new THREE.CanvasTexture(c);
-
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-
-    t.anisotropy = Math.min(
-        4, renderer.capabilities.getMaxAnisotropy()
-    );
-
-    return t;
-}
-
-function makeMaterial(type, bump = .05) {
-
-    const map = texture(type);
-
-    return new THREE.MeshStandardMaterial({
-        map,
-        bumpMap: map,
-        bumpScale: bump,
-        roughness: .95,
-        metalness: 0,
-        transparent: false,
-        opacity: 1
-    });
-}
-
-const materials = {
-    grass: makeMaterial('grass', .12),
-    bark: makeMaterial('bark', .08),
-    leaves: makeMaterial('leaves', .025),
-    stone: makeMaterial('stone', .1),
-    wood: makeMaterial('wood', .06),
-    roof: makeMaterial('roof', .05)
+const names={
+    wood:'Дерево',
+    stone:'Камень',
+    axe:'Топор',
+    pick:'Кирка',
+    bow:'Лук',
+    arrow:'Стрелы',
+    raw:'Сырое мясо',
+    cooked:'Жареное мясо',
+    camp:'Костёр',
+    coal:'Уголь'
 };
 
-materials.grass.map.repeat.set(130, 130);
+const uniqueItems=['axe','pick','bow'];
 
-function mesh(
-    geometry, material, x, y, z, parent = scene
-) {
+const emptySlots=n=>Array(n).fill(null);
 
-    const object = new THREE.Mesh(
-        geometry, material
-    );
-
-    object.position.set(x, y, z);
-    object.castShadow = true;
-    object.receiveShadow = true;
-
-    parent.add(object);
-
-    return object;
-}
-
-// СОЗДАНИЕ ЗЕМЛИ
-
-const terrainGeometry = new THREE.PlaneGeometry(
-    MAP_SIZE, MAP_SIZE, 260, 260
-);
-
-terrainGeometry.rotateX(-Math.PI / 2);
-
-const positions = terrainGeometry.attributes.position;
-const normals = terrainGeometry.attributes.normal;
-
-const terrainColors = [];
-const color = new THREE.Color();
-const normal = new THREE.Vector3();
-
-for (let i = 0; i < positions.count; i++) {
-
-    const x = positions.getX(i);
-    const z = positions.getZ(i);
-
-    positions.setY(i, height(x, z));
-
-    const shade = .78 +
-        Math.sin(x * .18) *
-        Math.cos(z * .21) * .15;
-
-    color.setRGB(shade, shade, shade * .92);
-
-    terrainColors.push(
-        color.r, color.g, color.b
-    );
-
-    const e = .1;
-
-    normal.set(
-        height(x-e,z)-height(x+e,z),
-        2*e,
-        height(x,z-e)-height(x,z+e)
-    ).normalize();
-
-    normals.setXYZ(
-        i, normal.x, normal.y, normal.z
-    );
-}
-
-normals.needsUpdate = true;
-positions.needsUpdate = true;
-
-terrainGeometry.setAttribute(
-    'color',
-    new THREE.Float32BufferAttribute(
-        terrainColors, 3
-    )
-);
-
-materials.grass.vertexColors = true;
-
-const ground = mesh(
-    terrainGeometry,
-    materials.grass,
-    0, 0, 0
-);
-
-ground.castShadow = false;
-
-// СОХРАНЕНИЕ
-
-let state = {
-    wood: 0,
-    stone: 0,
-    bases: [],
-    collected: [],
-    damage: {},
-    tools: [],
-    hotbar: [null,null,null,null,null,null],
-    picked: []
+let state={
+    hp:100,
+    bag:emptySlots(24),
+    hot:emptySlots(6),
+    removed:[],
+    picked:[],
+    damage:{},
+    camps:[],
+    bases:[]
 };
 
-try {
+try{
 
-    const old = JSON.parse(
-        localStorage.getItem('rust_island_v5')
+    const old=JSON.parse(
+        localStorage.getItem('rust_island_v6')
     );
 
-    if (old) state = {...state, ...old};
+    if(old){
 
-} catch {}
+        state={...state,...old};
+    }
 
-let selected = 0;
-let moving = null;
+}catch{}
+
+let selected=0;
+let inventoryOpen=false;
+let currentCamp=null;
+let moving=null;
+
+function save(){
+
+    try{
+
+        localStorage.setItem(
+            'rust_island_v6',
+            JSON.stringify(state)
+        );
+
+    }catch{}
+}
 
 let messageTimer;
 
-function notify(text) {
+function notify(text){
 
-    $('message').textContent = text;
-    $('message').style.opacity = 1;
+    $('message').textContent=text;
+    $('message').style.opacity=1;
 
     clearTimeout(messageTimer);
 
-    messageTimer = setTimeout(() => {
+    messageTimer=setTimeout(()=>{
 
-        $('message').style.opacity = 0;
+        $('message').style.opacity=0;
 
-    }, 2200);
+    },2200);
 }
 
-// ИКОНКИ ПРЕДМЕТОВ
+function selectedItem(){
 
-const names = {
-    wood: 'Дерево',
-    stone: 'Камень',
-    axe: 'Каменный топор',
-    pick: 'Каменная кирка'
-};
+    return state.hot[selected]?.type||null;
+}
 
-const shapes = {
+function count(type){
 
-wood: `
-<path d="M7 43L35 8 56 20 29 56Z"
-fill="#88603b" stroke="#493521" stroke-width="3"/>
+    return [...state.bag,...state.hot]
+        .reduce((sum,item)=>
 
-<path d="M12 43L39 13M19 47L46 17M23 51L51 22"
-stroke="#c39a65" stroke-width="3"/>
+            sum+(item?.type===type?item.n:0),0
+        );
+}
 
-<ellipse cx="18" cy="49" rx="12" ry="8"
-transform="rotate(35 18 49)"
-fill="#c4a06b" stroke="#715033" stroke-width="2"/>
+function addItem(type,n=1){
+
+    if(!uniqueItems.includes(type)){
+
+        const stack=[...state.bag,...state.hot]
+            .find(i=>i?.type===type);
+
+        if(stack){
+
+            stack.n+=n;
+
+            return true;
+        }
+    }
+
+    const index=state.bag.indexOf(null);
+
+    if(index>=0){
+
+        state.bag[index]={type,n};
+
+        return true;
+    }
+
+    const hotIndex=state.hot.indexOf(null);
+
+    if(hotIndex>=0){
+
+        state.hot[hotIndex]={type,n};
+
+        return true;
+    }
+
+    return false;
+}
+
+function take(type,n){
+
+    if(count(type)<n)return false;
+
+    for(const array of [state.bag,state.hot]){
+
+        for(let i=0;i<array.length;i++){
+
+            const item=array[i];
+
+            if(item?.type!==type)continue;
+
+            const amount=Math.min(n,item.n);
+
+            item.n-=amount;
+            n-=amount;
+
+            if(item.n<=0)array[i]=null;
+
+            if(n===0)return true;
+        }
+    }
+
+    return true;
+}
+
+function useSelected(){
+
+    const item=state.hot[selected];
+
+    if(!item)return;
+
+    item.n--;
+
+    if(item.n<=0){
+
+        state.hot[selected]=null;
+    }
+}
+
+// ИКОНКИ
+
+const shapes={
+
+wood:`
+<path d="M8 43L34 7 58 20 28 57Z"
+fill="#93663e" stroke="#50341d" stroke-width="3"/>
+<path d="M15 42L40 14M21 48L47 19M26 51L53 22"
+stroke="#c79a61" stroke-width="3"/>
+<ellipse cx="17" cy="49" rx="12" ry="8"
+transform="rotate(35 17 49)"
+fill="#cfaa72" stroke="#74502c" stroke-width="2"/>
 `,
 
-stone: `
-<path d="M5 42L15 18 39 8 59 28 50 52 23 59Z"
-fill="#858781" stroke="#424740" stroke-width="3"/>
-
-<path d="M15 18L34 29 39 8Z" fill="#b7b9af"/>
-
-<path d="M34 29L50 52 59 28Z" fill="#626860"/>
-
-<path d="M5 42L23 59 34 29Z" fill="#939990"/>
+stone:`
+<path d="M5 40L16 15 38 7 59 29 49 53 22 58Z"
+fill="#92968e" stroke="#454a43" stroke-width="3"/>
+<path d="M16 15L34 29 38 7Z" fill="#c3c6bb"/>
+<path d="M34 29L49 53 59 29Z" fill="#62695e"/>
+<path d="M5 40L22 58 34 29Z" fill="#a8aca2"/>
 `,
 
-axe: `
-<path d="M17 59L38 12"
-stroke="#49341e" stroke-width="12"/>
-
-<path d="M17 59L38 12"
-stroke="#986b3c" stroke-width="8"/>
-
+axe:`
+<path d="M17 59L37 12"
+stroke="#49321e" stroke-width="12"/>
+<path d="M17 59L37 12"
+stroke="#aa7947" stroke-width="8"/>
 <path d="M27 10L50 4 60 22 39 31 27 23Z"
-fill="#92958d" stroke="#454941" stroke-width="3"/>
-
-<path d="M50 4L60 22 48 26Z"
-fill="#c0c3b8"/>
-
+fill="#969b91" stroke="#474c45" stroke-width="3"/>
+<path d="M50 4L60 22 48 26Z" fill="#c5c7be"/>
 <path d="M30 17L43 24M32 12L45 19"
-stroke="#b69b70" stroke-width="3"/>
+stroke="#c1a67b" stroke-width="3"/>
 `,
 
-pick: `
-<path d="M18 59L37 15"
-stroke="#49341e" stroke-width="12"/>
+pick:`
+<path d="M17 59L37 15"
+stroke="#49321e" stroke-width="12"/>
+<path d="M17 59L37 15"
+stroke="#aa7947" stroke-width="8"/>
+<path d="M4 19Q29 -6 60 23L48 19 34 13 20 16Z"
+fill="#9da299" stroke="#454941" stroke-width="3"/>
+<path d="M30 12L42 18" stroke="#c1a67b" stroke-width="5"/>
+`,
 
-<path d="M18 59L37 15"
-stroke="#986b3c" stroke-width="8"/>
+bow:`
+<path d="M12 6Q63 32 12 58"
+fill="none" stroke="#51351d" stroke-width="8"/>
+<path d="M12 6Q63 32 12 58"
+fill="none" stroke="#b6854e" stroke-width="4"/>
+<path d="M12 6L12 58" stroke="#e0d6ba" stroke-width="2"/>
+<path d="M35 26L35 38" stroke="#8d8e7f" stroke-width="6"/>
+`,
 
-<path d="M5 18Q30 -5 60 22L48 18 34 13 20 16Z"
-fill="#969991" stroke="#454941" stroke-width="3"/>
+arrow:`
+<path d="M8 56L49 14M16 59L57 17"
+stroke="#ac8658" stroke-width="4"/>
+<path d="M42 13L59 4 50 22Z" fill="#a2a8a0"/>
+<path d="M4 45L17 46 16 59 8 58Z" fill="#d5cdb6"/>
+`,
 
-<path d="M30 12L42 18"
-stroke="#b69b70" stroke-width="5"/>
+raw:`
+<path d="M8 26Q4 12 22 9Q48 3 57 24
+Q64 47 39 56Q13 61 8 26Z"
+fill="#ad6256" stroke="#ce9a83" stroke-width="4"/>
+<path d="M17 22Q37 12 48 28Q41 43 23 39Z"
+fill="#d99580"/>
+<ellipse cx="31" cy="31" rx="6" ry="5" fill="#e0bca0"/>
+`,
+
+cooked:`
+<path d="M8 26Q4 12 22 9Q48 3 57 24
+Q64 47 39 56Q13 61 8 26Z"
+fill="#99613b" stroke="#d0a06c" stroke-width="4"/>
+<path d="M19 17L13 39M32 13L24 48M46 16L36 51"
+stroke="#503023" stroke-width="5"/>
+`,
+
+camp:`
+<ellipse cx="32" cy="47" rx="27" ry="12" fill="#777a72"/>
+<path d="M12 43L49 52M15 52L50 42"
+stroke="#94663a" stroke-width="9"/>
+<path d="M21 43Q7 31 27 17L27 30Q38 23 37 5
+Q58 30 44 43Z" fill="#e78334"/>
+<path d="M26 42Q20 33 33 25Q44 39 35 45Z"
+fill="#f7ce68"/>
+`,
+
+coal:`
+<path d="M5 40L14 16 35 12 43 37 26 55Z"
+fill="#363a36" stroke="#60675e" stroke-width="3"/>
+<path d="M29 40L44 20 60 33 54 53 39 58Z"
+fill="#232723" stroke="#4a5048" stroke-width="3"/>
 `
 
 };
 
-function icon(type) {
+function icon(type){
 
-    const svg =
-        '<svg xmlns="http://www.w3.org/2000/svg" ' +
-        'viewBox="0 0 64 64">' +
-        shapes[type] +
-        '</svg>';
-
-    return '<img class="itemicon" ' +
-        'alt="' + names[type] + '" ' +
-        'src="data:image/svg+xml,' +
-        encodeURIComponent(svg) + '">';
+    return `<svg viewBox="0 0 64 64"
+    xmlns="http://www.w3.org/2000/svg">
+    ${shapes[type]||''}</svg>`;
 }
 
-for (let i = 0; i < 16; i++) {
+// СИСТЕМА СЛОТОВ
 
-    const slot = document.createElement('div');
+function arrayFor(zone){
 
-    slot.className = 'slot empty';
+    if(zone==='bag')return state.bag;
 
-    $('resourceSlots').append(slot);
+    if(zone==='hot')return state.hot;
+
+    if(zone==='camp')return currentCamp?.slots;
+
+    return null;
 }
 
-$('craftAxe').insertAdjacentHTML(
-    'afterbegin', icon('axe')
-);
+function sameRef(a,b){
 
-$('craftPick').insertAdjacentHTML(
-    'afterbegin', icon('pick')
-);
-
-// ИНВЕНТАРЬ И БЫСТРЫЕ СЛОТЫ
-
-function equip(i) {
-
-    selected = i;
-    updateInventory();
+    return a&&b&&a.zone===b.zone&&a.i===b.i;
 }
 
-function put(i, type) {
+function allowed(ref,item){
 
-    if (!state.tools.includes(type)) return;
+    if(!item)return true;
 
-    const old = state.hotbar.indexOf(type);
+    if(ref.zone!=='camp')return true;
 
-    if (old >= 0) {
+    if(ref.i===0)return item.type==='raw';
 
-        const replaced = state.hotbar[i];
+    if(ref.i===1)return item.type==='wood';
 
-        state.hotbar[old] = replaced;
+    return false;
+}
+
+function transfer(from,to){
+
+    if(sameRef(from,to)){
+
+        moving=null;
+
+        refreshUI();
+
+        return;
     }
 
-    state.hotbar[i] = type;
+    const a=arrayFor(from.zone);
+    const b=arrayFor(to.zone);
 
-    moving = null;
+    if(!a||!b)return;
+
+    const item=a[from.i];
+    const dest=b[to.i];
+
+    if(!item)return;
+
+    if(!allowed(to,item)){
+
+        notify('Предмет не подходит в этот слот');
+
+        return;
+    }
+
+    if(dest?.type===item.type&&
+       !uniqueItems.includes(item.type)){
+
+        dest.n+=item.n;
+        a[from.i]=null;
+
+    }else{
+
+        if(!allowed(from,dest)){
+
+            notify('Выбери пустой слот');
+
+            return;
+        }
+
+        a[from.i]=dest||null;
+        b[to.i]=item;
+    }
+
+    moving=null;
 
     save();
+    refreshUI();
 }
 
-function updateInventory() {
+function slotElement(zone,i,world=false){
 
-    $('wood').textContent = state.wood;
-    $('stone').textContent = state.stone;
+    const ref={zone,i};
 
-    for (const type of ['wood','stone']) {
+    const item=arrayFor(zone)?.[i];
 
-        const el = $(type).parentElement;
+    const el=document.createElement('div');
 
-        if (!el.querySelector('img')) {
+    el.className='slot'+
+        (!item?' empty':'')+
+        (zone==='hot'&&selected===i?' active':'')+
+        (sameRef(moving,ref)&&!world?' selected':'');
 
-            el.querySelector('.slot-name')
-                .insertAdjacentHTML(
-                    'afterend', icon(type)
-                );
-        }
+    if(zone==='hot'){
+
+        el.innerHTML=
+            `<span class="number">${i+1}</span>`;
     }
 
-    $('tools').innerHTML = '';
+    if(item){
 
-    for (const type of state.tools) {
+        el.innerHTML+=icon(item.type)+
+            `<span class="name">${names[item.type]}</span>`+
+            `<span class="amount">${item.n>1?item.n:''}</span>`;
 
-        const b = document.createElement('button');
+        el.title=names[item.type];
 
-        b.innerHTML = icon(type) + names[type];
+        el.draggable=!world;
 
-        b.draggable = true;
-
-        if (moving === type) {
-            b.classList.add('moving');
-        }
-
-        b.onclick = () => {
-
-            moving = type;
-
-            updateInventory();
-
-            notify('Выбери быстрый слот');
-        };
-
-        b.ondragstart = e => {
+        el.ondragstart=e=>{
 
             e.dataTransfer.setData(
-                'text/plain', type
+                'text/plain',JSON.stringify(ref)
             );
         };
-
-        $('tools').append(b);
     }
 
-    for (const id of ['hotbar','inventoryHot']) {
+    el.onclick=()=>{
 
-        const root = $(id);
+        if(world){
 
-        root.innerHTML = '';
+            selected=i;
 
-        for (let i = 0; i < 6; i++) {
+            refreshUI();
 
-            const type = state.hotbar[i];
+            return;
+        }
 
-            const b = document.createElement('button');
+        if(moving){
 
-            b.className =
-                'hot' +
-                (selected === i ? ' active' : '');
+            transfer(moving,ref);
 
-            b.innerHTML =
-                '<small>' + (i+1) + '</small>' +
-                (type ? icon(type) : '');
+        }else if(item){
 
-            b.onclick = () => {
+            moving=ref;
 
-                if (id === 'inventoryHot') {
+            refreshUI();
+        }
+    };
 
-                    if (moving) {
+    if(!world){
 
-                        put(i, moving);
+        el.ondragover=e=>e.preventDefault();
 
-                    } else if (type) {
+        el.ondrop=e=>{
 
-                        state.hotbar[i] = null;
-                        save();
-                    }
+            e.preventDefault();
 
-                } else {
+            try{
 
-                    equip(i);
-                }
-            };
-
-            if (type && id === 'inventoryHot') {
-
-                b.draggable = true;
-
-                b.ondragstart = e => {
-
-                    e.dataTransfer.setData(
-                        'text/plain', type
-                    );
-                };
-            }
-
-            b.ondragover = e => {
-                e.preventDefault();
-            };
-
-            b.ondrop = e => {
-
-                e.preventDefault();
-
-                put(
-                    i,
+                const source=JSON.parse(
                     e.dataTransfer.getData('text/plain')
                 );
-            };
 
-            root.append(b);
+                transfer(source,ref);
+
+            }catch{}
+        };
+    }
+
+    return el;
+}
+
+function drawSlots(id,zone,n,world=false){
+
+    const root=$(id);
+
+    root.innerHTML='';
+
+    for(let i=0;i<n;i++){
+
+        root.append(
+            slotElement(zone,i,world)
+        );
+    }
+}
+
+function refreshUI(){
+
+    drawSlots('hotbar','hot',6,true);
+
+    if(inventoryOpen){
+
+        drawSlots('bag','bag',24);
+        drawSlots('bagHot','hot',6);
+
+        if(currentCamp){
+
+            const ids=[
+                'campRaw',
+                'campWood',
+                'campCooked',
+                'campCoal'
+            ];
+
+            ids.forEach((id,i)=>{
+
+                $(id).innerHTML='';
+
+                $(id).append(
+                    slotElement('camp',i)
+                );
+            });
+
+            $('fireToggle').textContent=
+                currentCamp.lit
+                ?'ПОТУШИТЬ'
+                :'РАЗЖЕЧЬ';
         }
     }
 
-    const equipped = state.hotbar[selected];
+    $('healthText').textContent=
+        Math.round(state.hp)+' HP';
 
-    $('held').innerHTML =
-        equipped ? icon(equipped) : '';
-}
-
-function save() {
-
-    try {
-
-        localStorage.setItem(
-            'rust_island_v5',
-            JSON.stringify(state)
-        );
-
-    } catch {}
-
-    updateInventory();
+    $('healthFill').style.width=
+        state.hp+'%';
 }
 
 // КРАФТ
 
-function craft(type, wood, stone) {
+const recipes=[
 
-    if (state.tools.includes(type)) {
+    {
+        type:'axe',
+        n:1,
+        cost:{wood:5,stone:3}
+    },
 
-        notify('Инструмент уже есть');
+    {
+        type:'pick',
+        n:1,
+        cost:{wood:3,stone:5}
+    },
 
-        return;
+    {
+        type:'bow',
+        n:1,
+        cost:{wood:15}
+    },
+
+    {
+        type:'arrow',
+        n:5,
+        cost:{wood:5,stone:2}
+    },
+
+    {
+        type:'camp',
+        n:1,
+        cost:{wood:10,stone:5}
+    }
+];
+
+function craft(recipe){
+
+    for(const [type,n] of Object.entries(recipe.cost)){
+
+        if(count(type)<n){
+
+            notify('Недостаточно ресурсов');
+
+            return;
+        }
     }
 
-    if (
-        state.wood < wood ||
-        state.stone < stone
-    ) {
+    const oldBag=JSON.stringify(state.bag);
+    const oldHot=JSON.stringify(state.hot);
 
-        notify('Недостаточно ресурсов');
+    for(const [type,n] of Object.entries(recipe.cost)){
 
-        return;
+        take(type,n);
     }
 
-    state.wood -= wood;
-    state.stone -= stone;
+    if(!addItem(recipe.type,recipe.n)){
 
-    state.tools.push(type);
+        state.bag=JSON.parse(oldBag);
+        state.hot=JSON.parse(oldHot);
 
-    const free = state.hotbar.indexOf(null);
+        notify('Инвентарь заполнен');
 
-    if (free >= 0) {
-
-        state.hotbar[free] = type;
+        return;
     }
 
     save();
+    refreshUI();
 
-    notify('Создан: ' + names[type]);
+    notify('Создано: '+names[recipe.type]);
 }
 
-$('craftAxe').onclick = () => {
-    craft('axe', 5, 3);
-};
+for(const recipe of recipes){
 
-$('craftPick').onclick = () => {
-    craft('pick', 3, 5);
-};
+    const b=document.createElement('button');
 
-// СТОЛКНОВЕНИЯ
+    b.className='recipe';
 
-const colliders = [];
+    const price=Object.entries(recipe.cost)
+        .map(([type,n])=>names[type]+' '+n)
+        .join(' / ');
 
-function addCollider(x,z,w,d) {
+    b.innerHTML=icon(recipe.type)+
+        names[recipe.type]+' ×'+recipe.n+
+        `<small>${price}</small>`;
 
-    const c = {
-        x,z,w,d,
-        active: true
-    };
+    b.onclick=()=>craft(recipe);
+
+    $('recipes').append(b);
+}
+
+// КОЛЛИЗИИ
+
+const colliders=[];
+const resources=[];
+const loose=[];
+const floors=[];
+const buildingMeshes=[];
+const worldObjects=[];
+const campObjects=[];
+
+function collider(x,z,w,d){
+
+    const c={x,z,w,d,active:true};
 
     colliders.push(c);
 
     return c;
 }
 
-function canMove(x,z) {
+function canMove(x,z,r=.27){
 
-    if (
-        Math.abs(x) > MAP_LIMIT ||
-        Math.abs(z) > MAP_LIMIT
-    ) return false;
+    if(Math.abs(x)>MAP_LIMIT||
+       Math.abs(z)>MAP_LIMIT)return false;
 
-    for (const c of colliders) {
+    for(const c of colliders){
 
-        if (!c.active) continue;
+        if(!c.active)continue;
 
-        if (
-            Math.abs(x-c.x) < c.w/2+.28 &&
-            Math.abs(z-c.z) < c.d/2+.28
-        ) return false;
+        if(Math.abs(x-c.x)<c.w/2+r&&
+           Math.abs(z-c.z)<c.d/2+r){
+
+            return false;
+        }
     }
 
     return true;
 }
 
-// ГЕНЕРАЦИЯ МИРА
+let seed=76543;
 
-let seed = 76543;
+function random(){
 
-function random() {
+    seed=(seed*1664525+1013904223)>>>0;
 
-    seed = (
-        seed * 1664525 + 1013904223
-    ) >>> 0;
-
-    return seed / 4294967296;
+    return seed/4294967296;
 }
 
-const resources = [];
-const loose = [];
-const floors = [];
-const buildingMeshes = [];
+// ДЕРЕВЬЯ И КАМНИ
 
-// ДЕРЕВЬЯ
+const trunkGeo=new THREE.CylinderGeometry(
+    .12,.31,5.6,9
+);
 
-function tree(x,z,id) {
+const crownGeos=[];
 
-    if (state.collected.includes(id)) return;
+for(let i=0;i<5;i++){
 
-    const group = new THREE.Group();
+    crownGeos.push(
+        new THREE.ConeGeometry(
+            1.8-i*.27,2.1,11,3
+        )
+    );
+}
+
+const rockGeo=new THREE.IcosahedronGeometry(1,2);
+
+const rp=rockGeo.attributes.position;
+
+for(let i=0;i<rp.count;i++){
+
+    const x=rp.getX(i);
+    const y=rp.getY(i);
+    const z=rp.getZ(i);
+
+    const n=1+
+        Math.sin(x*7+z*4)*
+        Math.cos(y*8)*.16;
+
+    rp.setXYZ(i,x*n,y*n,z*n);
+}
+
+rockGeo.computeVertexNormals();
+
+function createResource(x,z,id,type){
+
+    if(state.removed.includes(id))return;
+
+    const group=new THREE.Group();
 
     group.position.set(x,height(x,z),z);
 
     scene.add(group);
 
-    const size = .85 +
-        ((id * 71) % 100) / 180;
+    let col;
 
-    group.scale.setScalar(size);
+    if(type==='wood'){
 
-    mesh(
-        new THREE.CylinderGeometry(
-            .12,.32,5.6,10
-        ),
-        materials.bark,
-        0,2.8,0,
-        group
-    );
+        const s=.85+(id%17)*.025;
 
-    for (let i = 0; i < 5; i++) {
+        group.scale.setScalar(s);
 
-        const angle = i/5*Math.PI*2;
-
-        const root = mesh(
-            new THREE.CylinderGeometry(
-                .06,.13,.8,6
-            ),
-            materials.bark,
-            Math.cos(angle)*.25,
-            .12,
-            Math.sin(angle)*.25,
-            group
+        mesh(
+            trunkGeo,mat.bark,
+            0,2.8,0,group
         );
 
-        root.rotation.z = Math.PI/3;
-        root.rotation.y = angle;
-    }
+        for(let i=0;i<5;i++){
 
-    for (let i = 0; i < 6; i++) {
+            const crown=mesh(
+                crownGeos[i],
+                mat.leaf,
+                0,2.3+i*.83,0,group
+            );
 
-        const geometry = new THREE.ConeGeometry(
-            1.75-i*.23,2.1,12,3
-        );
-
-        const p = geometry.attributes.position;
-
-        for (let j = 0; j < p.count; j++) {
-
-            const px = p.getX(j);
-            const pz = p.getZ(j);
-
-            const angle = Math.atan2(pz,px);
-
-            const n =
-                1+Math.sin(angle*7+i)*.12;
-
-            p.setX(j,px*n);
-            p.setZ(j,pz*n);
+            crown.rotation.y=i*.77+id;
         }
 
-        geometry.computeVertexNormals();
+        col=collider(x,z,.75*s,.75*s);
 
-        const crown = mesh(
-            geometry,
-            materials.leaves,
-            0,2.2+i*.73,0,
-            group
+    }else{
+
+        const r=mesh(
+            rockGeo,mat.stone,
+            0,.65,0,group
         );
 
-        crown.rotation.y = i*.7;
+        r.scale.set(1.35,1,1.15);
+        r.rotation.y=id*.73;
+
+        col=collider(x,z,2,2);
     }
 
-    const r = {
+    const data={
+        kind:'resource',
         id,
-        type: 'wood',
-        object: group,
-        hp: state.damage[id] ?? 10,
-        collider: addCollider(
-            x,z,.8*size,.8*size
-        )
+        type,
+        object:group,
+        hp:state.damage[id]??10,
+        col
     };
 
-    group.traverse(o => {
+    group.traverse(o=>{
 
-        if (o.isMesh) {
-            o.userData.resource = r;
-        }
+        if(o.isMesh)o.userData.target=data;
     });
 
-    resources.push(r);
+    resources.push(data);
+    worldObjects.push(group);
 }
 
-// БОЛЬШИЕ КАМНИ
+for(let i=0;i<580;i++){
 
-function rock(x,z,id) {
+    const x=(random()-.5)*480;
+    const z=(random()-.5)*480;
 
-    if (state.collected.includes(id)) return;
+    if(Math.hypot(x,z)<5)continue;
 
-    const geometry =
-        new THREE.IcosahedronGeometry(1,2);
-
-    const p = geometry.attributes.position;
-
-    for (let i = 0; i < p.count; i++) {
-
-        const x = p.getX(i);
-        const y = p.getY(i);
-        const z = p.getZ(i);
-
-        const n =
-            1+Math.sin(x*7+z*4) *
-            Math.cos(y*8)*.17;
-
-        p.setXYZ(i,x*n,y*n,z*n);
-    }
-
-    geometry.computeVertexNormals();
-
-    const object = mesh(
-        geometry,
-        materials.stone,
-        x,height(x,z)+.65,z
+    createResource(
+        x,z,i+1000,
+        i%3===0?'stone':'wood'
     );
-
-    object.scale.set(1.4,1.05,1.15);
-
-    object.rotation.y = id*.73;
-
-    const r = {
-        id,
-        type: 'stone',
-        object,
-        hp: state.damage[id] ?? 10,
-        collider: addCollider(x,z,2.2,2)
-    };
-
-    object.userData.resource = r;
-
-    resources.push(r);
 }
 
-for (let i = 0; i < 580; i++) {
+createResource(3,-5,200,'wood');
+createResource(-4,-6,201,'wood');
+createResource(-3,-3,202,'stone');
 
-    const x = (random()-.5)*340;
-    const z = (random()-.5)*340;
+// РЕСУРСЫ НА ЗЕМЛЕ
 
-    if (Math.hypot(x,z)<5) continue;
-
-    if (i%3===0) {
-
-        rock(x,z,i+1000);
-
-    } else {
-
-        tree(x,z,i+1000);
-    }
-}
-
-tree(3,-5,200);
-tree(-4,-6,201);
-rock(-3,-3,202);
-
-// ПАЛКИ И МАЛЕНЬКИЕ КАМНИ
-
-const stickGeo = new THREE.CylinderGeometry(
-    .045,.065,.65,6
+const stickGeo=new THREE.CylinderGeometry(
+    .04,.06,.72,7
 );
 
-const pebbleGeo =
-    new THREE.IcosahedronGeometry(.19,1);
+const pebbleGeo=new THREE.IcosahedronGeometry(
+    .2,1
+);
 
-function pickup(x,z,id,type) {
+function createPickup(x,z,id,type,n=1){
 
-    if (state.picked.includes(id)) return;
+    if(state.picked.includes(id))return;
 
-    const object = mesh(
-        type==='wood' ? stickGeo : pebbleGeo,
-        type==='wood' ? materials.bark : materials.stone,
+    const group=new THREE.Group();
+
+    group.position.set(
         x,height(x,z)+.13,z
     );
 
-    if (type==='wood') {
+    scene.add(group);
 
-        object.rotation.z = Math.PI/2;
+    if(type==='wood'){
 
-        object.rotation.y = id*.7;
+        const s=mesh(
+            stickGeo,mat.bark,0,0,0,group
+        );
+
+        s.rotation.z=Math.PI/2;
+        s.rotation.y=id*.7;
+
+    }else if(type==='stone'){
+
+        mesh(
+            pebbleGeo,mat.stone,0,0,0,group
+        );
+
+    }else{
+
+        sphere(
+            group,mat.meat,
+            0,.08,0,.27,.12,.2
+        );
     }
 
-    object.castShadow = false;
-
-    const r = {
+    const data={
+        kind:'pickup',
         id,
         type,
-        object,
-        loose: true
+        n,
+        object:group
     };
 
-    object.userData.resource = r;
+    group.traverse(o=>{
 
-    loose.push(r);
+        if(o.isMesh){
+
+            o.userData.target=data;
+            o.castShadow=false;
+        }
+    });
+
+    loose.push(data);
+
+    worldObjects.push(group);
 }
 
-for (let i = 0; i < 420; i++) {
+for(let i=0;i<650;i++){
 
-    const x = (random()-.5)*350;
-    const z = (random()-.5)*350;
+    const x=(random()-.5)*480;
+    const z=(random()-.5)*480;
 
-    pickup(
+    createPickup(
         x,z,i,
-        i%2 ? 'wood' : 'stone'
+        i%2?'wood':'stone'
     );
 }
 
-// Стартовые ресурсы рядом с игроком
+for(let i=0;i<32;i++){
 
-for (let i = 0; i < 24; i++) {
+    const a=i*2.4;
+    const d=2+i*.35;
 
-    const a = i*2.4;
-    const distance = 2+i*.38;
-
-    pickup(
-        Math.cos(a)*distance,
-        Math.sin(a)*distance,
-        1000+i,
-        i%2 ? 'wood' : 'stone'
+    createPickup(
+        Math.cos(a)*d,
+        Math.sin(a)*d,
+        2000+i,
+        i%2?'wood':'stone'
     );
 }
 
-// ОБЪЁМНАЯ ТРАВА С ВЕТРОМ
+function removeWorld(object){
 
-const grassGeo = new THREE.BufferGeometry();
+    scene.remove(object);
+
+    const i=worldObjects.indexOf(object);
+
+    if(i>=0)worldObjects.splice(i,1);
+}
+
+// ТРАВА
+
+const grassGeo=new THREE.BufferGeometry();
 
 grassGeo.setAttribute(
     'position',
-
     new THREE.Float32BufferAttribute([
+
         -.055,0,0,
          .055,0,0,
-         .025,.22,0,
+         .025,.23,0,
 
         -.055,0,0,
-         .025,.22,0,
+         .025,.23,0,
          .09,.43,0,
 
          0,0,-.055,
          0,0,.055,
          0,.38,.04
+
     ],3)
 );
 
 grassGeo.computeVertexNormals();
 
-const wind = {value:0};
+const wind={value:0};
 
-const grassMat =
-    new THREE.MeshStandardMaterial({
+const grassMat=new THREE.MeshStandardMaterial({
+    color:0x8da44f,
+    roughness:1,
+    side:THREE.DoubleSide
+});
 
-        color: 0x82984b,
-        roughness: 1,
-        side: THREE.DoubleSide
-    });
+grassMat.onBeforeCompile=shader=>{
 
-grassMat.onBeforeCompile = shader => {
+    shader.uniforms.windTime=wind;
 
-    shader.uniforms.windTime = wind;
-
-    shader.vertexShader =
-        'uniform float windTime;\n' +
+    shader.vertexShader=
+        'uniform float windTime;\n'+
         shader.vertexShader;
 
-    shader.vertexShader =
+    shader.vertexShader=
         shader.vertexShader.replace(
-
         '#include <begin_vertex>',
-
         `
         #include <begin_vertex>
 
-        float phase =
-            instanceMatrix[3].x * .27 +
-            instanceMatrix[3].z * .19;
+        float phase=
+            instanceMatrix[3].x*.27+
+            instanceMatrix[3].z*.19;
 
-        transformed.x +=
-            sin(windTime * 1.8 + phase) *
-            position.y * position.y * .65;
+        transformed.x+=
+            sin(windTime*1.8+phase)*
+            position.y*position.y*.65;
         `
     );
 };
 
-const gridSize = mobile ? 48 : 72;
-const spacing = .8;
+const grassGrid=mobile?42:64;
 
-const grass = new THREE.InstancedMesh(
-    grassGeo,
-    grassMat,
-    gridSize*gridSize
+const grass=new THREE.InstancedMesh(
+    grassGeo,grassMat,grassGrid*grassGrid
 );
 
-grass.frustumCulled = false;
-grass.castShadow = false;
-grass.receiveShadow = false;
+grass.frustumCulled=false;
+grass.castShadow=false;
 
 grass.instanceMatrix.setUsage(
     THREE.DynamicDrawUsage
@@ -1553,111 +1846,1021 @@ grass.instanceMatrix.setUsage(
 
 scene.add(grass);
 
-const blade = new THREE.Object3D();
-const bladeColor = new THREE.Color();
+const dummy=new THREE.Object3D();
+const grassColor=new THREE.Color();
 
-let grassX = Infinity;
-let grassZ = Infinity;
+let grassX=Infinity;
+let grassZ=Infinity;
 
-function hash(x,z,k) {
+function hash(x,z,k){
 
-    const n = Math.sin(
+    const v=Math.sin(
         x*127.1+z*311.7+k*74.7
     )*43758.5453;
 
-    return n-Math.floor(n);
+    return v-Math.floor(v);
 }
 
-function updateGrass() {
+function updateGrass(){
 
-    const cx =
-        Math.floor(
-            camera.position.x/spacing/4
-        )*4;
+    const cx=Math.floor(camera.position.x/3)*3;
+    const cz=Math.floor(camera.position.z/3)*3;
 
-    const cz =
-        Math.floor(
-            camera.position.z/spacing/4
-        )*4;
+    if(cx===grassX&&cz===grassZ)return;
 
-    if (cx===grassX && cz===grassZ) return;
+    grassX=cx;
+    grassZ=cz;
 
-    grassX = cx;
-    grassZ = cz;
+    let i=0;
 
-    let i = 0;
+    for(let a=0;a<grassGrid;a++){
 
-    for (let a=0; a<gridSize; a++) {
+        for(let b=0;b<grassGrid;b++){
 
-        for (let b=0; b<gridSize; b++) {
+            const gx=cx+a-grassGrid/2;
+            const gz=cz+b-grassGrid/2;
 
-            const gx = cx+a-gridSize/2;
-            const gz = cz+b-gridSize/2;
+            const x=gx+hash(gx,gz,1);
+            const z=gz+hash(gx,gz,2);
 
-            const x =
-                (gx+hash(gx,gz,1))*spacing;
+            const blocked=floors.some(f=>
 
-            const z =
-                (gz+hash(gx,gz,2))*spacing;
+                Math.abs(f.x-x)<2.3&&
+                Math.abs(f.z-z)<2.3
 
-            const s =
-                .65+hash(gx,gz,3)*.85;
-
-            const blocked = floors.some(f =>
-
-                Math.abs(x-f.x)<2.2 &&
-                Math.abs(z-f.z)<2.2
             );
 
-            blade.position.set(
-                x,height(x,z)-.04,z
+            dummy.position.set(
+                x,height(x,z)-.03,z
             );
 
-            blade.rotation.set(
-                0,
-                hash(gx,gz,4)*Math.PI*2,
-                0
+            dummy.rotation.set(
+                0,hash(gx,gz,4)*6.28,0
             );
 
-            blade.scale.setScalar(
-                blocked ? 0 : s
+            dummy.scale.setScalar(
+                blocked?0:.65+hash(gx,gz,3)*.9
             );
 
-            blade.updateMatrix();
+            dummy.updateMatrix();
 
-            grass.setMatrixAt(
-                i,blade.matrix
+            grass.setMatrixAt(i,dummy.matrix);
+
+            grassColor.setHSL(
+                .22,
+                .4,
+                .32+hash(gx,gz,5)*.2
             );
 
-            bladeColor.setHSL(
-                .20+hash(gx,gz,5)*.06,
-                .40,
-                .32+hash(gx,gz,6)*.19
-            );
-
-            grass.setColorAt(
-                i++,bladeColor
-            );
+            grass.setColorAt(i++,grassColor);
         }
     }
 
-    grass.instanceMatrix.needsUpdate = true;
-    grass.instanceColor.needsUpdate = true;
+    grass.instanceMatrix.needsUpdate=true;
+
+    grass.instanceColor.needsUpdate=true;
 }
+
+// 3D ПРЕДМЕТЫ В РУКАХ
+
+const viewScene=new THREE.Scene();
+
+const viewCamera=new THREE.PerspectiveCamera(
+    65,innerWidth/innerHeight,.01,20
+);
+
+viewScene.add(
+    new THREE.HemisphereLight(
+        0xffffff,0x666052,2
+    )
+);
+
+const viewLight=new THREE.DirectionalLight(
+    0xffe6c9,2
+);
+
+viewLight.position.set(2,4,1);
+
+viewScene.add(viewLight);
+
+const hands=new THREE.Group();
+
+viewScene.add(hands);
+
+const heldModels={};
+
+function hand(parent,x,y,z){
+
+    rod(
+        parent,
+        [x+.2,y-.35,z+.25],
+        [x,y,z],
+        .085,.065,mat.sleeve
+    );
+
+    const palm=sphere(
+        parent,mat.skin,
+        x,y,z,.075,.105,.055
+    );
+
+    for(let i=0;i<4;i++){
+
+        sphere(
+            parent,mat.skin,
+            x-.045+i*.028,
+            y-.02,
+            z-.045,
+            .021,.058,.027
+        );
+    }
+
+    sphere(
+        parent,mat.skin,
+        x+.065,y+.035,z,
+        .035,.06,.035
+    );
+
+    return palm;
+}
+
+function toolModel(type){
+
+    const group=new THREE.Group();
+
+    hand(group,0,-.12,0);
+
+    rod(
+        group,
+        [0,-.32,0],
+        [0,.48,-.015],
+        .04,.035,mat.wood
+    );
+
+    if(type==='axe'){
+
+        const head=mesh(
+            new THREE.IcosahedronGeometry(.17,1),
+            mat.stone,
+            -.12,.44,-.015,group
+        );
+
+        head.scale.set(1.5,.85,.48);
+
+    }else{
+
+        const curve=new THREE.CatmullRomCurve3([
+
+            new THREE.Vector3(-.3,.27,0),
+            new THREE.Vector3(-.16,.43,0),
+            new THREE.Vector3(0,.48,0),
+            new THREE.Vector3(.16,.43,0),
+            new THREE.Vector3(.3,.27,0)
+
+        ]);
+
+        mesh(
+            new THREE.TubeGeometry(
+                curve,14,.065,6,false
+            ),
+            mat.stone,0,0,0,group
+        );
+    }
+
+    for(let i=0;i<5;i++){
+
+        const rope=mesh(
+            new THREE.TorusGeometry(
+                .047,.011,5,12
+            ),
+            mat.rope,
+            0,.36+i*.024,0,group
+        );
+
+        rope.rotation.x=Math.PI/2;
+    }
+
+    group.position.set(.39,-.35,-.85);
+    group.rotation.z=-.22;
+
+    return group;
+}
+
+heldModels.axe=toolModel('axe');
+heldModels.pick=toolModel('pick');
+
+// 3D ЛУК
+
+const bowGroup=new THREE.Group();
+
+hand(bowGroup,0,0,0);
+
+const bowCurve=new THREE.CatmullRomCurve3([
+
+    new THREE.Vector3(0,-.49,.15),
+    new THREE.Vector3(0,-.26,-.04),
+    new THREE.Vector3(0,0,-.12),
+    new THREE.Vector3(0,.26,-.04),
+    new THREE.Vector3(0,.49,.15)
+
+]);
+
+mesh(
+    new THREE.TubeGeometry(
+        bowCurve,20,.027,8,false
+    ),
+    mat.wood,0,0,0,bowGroup
+);
+
+const stringGeo=new THREE.BufferGeometry();
+
+stringGeo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+        [0,.49,.15,0,0,.15,0,-.49,.15],3
+    )
+);
+
+const bowString=new THREE.Line(
+    stringGeo,
+    new THREE.LineBasicMaterial({
+        color:0xd5c9aa
+    })
+);
+
+bowString.frustumCulled=false;
+
+bowGroup.add(bowString);
+
+const bowRightHand=new THREE.Group();
+
+hand(bowRightHand,.08,-.07,0);
+
+bowGroup.add(bowRightHand);
+
+bowRightHand.position.z=.15;
+
+const heldArrow=new THREE.Group();
+
+rod(
+    heldArrow,
+    [0,0,.18],
+    [0,0,-.45],
+    .012,.01,mat.wood
+);
+
+const arrowTip=mesh(
+    new THREE.ConeGeometry(.035,.09,5),
+    mat.stone,0,0,-.48,heldArrow
+);
+
+arrowTip.rotation.x=-Math.PI/2;
+
+bowGroup.add(heldArrow);
+
+bowGroup.position.set(-.23,-.15,-.9);
+
+heldModels.bow=bowGroup;
+
+// РУКА БЕЗ ИНСТРУМЕНТА
+
+const bare=new THREE.Group();
+
+hand(bare,0,0,0);
+
+bare.position.set(.4,-.48,-.75);
+
+heldModels.bare=bare;
+
+function foodModel(type){
+
+    const g=new THREE.Group();
+
+    hand(g,0,-.1,0);
+
+    sphere(
+        g,type==='raw'?mat.meat:mat.cooked,
+        0,.08,-.05,.17,.1,.13
+    );
+
+    g.position.set(.35,-.35,-.75);
+
+    return g;
+}
+
+heldModels.raw=foodModel('raw');
+heldModels.cooked=foodModel('cooked');
+
+for(const model of Object.values(heldModels)){
+
+    hands.add(model);
+
+    model.visible=false;
+}
+
+let swing=0;
+let drawingBow=false;
+let bowPull=0;
+
+function animateHands(dt,movingNow){
+
+    const type=selectedItem();
+
+    const modelType=
+        heldModels[type]?type:'bare';
+
+    for(const [key,model] of Object.entries(heldModels)){
+
+        model.visible=key===modelType;
+    }
+
+    swing=Math.max(0,swing-dt*3.4);
+
+    const hit=Math.sin(swing*Math.PI);
+
+    const bob=movingNow
+        ?Math.sin(performance.now()*.009)*.018
+        :Math.sin(performance.now()*.002)*.008;
+
+    hands.position.y=bob;
+
+    hands.rotation.x=-hit*.65;
+    hands.rotation.z=hit*.18;
+
+    bowPull=THREE.MathUtils.lerp(
+        bowPull,
+        drawingBow?1:0,
+        Math.min(1,dt*9)
+    );
+
+    const stringPos=stringGeo.attributes.position;
+
+    stringPos.setZ(1,.15+bowPull*.32);
+
+    stringPos.needsUpdate=true;
+
+    bowRightHand.position.z=.15+bowPull*.32;
+    heldArrow.position.z=bowPull*.32;
+
+    heldArrow.visible=count('arrow')>0;
+}
+
+// ВОЛКИ
+
+const wolves=[];
+const respawnQueue=[];
+
+function wolfModel(){
+
+    const g=new THREE.Group();
+
+    sphere(
+        g,mat.wolf,
+        0,.71,0,.27,.32,.63
+    );
+
+    sphere(
+        g,mat.wolfDark,
+        0,.8,-.28,.26,.32,.38
+    );
+
+    sphere(
+        g,mat.wolf,
+        0,1.03,-.56,.23,.27,.25
+    );
+
+    sphere(
+        g,mat.wolfLight,
+        0,.98,-.78,.15,.13,.27
+    );
+
+    sphere(
+        g,mat.black,
+        0,1.02,-.99,.092,.07,.06
+    );
+
+    for(const side of [-1,1]){
+
+        const ear=mesh(
+            new THREE.ConeGeometry(
+                .09,.28,5
+            ),
+            mat.wolfDark,
+            side*.14,1.34,-.52,g
+        );
+
+        ear.rotation.z=side*-.15;
+
+        sphere(
+            g,mat.black,
+            side*.18,1.12,-.7,
+            .027,.027,.027
+        );
+    }
+
+    const legs=[];
+
+    for(const side of [-1,1]){
+
+        for(const z of [-.38,.38]){
+
+            const pivot=new THREE.Group();
+
+            pivot.position.set(
+                side*.17,.59,z
+            );
+
+            g.add(pivot);
+
+            sphere(
+                pivot,mat.wolf,
+                0,-.18,0,.085,.24,.09
+            );
+
+            sphere(
+                pivot,mat.wolfDark,
+                0,-.48,-.04,.065,.09,.12
+            );
+
+            legs.push(pivot);
+        }
+    }
+
+    const tail=rod(
+        g,
+        [0,.79,.46],
+        [0,.46,1.05],
+        .095,.035,mat.wolfDark
+    );
+
+    return {g,legs,tail};
+}
+
+function spawnWolf(){
+
+    if(wolves.length>=MAX_WOLVES)return;
+
+    let x,z;
+
+    for(let i=0;i<40;i++){
+
+        x=(Math.random()-.5)*470;
+        z=(Math.random()-.5)*470;
+
+        if(
+            Math.hypot(
+                x-camera.position.x,
+                z-camera.position.z
+            )>20&&canMove(x,z,.35)
+        )break;
+    }
+
+    if(!canMove(x,z,.35)){
+
+        respawnQueue.push(2);
+
+        return;
+    }
+
+    const model=wolfModel();
+
+    model.g.position.set(x,height(x,z),z);
+
+    scene.add(model.g);
+
+    const wolf={
+        kind:'wolf',
+        object:model.g,
+        legs:model.legs,
+        tail:model.tail,
+        hp:WOLF_HP,
+        angry:false,
+        angle:Math.random()*6.28,
+        changeTime:2+Math.random()*4,
+        cooldown:0,
+        phase:Math.random()*6.28
+    };
+
+    model.g.traverse(o=>{
+
+        if(o.isMesh)o.userData.target=wolf;
+    });
+
+    wolves.push(wolf);
+}
+
+for(let i=0;i<MAX_WOLVES;i++){
+
+    spawnWolf();
+}
+
+function damageWolf(wolf,damage){
+
+    if(!wolves.includes(wolf))return;
+
+    wolf.hp=Math.max(0,wolf.hp-damage);
+
+    wolf.angry=true;
+
+    notify('Волк: '+wolf.hp+' / 100 HP');
+
+    if(wolf.hp<=0){
+
+        const x=wolf.object.position.x;
+        const z=wolf.object.position.z;
+
+        scene.remove(wolf.object);
+
+        wolf.object.traverse(o=>{
+
+            if(o.isMesh)o.geometry.dispose();
+        });
+
+        wolves.splice(wolves.indexOf(wolf),1);
+
+        createPickup(
+            x,z,
+            Date.now()+Math.floor(Math.random()*1000),
+            'raw',5
+        );
+
+        respawnQueue.push(WOLF_RESPAWN);
+
+        notify('Добыча: 5 сырого мяса');
+    }
+}
+
+function damagePlayer(amount){
+
+    state.hp=Math.max(0,state.hp-amount);
+
+    $('damageFlash').style.opacity=.7;
+
+    setTimeout(()=>{
+
+        $('damageFlash').style.opacity=0;
+
+    },200);
+
+    if(state.hp<=0){
+
+        state.hp=100;
+
+        camera.position.set(0,1.75,0);
+
+        for(const wolf of wolves){
+
+            wolf.angry=false;
+        }
+
+        verticalSpeed=0;
+        grounded=true;
+
+        notify('Ты возродился');
+
+    }else{
+
+        notify('-'+amount+' HP');
+    }
+
+    save();
+    refreshUI();
+}
+
+function updateWolves(dt){
+
+    for(const wolf of wolves){
+
+        const p=wolf.object.position;
+
+        const dx=camera.position.x-p.x;
+        const dz=camera.position.z-p.z;
+
+        const distance=Math.hypot(dx,dz);
+
+        wolf.cooldown=Math.max(
+            0,wolf.cooldown-dt
+        );
+
+        wolf.changeTime-=dt;
+
+        let speed=.8;
+
+        if(wolf.angry){
+
+            wolf.angle=Math.atan2(dx,dz);
+
+            speed=distance>1.5?4:0;
+
+            if(distance<1.8&&
+               wolf.cooldown<=0){
+
+                wolf.cooldown=1.25;
+
+                damagePlayer(WOLF_DAMAGE);
+            }
+
+        }else if(wolf.changeTime<=0){
+
+            wolf.angle+=
+                (Math.random()-.5)*2.4;
+
+            wolf.changeTime=2+Math.random()*5;
+        }
+
+        const nx=p.x+
+            Math.sin(wolf.angle)*speed*dt;
+
+        const nz=p.z+
+            Math.cos(wolf.angle)*speed*dt;
+
+        if(canMove(nx,nz,.27)){
+
+            p.x=nx;
+            p.z=nz;
+
+        }else{
+
+            wolf.angle+=Math.PI*.6;
+        }
+
+        p.y=height(p.x,p.z);
+
+        wolf.object.rotation.y=
+            wolf.angle+Math.PI;
+
+        wolf.phase+=dt*(speed>1?13:5);
+
+        wolf.legs.forEach((leg,i)=>{
+
+            leg.rotation.x=
+                Math.sin(wolf.phase+i*Math.PI*.5)*
+                (speed>0?.48:0);
+        });
+
+        wolf.object.visible=distance<100;
+    }
+
+    for(let i=respawnQueue.length-1;i>=0;i--){
+
+        respawnQueue[i]-=dt;
+
+        if(respawnQueue[i]<=0){
+
+            respawnQueue.splice(i,1);
+
+            spawnWolf();
+        }
+    }
+}
+
+// КОСТРЫ
+
+function createCampObject(data){
+
+    const group=new THREE.Group();
+
+    group.position.set(
+        data.x,height(data.x,data.z),data.z
+    );
+
+    scene.add(group);
+
+    for(let i=0;i<9;i++){
+
+        const a=i/9*Math.PI*2;
+
+        const rock=mesh(
+            new THREE.IcosahedronGeometry(.17,1),
+            mat.stone,
+            Math.cos(a)*.51,
+            .13,
+            Math.sin(a)*.51,
+            group
+        );
+
+        rock.rotation.y=i*.9;
+    }
+
+    for(let i=0;i<4;i++){
+
+        const log=mesh(
+            new THREE.CylinderGeometry(
+                .07,.09,.85,7
+            ),
+            mat.bark,0,.15+i*.025,0,group
+        );
+
+        log.rotation.z=Math.PI/2;
+        log.rotation.y=i*Math.PI/4;
+    }
+
+    const flames=new THREE.Group();
+
+    group.add(flames);
+
+    for(let i=0;i<5;i++){
+
+        const fire=mesh(
+            new THREE.ConeGeometry(
+                .12+i*.02,
+                .45+i*.07,
+                6
+            ),
+            new THREE.MeshBasicMaterial({
+                color:i%2?0xffcd63:0xf47922
+            }),
+            Math.sin(i*2)*.16,
+            .35,
+            Math.cos(i*2)*.16,
+            flames
+        );
+
+        fire.rotation.z=(i-2)*.1;
+        fire.castShadow=false;
+    }
+
+    const light=new THREE.PointLight(
+        0xff8a36,4,6,2
+    );
+
+    light.position.y=.6;
+
+    group.add(light);
+
+    const target={
+        kind:'camp',
+        data,
+        object:group
+    };
+
+    group.traverse(o=>{
+
+        if(o.isMesh)o.userData.target=target;
+    });
+
+    campObjects.push({
+        data,
+        group,
+        flames,
+        light
+    });
+
+    return group;
+}
+
+for(const camp of state.camps){
+
+    createCampObject(camp);
+}
+
+function placeCamp(){
+
+    const x=camera.position.x-
+        Math.sin(yaw)*2.5;
+
+    const z=camera.position.z-
+        Math.cos(yaw)*2.5;
+
+    if(!canMove(x,z,.7)){
+
+        notify('Место занято');
+
+        return;
+    }
+
+    if(state.camps.some(c=>
+
+        Math.hypot(c.x-x,c.z-z)<1.6
+
+    )){
+
+        notify('Здесь уже есть костёр');
+
+        return;
+    }
+
+    if(floors.some(f=>
+
+        Math.abs(f.x-x)<2.2&&
+        Math.abs(f.z-z)<2.2
+
+    )){
+
+        notify('Выбери место на земле');
+
+        return;
+    }
+
+    const camp={
+        x,z,
+        slots:[null,null,null,null],
+        progress:0,
+        lit:false
+    };
+
+    state.camps.push(camp);
+
+    createCampObject(camp);
+
+    useSelected();
+
+    save();
+    refreshUI();
+
+    notify('Костёр установлен');
+}
+
+function openCamp(data){
+
+    currentCamp=data;
+
+    openInventory(true);
+
+    $('campPanel').classList.add('open');
+
+    $('panelTitle').textContent='КОСТЁР';
+
+    refreshUI();
+}
+
+$('fireToggle').onclick=()=>{
+
+    if(!currentCamp)return;
+
+    if(currentCamp.lit){
+
+        currentCamp.lit=false;
+
+    }else if(
+        currentCamp.slots[1]?.n>0&&
+        currentCamp.slots[0]?.n>0
+    ){
+
+        currentCamp.lit=true;
+
+    }else{
+
+        notify('Положи дерево и сырое мясо');
+    }
+
+    save();
+    refreshUI();
+};
+
+function campOutput(camp,i,type,n){
+
+    if(camp.slots[i]){
+
+        camp.slots[i].n+=n;
+
+    }else{
+
+        camp.slots[i]={type,n};
+    }
+}
+
+function updateCamps(dt,time){
+
+    for(const c of campObjects){
+
+        const camp=c.data;
+
+        const raw=camp.slots[0];
+        const wood=camp.slots[1];
+
+        if(camp.lit){
+
+            if(!raw||!wood){
+
+                camp.lit=false;
+
+                save();
+
+                if(currentCamp===camp){
+
+                    refreshUI();
+                }
+
+            }else{
+
+                camp.progress+=dt;
+
+                if(camp.progress>=COOK_TIME){
+
+                    camp.progress=0;
+
+                    raw.n--;
+                    wood.n--;
+
+                    if(raw.n<=0)camp.slots[0]=null;
+                    if(wood.n<=0)camp.slots[1]=null;
+
+                    campOutput(camp,2,'cooked',1);
+                    campOutput(camp,3,'coal',1);
+
+                    if(!camp.slots[0]||
+                       !camp.slots[1]){
+
+                        camp.lit=false;
+                    }
+
+                    save();
+
+                    if(currentCamp===camp){
+
+                        refreshUI();
+
+                        notify('Мясо приготовилось');
+                    }
+                }
+            }
+        }
+
+        c.flames.visible=camp.lit;
+        c.light.visible=camp.lit;
+
+        if(camp.lit){
+
+            c.flames.scale.y=
+                .85+Math.sin(time*13)*.15;
+
+            c.flames.rotation.y=
+                Math.sin(time*2)*.15;
+
+            c.light.intensity=
+                3.5+Math.sin(time*17)*.65;
+        }
+    }
+
+    if(currentCamp){
+
+        const progress=Math.min(
+            100,
+            currentCamp.progress/COOK_TIME*100
+        );
+
+        $('cookFill').style.width=progress+'%';
+
+        $('cookText').textContent=
+            currentCamp.lit
+
+            ?'Готовится '+Math.floor(progress)+'%'
+
+            :'Костёр не горит';
+    }
+}
+
+// ЕДА
+
+function eat(selectedOnly=false){
+
+    if(state.hp>=100){
+
+        notify('Здоровье полное');
+
+        return;
+    }
+
+    if(selectedOnly){
+
+        if(selectedItem()!=='cooked')return;
+
+        useSelected();
+
+    }else{
+
+        if(!take('cooked',1)){
+
+            notify('Нет жареного мяса');
+
+            return;
+        }
+    }
+
+    state.hp=Math.min(100,state.hp+10);
+
+    swing=1;
+
+    save();
+    refreshUI();
+
+    notify('+10 HP');
+}
+
+$('eatButton').onclick=()=>eat(false);
 
 // СТРОИТЕЛЬСТВО
 
-function foundationHeight(x,z) {
+function foundationHeight(x,z){
 
-    let highest = height(x,z);
+    let highest=height(x,z);
 
-    for (const dx of [-2,0,2]) {
+    for(const dx of [-2,0,2]){
 
-        for (const dz of [-2,0,2]) {
+        for(const dz of [-2,0,2]){
 
-            highest = Math.max(
-                highest,
-                height(x+dx,z+dz)
+            highest=Math.max(
+                highest,height(x+dx,z+dz)
             );
         }
     }
@@ -1665,51 +2868,40 @@ function foundationHeight(x,z) {
     return highest+.12;
 }
 
-function createBase(x,z) {
+function createBase(x,z){
 
-    const group = new THREE.Group();
+    const g=new THREE.Group();
 
-    const floor = foundationHeight(x,z);
+    const y=foundationHeight(x,z);
 
-    group.position.set(x,floor,z);
+    g.position.set(x,y,z);
 
-    scene.add(group);
+    scene.add(g);
 
-    floors.push({
-        x,z,y:floor
-    });
+    floors.push({x,z,y});
 
-    grassX = Infinity;
+    grassX=Infinity;
 
-    function part(geometry,mat,x,y,z) {
+    function part(w,h,d,px,py,pz,m){
 
-        const m = mesh(
-            geometry,mat,x,y,z,group
-        );
-
-        buildingMeshes.push(m);
-
-        return m;
-    }
-
-    function wall(w,h,d,px,py,pz) {
-
-        part(
+        const o=mesh(
             new THREE.BoxGeometry(w,h,d),
-            materials.wood,
-            px,py,pz
+            m,px,py,pz,g
         );
 
-        addCollider(
-            x+px,z+pz,w,d
-        );
+        buildingMeshes.push(o);
+
+        return o;
     }
 
-    part(
-        new THREE.BoxGeometry(4,.9,4),
-        materials.stone,
-        0,-.45,0
-    );
+    function wall(w,h,d,px,py,pz){
+
+        part(w,h,d,px,py,pz,mat.wood);
+
+        collider(x+px,z+pz,w,d);
+    }
+
+    part(4,.9,4,0,-.45,0,mat.stone);
 
     wall(4,2.7,.22,0,1.35,-2);
     wall(.22,2.7,4,-2,1.35,0);
@@ -1718,665 +2910,85 @@ function createBase(x,z) {
     wall(1.25,2.7,.22,-1.375,1.35,2);
     wall(1.25,2.7,.22,1.375,1.35,2);
 
-    part(
-        new THREE.BoxGeometry(1.5,.4,.22),
-        materials.wood,
-        0,2.5,2
-    );
+    part(1.5,.4,.22,0,2.5,2,mat.wood);
 
-    part(
-        new THREE.BoxGeometry(4.3,.25,4.3),
-        materials.roof,
-        0,2.8,0
-    );
-
-    for (const dx of [-1.9,1.9]) {
-
-        for (const dz of [-1.9,1.9]) {
-
-            part(
-                new THREE.BoxGeometry(
-                    .25,2.7,.25
-                ),
-                materials.bark,
-                dx,1.35,dz
-            );
-        }
-    }
-
-    scene.updateMatrixWorld(true);
+    part(4.3,.25,4.3,0,2.8,0,mat.wood);
 }
 
-state.bases.forEach(b => {
+for(const b of state.bases){
+
     createBase(b.x,b.z);
-});
+}
 
-function walkingHeight(x,z) {
+function walkingHeight(x,z){
 
-    let h = height(x,z);
+    let y=height(x,z);
 
-    for (const floor of floors) {
+    for(const f of floors){
 
-        if (
-            Math.abs(x-floor.x)<2.05 &&
-            Math.abs(z-floor.z)<2.05
-        ) {
+        if(Math.abs(x-f.x)<2.05&&
+           Math.abs(z-f.z)<2.05){
 
-            h = Math.max(h,floor.y);
+            y=Math.max(y,f.y);
         }
     }
 
-    return h;
+    return y;
 }
 
-camera.position.set(
-    0,walkingHeight(0,0)+1.75,0
-);
+function build(){
 
-if (!canMove(0,0)) {
+    if(count('wood')<20||
+       count('stone')<10){
 
-    for (let i=1; i<20; i++) {
-
-        if (canMove(i,0)) {
-
-            camera.position.set(
-                i,walkingHeight(i,0)+1.75,0
-            );
-
-            break;
-        }
-    }
-}
-
-// УПРАВЛЕНИЕ
-
-let inventoryOpen = false;
-
-const keys = {};
-
-let joyX = 0;
-let joyY = 0;
-
-let joyPointer = null;
-let lookPointer = null;
-let sprintMobile = false;
-
-let yaw = 0;
-let pitch = 0;
-
-let verticalSpeed = 0;
-let grounded = true;
-
-function resetControls() {
-
-    Object.keys(keys).forEach(k => {
-        keys[k] = false;
-    });
-
-    joyX = joyY = 0;
-
-    joyPointer = null;
-    lookPointer = null;
-    sprintMobile = false;
-
-    $('stick').style.transform = '';
-}
-
-function toggleInventory() {
-
-    inventoryOpen = !inventoryOpen;
-
-    $('inventory').classList.toggle(
-        'open',inventoryOpen
-    );
-
-    $('crosshair').style.display =
-        inventoryOpen ? 'none' : '';
-
-    $('target').style.display =
-        inventoryOpen ? 'none' : '';
-
-    $('held').style.display =
-        inventoryOpen ? 'none' : '';
-
-    moving = null;
-
-    resetControls();
-    updateInventory();
-
-    if (
-        inventoryOpen &&
-        document.pointerLockElement
-    ) {
-
-        document.exitPointerLock?.();
-    }
-}
-
-$('inventoryButton').onclick = toggleInventory;
-$('closeInventory').onclick = toggleInventory;
-
-function rotate(dx,dy) {
-
-    if (inventoryOpen) return;
-
-    yaw -= dx*.0025;
-    pitch -= dy*.0025;
-
-    pitch = THREE.MathUtils.clamp(
-        pitch,-1.45,1.45
-    );
-}
-
-document.addEventListener('mousemove',e => {
-
-    if (mobile || inventoryOpen) return;
-
-    if (
-        document.pointerLockElement ===
-            renderer.domElement ||
-
-        e.target === renderer.domElement
-    ) {
-
-        rotate(e.movementX,e.movementY);
-    }
-});
-
-renderer.domElement.addEventListener(
-    'mousedown',e => {
-
-        if (mobile || inventoryOpen) return;
-
-        if (e.button!==0) return;
-
-        e.preventDefault();
-
-        if (
-            document.pointerLockElement !==
-            renderer.domElement
-        ) {
-
-            try {
-
-                const result =
-                    renderer.domElement
-                    .requestPointerLock?.();
-
-                result?.catch?.(() => {});
-
-            } catch {}
-        }
-
-        collect();
-    }
-);
-
-renderer.domElement.addEventListener(
-    'contextmenu',
-    e => e.preventDefault()
-);
-
-addEventListener('keydown',e => {
-
-    if (
-        !inventoryOpen &&
-        /^Digit[1-6]$/.test(e.code)
-    ) {
-
-        equip(Number(e.code.slice(-1))-1);
+        notify('Нужно 20 дерева и 10 камня');
 
         return;
     }
 
-    if (e.code==='KeyQ') {
+    const x=camera.position.x-
+        Math.sin(yaw)*5;
 
-        e.preventDefault();
+    const z=camera.position.z-
+        Math.cos(yaw)*5;
 
-        if (!e.repeat) toggleInventory();
-
-        return;
-    }
-
-    if (inventoryOpen) {
-
-        if (e.code==='Escape') {
-            toggleInventory();
-        }
-
-        return;
-    }
-
-    keys[e.code] = true;
-
-    if ([
-        'KeyW','KeyA','KeyS',
-        'KeyD','Space'
-    ].includes(e.code)) {
-
-        e.preventDefault();
-    }
-
-    if (e.repeat) return;
-
-    if (e.code==='KeyB') build();
-
-    if (e.code==='Space') jump();
-});
-
-addEventListener('keyup',e => {
-
-    keys[e.code] = false;
-});
-
-addEventListener('blur',resetControls);
-
-// ПРЫЖОК
-
-function jump() {
-
-    if (!grounded || inventoryOpen) return;
-
-    verticalSpeed = 5.2;
-
-    grounded = false;
-}
-
-// МОБИЛЬНЫЙ ОБЗОР
-
-const canvas = renderer.domElement;
-
-let lastX = 0;
-let lastY = 0;
-
-canvas.addEventListener('pointerdown',e => {
-
-    if (e.pointerType==='mouse') return;
-
-    if (
-        inventoryOpen ||
-        lookPointer!==null
-    ) return;
-
-    lookPointer = e.pointerId;
-
-    lastX = e.clientX;
-    lastY = e.clientY;
-
-    canvas.setPointerCapture(e.pointerId);
-});
-
-canvas.addEventListener('pointermove',e => {
-
-    if (e.pointerId!==lookPointer) return;
-
-    rotate(
-        (e.clientX-lastX)*1.7,
-        (e.clientY-lastY)*1.7
-    );
-
-    lastX = e.clientX;
-    lastY = e.clientY;
-});
-
-function stopLook(e) {
-
-    if (e.pointerId===lookPointer) {
-        lookPointer = null;
-    }
-}
-
-canvas.addEventListener('pointerup',stopLook);
-canvas.addEventListener('pointercancel',stopLook);
-canvas.addEventListener('lostpointercapture',stopLook);
-
-// ДЖОЙСТИК
-
-const joystick = $('joystick');
-
-function moveJoy(e) {
-
-    const rect = joystick.getBoundingClientRect();
-
-    let x =
-        e.clientX-rect.left-rect.width/2;
-
-    let y =
-        e.clientY-rect.top-rect.height/2;
-
-    const length = Math.hypot(x,y);
-
-    const scale = Math.min(
-        1,38/Math.max(length,1)
-    );
-
-    x *= scale;
-    y *= scale;
-
-    joyX = x/38;
-    joyY = y/38;
-
-    $('stick').style.transform =
-        `translate(${x}px,${y}px)`;
-}
-
-joystick.addEventListener('pointerdown',e => {
-
-    if (
-        inventoryOpen ||
-        joyPointer!==null
-    ) return;
-
-    joyPointer = e.pointerId;
-
-    joystick.setPointerCapture(e.pointerId);
-
-    moveJoy(e);
-});
-
-joystick.addEventListener('pointermove',e => {
-
-    if (e.pointerId===joyPointer) {
-        moveJoy(e);
-    }
-});
-
-function stopJoy(e) {
-
-    if (e.pointerId!==joyPointer) return;
-
-    joyPointer = null;
-
-    joyX = joyY = 0;
-
-    $('stick').style.transform = '';
-}
-
-joystick.addEventListener('pointerup',stopJoy);
-joystick.addEventListener('pointercancel',stopJoy);
-joystick.addEventListener('lostpointercapture',stopJoy);
-
-$('sprint').addEventListener('pointerdown',e => {
-
-    if (inventoryOpen) return;
-
-    sprintMobile = true;
-
-    $('sprint').setPointerCapture(e.pointerId);
-});
-
-function stopSprint() {
-
-    sprintMobile = false;
-}
-
-$('sprint').addEventListener('pointerup',stopSprint);
-$('sprint').addEventListener('pointercancel',stopSprint);
-$('sprint').addEventListener('lostpointercapture',stopSprint);
-
-// ПРИЦЕЛ
-
-const raycaster = new THREE.Raycaster();
-
-raycaster.far = 5;
-
-const screenCenter = new THREE.Vector2(0,0);
-
-function getTarget() {
-
-    camera.rotation.set(
-        pitch,yaw,0,'YXZ'
-    );
-
-    camera.updateMatrixWorld(true);
-
-    raycaster.setFromCamera(
-        screenCenter,camera
-    );
-
-    const objects = resources.filter(r =>
-
-        Math.hypot(
-            r.object.position.x-camera.position.x,
-            r.object.position.z-camera.position.z
-        )<8
-
-    ).map(r => r.object);
-
-    objects.push(
-
-        ...loose.filter(r =>
-
-            r.object.position.distanceTo(
-                camera.position
-            )<6
-
-        ).map(r => r.object),
-
-        ...buildingMeshes,
-
-        ground
-    );
-
-    const hits = raycaster.intersectObjects(
-        objects,true
-    );
-
-    return hits[0]?.object.userData.resource || null;
-}
-
-function updateTarget() {
-
-    if (inventoryOpen) return;
-
-    const target = getTarget();
-
-    $('crosshair').style.color =
-        target ? '#aaff77' : '#fff';
-
-    if (!target) {
-
-        $('target').textContent = '';
-
-        return;
-    }
-
-    if (target.loose) {
-
-        $('target').textContent =
-            'ПОДОБРАТЬ: ' +
-            (target.type==='wood'
-            ? 'ПАЛКА' : 'КАМУШЕК');
-
-        return;
-    }
-
-    const required =
-        target.type==='wood' ? 'axe' : 'pick';
-
-    if (state.hotbar[selected]!==required) {
-
-        $('target').textContent =
-            'Требуется: ' + names[required];
-
-        $('crosshair').style.color = '#e7ad68';
-
-        return;
-    }
-
-    $('target').textContent =
-        names[target.type] +
-        ' — ' + target.hp + '/10';
-}
-
-// ПОДБОР И ДОБЫЧА
-
-let lastCollect = -Infinity;
-
-function collect() {
-
-    if (inventoryOpen) return;
-
-    const now = performance.now();
-
-    if (now-lastCollect<180) return;
-
-    const target = getTarget();
-
-    if (!target) return;
-
-    lastCollect = now;
-
-    // Подбор ресурсов руками
-
-    if (target.loose) {
-
-        state[target.type]++;
-
-        state.picked.push(target.id);
-
-        scene.remove(target.object);
-
-        loose.splice(
-            loose.indexOf(target),1
-        );
-
-        save();
-
-        notify(
-            names[target.type] +
-            ' +1\nВсего: ' +
-            state[target.type]
-        );
-
-        updateTarget();
-
-        return;
-    }
-
-    // Проверка выбранного инструмента
-
-    const required =
-        target.type==='wood' ? 'axe' : 'pick';
-
-    if (state.hotbar[selected]!==required) {
-
-        notify('Требуется: '+names[required]);
-
-        return;
-    }
-
-    // Добыча одного ресурса за клик
-
-    state[target.type]++;
-
-    target.hp--;
-
-    state.damage[target.id] = target.hp;
-
-    notify(
-        names[target.type] +
-        ' +1\nВсего: ' +
-        state[target.type]
-    );
-
-    if (target.hp<=0) {
-
-        state.collected.push(target.id);
-
-        delete state.damage[target.id];
-
-        target.collider.active = false;
-
-        scene.remove(target.object);
-
-        resources.splice(
-            resources.indexOf(target),1
-        );
-
-        target.object.traverse(o => {
-
-            if (o.isMesh) {
-                o.geometry.dispose();
-            }
-        });
-    }
-
-    save();
-    updateTarget();
-
-    try {
-
-        tg?.HapticFeedback?.impactOccurred('light');
-
-    } catch {}
-}
-
-// ПОСТРОЙКА ДОМА
-
-function build() {
-
-    if (inventoryOpen) return;
-
-    if (
-        state.wood<20 ||
-        state.stone<10
-    ) {
-
-        notify('Недостаточно ресурсов');
-
-        return;
-    }
-
-    const x =
-        camera.position.x-Math.sin(yaw)*5;
-
-    const z =
-        camera.position.z-Math.cos(yaw)*5;
-
-    if (
-        Math.abs(x)>MAP_LIMIT-5 ||
-        Math.abs(z)>MAP_LIMIT-5
-    ) {
-
-        notify('Здесь нельзя строить');
-
-        return;
-    }
-
-    if (state.bases.some(b =>
-
-        Math.abs(b.x-x)<5 &&
-        Math.abs(b.z-z)<5
-
-    )) {
+    if(!canMove(x,z,2.3)){
 
         notify('Место занято');
 
         return;
     }
 
-    if (resources.some(r =>
+    if(state.camps.some(c=>
 
-        Math.abs(r.object.position.x-x)<3 &&
-        Math.abs(r.object.position.z-z)<3
+        Math.hypot(c.x-x,c.z-z)<3
 
-    )) {
+    )){
 
-        notify('Освободи место для дома');
+        notify('Здесь расположен костёр');
 
         return;
     }
 
-    const floor = foundationHeight(x,z);
+    if(state.bases.some(b=>
 
-    for (const dx of [-2,0,2]) {
+        Math.abs(b.x-x)<5&&
+        Math.abs(b.z-z)<5
 
-        for (const dz of [-2,0,2]) {
+    )){
 
-            if (
-                floor-height(x+dx,z+dz)>.65
-            ) {
+        notify('Место занято');
+
+        return;
+    }
+
+    const floor=foundationHeight(x,z);
+
+    for(const dx of [-2,0,2]){
+
+        for(const dz of [-2,0,2]){
+
+            if(floor-height(x+dx,z+dz)>.7){
 
                 notify('Слишком крутой склон');
 
@@ -2385,150 +2997,984 @@ function build() {
         }
     }
 
-    state.wood -= 20;
-    state.stone -= 10;
+    take('wood',20);
+    take('stone',10);
 
     state.bases.push({x,z});
 
     createBase(x,z);
 
     save();
+    refreshUI();
 
     notify('Дом построен');
 }
 
-$('collect').onclick = collect;
-$('jump').onclick = jump;
-$('build').onclick = build;
+// УПРАВЛЕНИЕ
 
-$('buildInventory').onclick = () => {
+camera.position.set(
+    0,walkingHeight(0,0)+1.75,0
+);
 
-    toggleInventory();
+const keys={};
+
+let yaw=0;
+let pitch=0;
+
+let verticalSpeed=0;
+let grounded=true;
+
+let joyX=0;
+let joyY=0;
+
+let sprintMobile=false;
+
+function resetControls(){
+
+    for(const k of Object.keys(keys)){
+
+        keys[k]=false;
+    }
+
+    joyX=joyY=0;
+    sprintMobile=false;
+    drawingBow=false;
+
+    $('stick').style.transform='';
+}
+
+function openInventory(campMode=false){
+
+    inventoryOpen=true;
+
+    if(!campMode)currentCamp=null;
+
+    moving=null;
+
+    $('inventory').classList.add('open');
+
+    $('campPanel').classList.toggle(
+        'open',!!currentCamp
+    );
+
+    $('panelTitle').textContent=
+        currentCamp?'КОСТЁР':'ИНВЕНТАРЬ';
+
+    resetControls();
+
+    if(document.pointerLockElement){
+
+        document.exitPointerLock?.();
+    }
+
+    refreshUI();
+}
+
+function closeInventory(){
+
+    inventoryOpen=false;
+    currentCamp=null;
+    moving=null;
+
+    $('inventory').classList.remove('open');
+    $('campPanel').classList.remove('open');
+
+    refreshUI();
+}
+
+function toggleInventory(){
+
+    if(inventoryOpen){
+
+        closeInventory();
+
+    }else{
+
+        openInventory();
+    }
+}
+
+$('inventoryButton').onclick=toggleInventory;
+
+$('closeInventory').onclick=closeInventory;
+
+$('buildInventory').onclick=()=>{
+
+    closeInventory();
 
     build();
 };
 
+function rotate(dx,dy){
+
+    if(inventoryOpen)return;
+
+    yaw-=dx*.0025;
+    pitch-=dy*.0025;
+
+    pitch=THREE.MathUtils.clamp(
+        pitch,-1.45,1.45
+    );
+}
+
+function jump(){
+
+    if(!grounded||inventoryOpen)return;
+
+    verticalSpeed=5.2;
+    grounded=false;
+}
+
+addEventListener('keydown',e=>{
+
+    if(e.code==='KeyQ'){
+
+        e.preventDefault();
+
+        if(!e.repeat)toggleInventory();
+
+        return;
+    }
+
+    if(inventoryOpen){
+
+        if(e.code==='Escape'||
+           e.code==='KeyE'){
+
+            closeInventory();
+        }
+
+        return;
+    }
+
+    if(/^Digit[1-6]$/.test(e.code)){
+
+        selected=Number(e.code.slice(-1))-1;
+
+        drawingBow=false;
+
+        refreshUI();
+
+        return;
+    }
+
+    keys[e.code]=true;
+
+    if([
+        'KeyW','KeyA','KeyS','KeyD','Space'
+    ].includes(e.code)){
+
+        e.preventDefault();
+    }
+
+    if(e.repeat)return;
+
+    if(e.code==='Space')jump();
+    if(e.code==='KeyB')build();
+    if(e.code==='KeyE')interact();
+});
+
+addEventListener('keyup',e=>{
+
+    keys[e.code]=false;
+});
+
+addEventListener('blur',resetControls);
+
+document.addEventListener('mousemove',e=>{
+
+    if(mobile||inventoryOpen)return;
+
+    if(document.pointerLockElement===
+        renderer.domElement||
+
+        e.target===renderer.domElement){
+
+        rotate(e.movementX,e.movementY);
+    }
+});
+
+const canvas=renderer.domElement;
+
+canvas.addEventListener('mousedown',e=>{
+
+    if(mobile||inventoryOpen||e.button!==0)return;
+
+    e.preventDefault();
+
+    if(document.pointerLockElement!==canvas){
+
+        try{
+
+            const request=canvas.requestPointerLock?.();
+
+            request?.catch?.(()=>{});
+
+        }catch{}
+    }
+
+    actionDown();
+});
+
+document.addEventListener('mouseup',e=>{
+
+    if(e.button===0&&!mobile){
+
+        actionUp();
+    }
+});
+
+canvas.addEventListener('contextmenu',e=>{
+
+    e.preventDefault();
+});
+
+// МОБИЛЬНОЕ УПРАВЛЕНИЕ
+
+let lookPointer=null;
+let lookX=0;
+let lookY=0;
+
+canvas.addEventListener('pointerdown',e=>{
+
+    if(e.pointerType==='mouse'||
+       inventoryOpen||
+       lookPointer!==null)return;
+
+    lookPointer=e.pointerId;
+
+    lookX=e.clientX;
+    lookY=e.clientY;
+
+    canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener('pointermove',e=>{
+
+    if(e.pointerId!==lookPointer)return;
+
+    rotate(
+        (e.clientX-lookX)*1.7,
+        (e.clientY-lookY)*1.7
+    );
+
+    lookX=e.clientX;
+    lookY=e.clientY;
+});
+
+function stopLook(e){
+
+    if(e.pointerId===lookPointer){
+
+        lookPointer=null;
+    }
+}
+
+canvas.addEventListener('pointerup',stopLook);
+
+canvas.addEventListener('pointercancel',stopLook);
+
+canvas.addEventListener(
+    'lostpointercapture',stopLook
+);
+
+const joystick=$('joystick');
+
+let joyPointer=null;
+
+function moveJoy(e){
+
+    const rect=joystick.getBoundingClientRect();
+
+    let x=e.clientX-rect.left-rect.width/2;
+    let y=e.clientY-rect.top-rect.height/2;
+
+    const scale=Math.min(
+        1,34/Math.max(1,Math.hypot(x,y))
+    );
+
+    x*=scale;
+    y*=scale;
+
+    joyX=x/34;
+    joyY=y/34;
+
+    $('stick').style.transform=
+        `translate(${x}px,${y}px)`;
+}
+
+joystick.addEventListener('pointerdown',e=>{
+
+    if(inventoryOpen||joyPointer!==null)return;
+
+    joyPointer=e.pointerId;
+
+    joystick.setPointerCapture(e.pointerId);
+
+    moveJoy(e);
+});
+
+joystick.addEventListener('pointermove',e=>{
+
+    if(e.pointerId===joyPointer)moveJoy(e);
+});
+
+function stopJoy(e){
+
+    if(e.pointerId!==joyPointer)return;
+
+    joyPointer=null;
+
+    joyX=joyY=0;
+
+    $('stick').style.transform='';
+}
+
+joystick.addEventListener('pointerup',stopJoy);
+
+joystick.addEventListener('pointercancel',stopJoy);
+
+joystick.addEventListener(
+    'lostpointercapture',stopJoy
+);
+
+$('sprint').onpointerdown=e=>{
+
+    sprintMobile=true;
+
+    $('sprint').setPointerCapture(e.pointerId);
+};
+
+$('sprint').onpointerup=()=>{
+
+    sprintMobile=false;
+};
+
+$('sprint').onpointercancel=()=>{
+
+    sprintMobile=false;
+};
+
+$('jump').onclick=jump;
+$('build').onclick=build;
+$('interact').onclick=interact;
+
+$('action').onpointerdown=e=>{
+
+    $('action').setPointerCapture(e.pointerId);
+
+    actionDown();
+};
+
+$('action').onpointerup=actionUp;
+
+$('action').onpointercancel=()=>{
+
+    drawingBow=false;
+};
+
+// ПРИЦЕЛ
+
+const raycaster=new THREE.Raycaster();
+
+const center=new THREE.Vector2(0,0);
+
+function getHit(distance=5){
+
+    camera.rotation.set(
+        pitch,yaw,0,'YXZ'
+    );
+
+    camera.updateMatrixWorld(true);
+
+    raycaster.far=distance;
+
+    raycaster.setFromCamera(center,camera);
+
+    const objects=[];
+
+    const nearby=o=>
+
+        Math.hypot(
+            o.position.x-camera.position.x,
+            o.position.z-camera.position.z
+        )<distance+5;
+
+    for(const r of resources){
+
+        if(nearby(r.object)){
+
+            objects.push(r.object);
+        }
+    }
+
+    for(const p of loose){
+
+        if(nearby(p.object)){
+
+            objects.push(p.object);
+        }
+    }
+
+    for(const wolf of wolves){
+
+        if(nearby(wolf.object)){
+
+            objects.push(wolf.object);
+        }
+    }
+
+    for(const camp of campObjects){
+
+        if(nearby(camp.group)){
+
+            objects.push(camp.group);
+        }
+    }
+
+    objects.push(...buildingMeshes,ground);
+
+    const hits=raycaster.intersectObjects(
+        objects,true
+    );
+
+    return hits[0]||null;
+}
+
+function getTarget(distance=5){
+
+    return getHit(distance)
+        ?.object.userData.target||null;
+}
+
+function updateTarget(){
+
+    if(inventoryOpen){
+
+        $('target').textContent='';
+
+        return;
+    }
+
+    const type=selectedItem();
+
+    const target=getTarget(
+        type==='bow'?45:5
+    );
+
+    $('crosshair').style.color=
+        target?'#aeea85':'white';
+
+    if(type==='bow'){
+
+        $('target').textContent=
+
+            (target?.kind==='wolf'
+
+            ?'Волк — '+target.hp+'/100 HP | '
+
+            :'')+
+
+            'Стрелы: '+count('arrow');
+
+        return;
+    }
+
+    if(type==='camp'){
+
+        $('target').textContent=
+            'ЛКМ — разместить костёр';
+
+        return;
+    }
+
+    if(type==='cooked'){
+
+        $('target').textContent=
+            'ЛКМ — съесть (+10 HP)';
+
+        return;
+    }
+
+    if(!target){
+
+        $('target').textContent='';
+
+        return;
+    }
+
+    if(target.kind==='wolf'){
+
+        $('target').textContent=
+            'Волк — '+target.hp+'/100 HP';
+
+    }else if(target.kind==='pickup'){
+
+        $('target').textContent=
+            'Подобрать: '+names[target.type]+
+            ' ×'+target.n;
+
+    }else if(target.kind==='camp'){
+
+        $('target').textContent=
+            '[E] Открыть костёр';
+
+    }else if(target.kind==='resource'){
+
+        const required=
+            target.type==='wood'?'axe':'pick';
+
+        $('target').textContent=
+            type===required
+
+            ?names[target.type]+' — '+target.hp+'/10'
+
+            :'Требуется: '+names[required];
+    }
+}
+
+function interact(){
+
+    if(inventoryOpen)return;
+
+    const target=getTarget(4);
+
+    if(target?.kind==='camp'){
+
+        openCamp(target.data);
+
+    }else{
+
+        notify('Посмотри на костёр');
+    }
+}
+
+// ДОБЫЧА
+
+let lastAction=-Infinity;
+
+function collectResource(target){
+
+    const required=
+        target.type==='wood'?'axe':'pick';
+
+    if(selectedItem()!==required){
+
+        notify('Требуется: '+names[required]);
+
+        return;
+    }
+
+    if(!addItem(target.type,1)){
+
+        notify('Инвентарь заполнен');
+
+        return;
+    }
+
+    swing=1;
+
+    target.hp--;
+
+    state.damage[target.id]=target.hp;
+
+    notify(names[target.type]+' +1');
+
+    if(target.hp<=0){
+
+        state.removed.push(target.id);
+
+        delete state.damage[target.id];
+
+        target.col.active=false;
+
+        removeWorld(target.object);
+
+        resources.splice(
+            resources.indexOf(target),1
+        );
+    }
+
+    save();
+    refreshUI();
+}
+
+function pickupItem(target){
+
+    if(!addItem(target.type,target.n)){
+
+        notify('Инвентарь заполнен');
+
+        return;
+    }
+
+    swing=1;
+
+    state.picked.push(target.id);
+
+    removeWorld(target.object);
+
+    loose.splice(loose.indexOf(target),1);
+
+    save();
+    refreshUI();
+
+    notify(
+        names[target.type]+' +'+target.n
+    );
+}
+
+// ВЫСТРЕЛЫ
+
+const flyingArrows=[];
+
+function shoot(){
+
+    if(!take('arrow',1)){
+
+        notify('Нет стрел');
+
+        return;
+    }
+
+    const hit=getHit(45);
+
+    const direction=new THREE.Vector3();
+
+    camera.getWorldDirection(direction);
+
+    const start=camera.position.clone();
+
+    start.y-=.12;
+
+    const endpoint=hit
+
+        ?hit.point.clone()
+
+        :start.clone().addScaledVector(
+            direction,45
+        );
+
+    const arrow=new THREE.Group();
+
+    rod(
+        arrow,
+        [0,0,0],
+        [0,0,-.65],
+        .012,.012,mat.wood
+    );
+
+    const tip=mesh(
+        new THREE.ConeGeometry(.035,.1,5),
+        mat.stone,
+        0,0,-.68,arrow
+    );
+
+    tip.rotation.x=-Math.PI/2;
+
+    arrow.position.copy(start);
+
+    arrow.lookAt(endpoint);
+
+    scene.add(arrow);
+
+    const travel=Math.max(
+        .03,start.distanceTo(endpoint)/35
+    );
+
+    flyingArrows.push({
+        object:arrow,
+        start,
+        endpoint,
+        time:0,
+        duration:travel,
+        target:hit?.object.userData.target
+    });
+
+    swing=.35;
+
+    save();
+    refreshUI();
+}
+
+function updateArrows(dt){
+
+    for(let i=flyingArrows.length-1;i>=0;i--){
+
+        const a=flyingArrows[i];
+
+        a.time+=dt;
+
+        const t=Math.min(
+            1,a.time/a.duration
+        );
+
+        a.object.position.lerpVectors(
+            a.start,a.endpoint,t
+        );
+
+        if(t>=1){
+
+            if(a.target?.kind==='wolf'&&
+               wolves.includes(a.target)){
+
+                damageWolf(a.target,ARROW_DAMAGE);
+            }
+
+            scene.remove(a.object);
+
+            a.object.traverse(o=>{
+
+                if(o.isMesh)o.geometry.dispose();
+            });
+
+            flyingArrows.splice(i,1);
+        }
+    }
+}
+
+function actionDown(){
+
+    if(inventoryOpen)return;
+
+    const now=performance.now();
+
+    if(now-lastAction<220)return;
+
+    lastAction=now;
+
+    const type=selectedItem();
+
+    if(type==='bow'){
+
+        if(count('arrow')<=0){
+
+            notify('Нет стрел');
+
+            return;
+        }
+
+        drawingBow=true;
+
+        return;
+    }
+
+    if(type==='camp'){
+
+        placeCamp();
+
+        return;
+    }
+
+    if(type==='cooked'){
+
+        eat(true);
+
+        return;
+    }
+
+    const target=getTarget(5);
+
+    if(!target){
+
+        swing=1;
+
+        return;
+    }
+
+    if(target.kind==='pickup'){
+
+        pickupItem(target);
+
+        return;
+    }
+
+    if(target.kind==='resource'){
+
+        collectResource(target);
+
+        return;
+    }
+
+    if(target.kind==='wolf'){
+
+        if(type==='axe'||type==='pick'){
+
+            swing=1;
+
+            damageWolf(target,10);
+
+        }else{
+
+            notify('Выбери инструмент или лук');
+        }
+
+        return;
+    }
+
+    if(target.kind==='camp'){
+
+        openCamp(target.data);
+    }
+}
+
+function actionUp(){
+
+    if(!drawingBow)return;
+
+    drawingBow=false;
+
+    if(!inventoryOpen&&selectedItem()==='bow'){
+
+        shoot();
+    }
+}
+
+// ОПТИМИЗАЦИЯ
+
+function updateVisibility(){
+
+    const distance=mobile?65:100;
+
+    for(const o of worldObjects){
+
+        o.visible=
+
+            Math.hypot(
+                o.position.x-camera.position.x,
+                o.position.z-camera.position.z
+            )<distance;
+    }
+}
+
 // ИГРОВОЙ ЦИКЛ
 
-const clock = new THREE.Clock();
+const clock=new THREE.Clock();
 
-let targetTimer = 0;
+let elapsed=0;
+let targetTimer=0;
+let visibilityTimer=0;
+let saveTimer=0;
 
-function animate() {
+function animate(){
 
     requestAnimationFrame(animate);
 
-    const dt = Math.min(
-        clock.getDelta(),.05
-    );
+    const dt=Math.min(clock.getDelta(),.05);
 
-    if (!inventoryOpen) {
+    elapsed+=dt;
 
-        let forward =
-            -joyY +
-            (keys.KeyW ? 1 : 0) -
-            (keys.KeyS ? 1 : 0);
+    let movingNow=false;
 
-        let side =
-            joyX +
-            (keys.KeyD ? 1 : 0) -
-            (keys.KeyA ? 1 : 0);
+    if(!inventoryOpen){
 
-        const sprintRequested =
-            keys.ShiftLeft ||
-            keys.ShiftRight ||
-            sprintMobile;
+        let forward=
 
-        const sprint =
-            sprintRequested &&
-            forward>.5 &&
-            Math.abs(side)<.1 &&
-            !keys.KeyA &&
-            !keys.KeyD &&
+            -joyY+
+            (keys.KeyW?1:0)-
+            (keys.KeyS?1:0);
+
+        let side=
+
+            joyX+
+            (keys.KeyD?1:0)-
+            (keys.KeyA?1:0);
+
+        const sprint=
+
+            (keys.ShiftLeft||
+             keys.ShiftRight||
+             sprintMobile)&&
+
+            forward>.5&&
+
+            Math.abs(side)<.1&&
+
+            !keys.KeyA&&
+            !keys.KeyD&&
             !keys.KeyS;
 
-        if (sprint) side = 0;
+        if(sprint)side=0;
 
-        const length = Math.max(
+        const length=Math.max(
             1,Math.hypot(forward,side)
         );
 
-        forward /= length;
-        side /= length;
+        forward/=length;
+        side/=length;
 
-        const speed = sprint ? 7.4 : 4.1;
+        movingNow=
+            Math.abs(forward)+Math.abs(side)>.1;
 
-        const dx = (
+        const speed=sprint?7.4:4.1;
 
-            -Math.sin(yaw)*forward +
+        const dx=(
+
+            -Math.sin(yaw)*forward+
             Math.cos(yaw)*side
 
         )*speed*dt;
 
-        const dz = (
+        const dz=(
 
-            -Math.cos(yaw)*forward -
+            -Math.cos(yaw)*forward-
             Math.sin(yaw)*side
 
         )*speed*dt;
 
-        if (canMove(
+        if(canMove(
             camera.position.x+dx,
             camera.position.z
-        )) {
+        )){
 
-            camera.position.x += dx;
+            camera.position.x+=dx;
         }
 
-        if (canMove(
+        if(canMove(
             camera.position.x,
             camera.position.z+dz
-        )) {
+        )){
 
-            camera.position.z += dz;
+            camera.position.z+=dz;
         }
 
-        const groundY = walkingHeight(
+        const floor=walkingHeight(
             camera.position.x,
             camera.position.z
         )+1.75;
 
-        if (grounded) {
+        if(grounded){
 
-            camera.position.y =
+            camera.position.y=
                 THREE.MathUtils.lerp(
+
                     camera.position.y,
-                    groundY,
+                    floor,
                     1-Math.exp(-dt*18)
                 );
 
-        } else {
+        }else{
 
-            verticalSpeed -= 12*dt;
+            verticalSpeed-=12*dt;
 
-            camera.position.y +=
+            camera.position.y+=
                 verticalSpeed*dt;
 
-            if (camera.position.y<=groundY) {
+            if(camera.position.y<=floor){
 
-                camera.position.y = groundY;
+                camera.position.y=floor;
 
-                verticalSpeed = 0;
-
-                grounded = true;
+                verticalSpeed=0;
+                grounded=true;
             }
         }
 
-        const desiredFov = sprint ? 82 : 75;
+        const fov=sprint?82:75;
 
-        if (
-            Math.abs(camera.fov-desiredFov)>.01
-        ) {
+        if(Math.abs(camera.fov-fov)>.01){
 
-            camera.fov = THREE.MathUtils.lerp(
-                camera.fov,
-                desiredFov,
-                dt*5
+            camera.fov=THREE.MathUtils.lerp(
+                camera.fov,fov,dt*5
             );
 
             camera.updateProjectionMatrix();
@@ -2540,8 +3986,8 @@ function animate() {
     );
 
     sun.position.set(
-        camera.position.x+35,
-        camera.position.y+55,
+        camera.position.x+30,
+        camera.position.y+50,
         camera.position.z+25
     );
 
@@ -2553,47 +3999,96 @@ function animate() {
 
     sky.position.copy(camera.position);
 
-    targetTimer += dt;
-
-    if (targetTimer>.15) {
-
-        updateTarget();
-
-        targetTimer = 0;
-    }
-
-    wind.value += dt;
+    wind.value=elapsed;
 
     updateGrass();
 
+    updateWolves(dt);
+
+    updateCamps(dt,elapsed);
+
+    updateArrows(dt);
+
+    animateHands(dt,movingNow);
+
+    targetTimer+=dt;
+
+    if(targetTimer>.15){
+
+        targetTimer=0;
+
+        updateTarget();
+    }
+
+    visibilityTimer+=dt;
+
+    if(visibilityTimer>.4){
+
+        visibilityTimer=0;
+
+        updateVisibility();
+    }
+
+    saveTimer+=dt;
+
+    if(saveTimer>5){
+
+        saveTimer=0;
+
+        save();
+    }
+
+    renderer.autoClear=true;
+
     renderer.render(scene,camera);
+
+    if(!inventoryOpen){
+
+        renderer.autoClear=false;
+
+        renderer.clearDepth();
+
+        renderer.render(
+            viewScene,viewCamera
+        );
+    }
 }
 
-addEventListener('resize',() => {
+addEventListener('resize',()=>{
 
-    camera.aspect =
+    camera.aspect=
         innerWidth/innerHeight;
 
     camera.updateProjectionMatrix();
+
+    viewCamera.aspect=
+        innerWidth/innerHeight;
+
+    viewCamera.updateProjectionMatrix();
 
     renderer.setSize(
         innerWidth,innerHeight
     );
 });
 
-updateInventory();
+addEventListener('beforeunload',save);
 
 scene.updateMatrixWorld(true);
 
-notify('RUST ISLAND V5');
+updateVisibility();
+
+refreshUI();
+
+notify('RUST ISLAND V6');
 
 animate();
 
 }
 
-main().catch(error => {
+main().catch(error=>{
 
-    document.getElementById('message').textContent =
+    document.getElementById('message').textContent=
+
         'Ошибка загрузки: '+error.message;
 
     console.error(error);
