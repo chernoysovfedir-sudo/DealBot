@@ -22,12 +22,16 @@ logging.basicConfig(
     level=logging.INFO,
 )
 
-WS_URL = os.getenv(
-    "WS_URL",
-    "wss://demo-api-eu.po.market/socket.io/?EIO=4&transport=websocket",
+# Читаем и DEMO_FEED_URL, и WS_URL — сработает любая из двух переменных в Render
+WS_URL = (
+    os.getenv("DEMO_FEED_URL")
+    or os.getenv("WS_URL")
+    or "wss://demo-api-eu.po.market/socket.io/?EIO=4&transport=websocket"
 ).strip()
-DEMO_TOKEN = os.getenv("DEMO_TOKEN", "daejfgfa4itsppkm708o28tpk4").strip()
-DEMO_UID = int(os.getenv("DEMO_UID", "135017604"))
+
+DEMO_TOKEN = os.getenv("DEMO_TOKEN", "").strip()
+RAW_UID = os.getenv("DEMO_UID", "135017604").strip()
+DEMO_UID = int(RAW_UID) if RAW_UID.isdigit() else 135017604
 PORT = int(os.getenv("PORT", "10001"))
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -46,13 +50,14 @@ ALLOWED_SYMBOLS = {
     "EURCHF", "EURJPY", "USDCAD", "USDCHF", "USDJPY",
 }
 
-# Только живые 1m свечи, собранные из поступающих тиков
 candles_store: dict[str, deque] = {sym: deque(maxlen=120) for sym in ALLOWED_SYMBOLS}
 active_minute: dict[str, dict] = {}
 last_tick_time: dict[str, float] = {}
 subscribed_symbols: set[str] = set()
 pending_subs: asyncio.Queue[str] = asyncio.Queue()
 ws_connected = False
+ws_auth_sent = False
+last_raw_sample = ""
 
 
 def normalize_symbol(raw_sym: str) -> str:
@@ -127,10 +132,12 @@ def _parse_price(val):
 
 
 def handle_incoming_message(raw_msg: str):
+    global last_raw_sample
     if raw_msg == "2":
         return "3"
 
     if raw_msg.startswith("42"):
+        last_raw_sample = raw_msg[:180]
         body = raw_msg[2:]
         try:
             parsed = json.loads(body)
@@ -180,16 +187,7 @@ async def request_symbol_subscription(symbol: str):
 
 
 async def socket_worker():
-    global ws_connected, subscribed_symbols
-    auth_payload = {
-        "session": DEMO_TOKEN,
-        "isDemo": 1,
-        "uid": DEMO_UID,
-        "platform": 2,
-        "isFastHistory": False,
-        "isOptimized": True,
-    }
-    auth_frame = f'42["auth",{json.dumps(auth_payload, separators=(",", ":"))}]'
+    global ws_connected, ws_auth_sent, subscribed_symbols
 
     headers = {
         "User-Agent": (
@@ -198,12 +196,28 @@ async def socket_worker():
         ),
         "Origin": "https://pocketoption.com",
     }
-
     sig = inspect.signature(websockets.connect)
 
     while True:
         try:
             subscribed_symbols = set()
+            ws_auth_sent = False
+
+            if not DEMO_TOKEN:
+                logging.error("DEMO_TOKEN пустой! Задай DEMO_TOKEN в Environment на Render.")
+                await asyncio.sleep(15)
+                continue
+
+            auth_payload = {
+                "session": DEMO_TOKEN,
+                "isDemo": 1,
+                "uid": DEMO_UID,
+                "platform": 2,
+                "isFastHistory": False,
+                "isOptimized": True,
+            }
+            auth_frame = f'42["auth",{json.dumps(auth_payload, separators=(",", ":"))}]'
+
             connect_kwargs = {
                 "ping_interval": 20,
                 "ping_timeout": 20,
@@ -216,11 +230,12 @@ async def socket_worker():
 
             async with websockets.connect(WS_URL, **connect_kwargs) as ws:
                 ws_connected = True
-                logging.info("Подключено к живому потоку котировок: %s", WS_URL)
+                logging.info("Подключено к живому сокету: %s", WS_URL)
 
                 await ws.send("40")
                 await asyncio.sleep(0.3)
                 await ws.send(auth_frame)
+                ws_auth_sent = True
                 await asyncio.sleep(0.5)
 
                 for sym in ("EURUSD_otc", "EURUSD"):
@@ -236,7 +251,7 @@ async def socket_worker():
                             frame = f'42["changeSymbol",{json.dumps({"asset": sym, "period": 60})}]'
                             await ws.send(frame)
                             subscribed_symbols.add(sym)
-                            logging.info("Подписка на живой поток символа: %s", sym)
+                            logging.info("Подписка на символ: %s", sym)
                         await asyncio.sleep(0.15)
 
                 sender_task = asyncio.create_task(sub_sender())
@@ -284,11 +299,15 @@ async def health_endpoint(request: Request):
     }
     return JSONResponse({
         "ok": True,
-        "mode": "live_ticks_only",
+        "ws_url_host": WS_URL.split("/")[2] if "://" in WS_URL else WS_URL,
+        "token_loaded": bool(DEMO_TOKEN),
+        "uid": DEMO_UID,
         "ws_connected": ws_connected,
+        "ws_auth_sent": ws_auth_sent,
         "subscribed_count": len(subscribed_symbols),
         "live_candle_counts": live_counts,
         "last_tick_age_sec": fresh_ticks,
+        "last_raw_sample": last_raw_sample,
     })
 
 
