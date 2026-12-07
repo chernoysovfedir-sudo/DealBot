@@ -7,6 +7,10 @@
 <title>DealBot</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+// Если index.html открыт не с того же домена, что и server.py, укажи URL сервера:
+// window.DEALBOT_API_URL = "https://твой-сервис.onrender.com";
+</script>
 
 <style>
 :root {
@@ -748,6 +752,7 @@ try {
 } catch (e) {}
 
 const $ = id => document.getElementById(id);
+const API_BASE = (window.DEALBOT_API_URL || "").replace(/\/+$/, "");
 
 const OTC = [
     "EURUSD", "AUDCAD", "AUDCHF",
@@ -959,10 +964,8 @@ async function fetchRealCandles50(expectedSymbol, expectedSeq) {
     activeFetchController = controller;
 
     try {
-        const res = await fetch(
-            `/api/candles?symbol=${encodeURIComponent(expectedSymbol)}&limit=${HISTORY_WINDOW}`,
-            { signal: controller.signal }
-        );
+        const url = `${API_BASE}/api/candles?symbol=${encodeURIComponent(expectedSymbol)}&limit=${HISTORY_WINDOW}`;
+        const res = await fetch(url, { signal: controller.signal });
 
         if (expectedSeq !== pairSwitchSeq || currentPair.symbol !== expectedSymbol) {
             return null;
@@ -990,7 +993,8 @@ async function fetchRealCandles50(expectedSymbol, expectedSeq) {
                 Number.isFinite(Number(c.open)) &&
                 Number.isFinite(Number(c.high)) &&
                 Number.isFinite(Number(c.low)) &&
-                Number.isFinite(Number(c.close))
+                Number.isFinite(Number(c.close)) &&
+                Number(c.close) > 0
             )
             .map(c => ({
                 open: Number(c.open),
@@ -1014,9 +1018,10 @@ async function fetchRealCandles50(expectedSymbol, expectedSeq) {
             return [];
         }
 
+        const ageText = data.last_tick_age_sec != null ? ` · ${data.last_tick_age_sec}s` : "";
         setFeedStatus(
-            true,
-            `● LIVE 1m · ${currentPair.name} (${realCandles50.length}/${HISTORY_WINDOW})`
+            Boolean(data.ws_connected ?? true),
+            `● LIVE 1m · ${currentPair.name} (${realCandles50.length}/${HISTORY_WINDOW}${ageText})`
         );
         if (visibleCount > Math.min(MAX_CANDLES, realCandles50.length)) {
             visibleCount = Math.min(MAX_CANDLES, realCandles50.length);
@@ -1281,40 +1286,24 @@ function synthesizeBuySellVerdict(candles, forecast, indicators) {
         mainProb,
         summaryIndicators,
         reason:
-            `Свод по ${candles.length} свечам (1m): 5 индикаторов (${indScore >= 0 ? "+" : ""}${indScore}/5) ` +
-            `и ${forecast.corridorsCount} сценариев на 3 свечи (ВВЕРХ ${forecast.upPct}% / ВНИЗ ${forecast.downPct}%). ` +
-            `Вероятный ответ: ${action} (~${mainProb}%).`
+            `Свод по ${candles.length} свечам (1m): индикаторы (${summaryIndicators}), ` +
+            `коридоры 3m: ${forecast.upPct}% вверх / ${forecast.downPct}% вниз, позиция: ${forecast.zoneLabel}.`
     };
 }
 
-
-// ОТРИСОВКА РЕАЛЬНЫХ СВЕЧЕЙ (СДВИГ ДО 10) + КОРИДОРОВ (3 СВЕЧИ ВПЕРЁД)
-
 function drawCandles() {
     const svg = $("candles");
-    svg.replaceChildren();
+    if (!svg) return;
 
+    const shown = realCandles50.slice(-Math.max(1, visibleCount));
+    const targetMax = Math.min(MAX_CANDLES, realCandles50.length);
     $("candle-counter").textContent =
-        `Окно: ${visibleCount} / ${MAX_CANDLES} (буфер ${realCandles50.length})`;
+        `Окно: ${realCandles50.length ? shown.length : 0} / ${targetMax || MAX_CANDLES} (буфер ${realCandles50.length}/${HISTORY_WINDOW})`;
     $("corridor-meta").textContent =
-        lastForecast && lastForecast.corridorsCount
-            ? `Коридоры: ${lastForecast.corridorsCount} / ${CORRIDORS_COUNT} (3 свечи)`
-            : `Коридоры: 0 / ${CORRIDORS_COUNT}`;
+        `Коридоры: ${lastForecast ? lastForecast.corridorsCount : 0} / ${CORRIDORS_COUNT}`;
 
-    const items = realCandles50.slice(-visibleCount);
-    const ns = "http://www.w3.org/2000/svg";
-
-    if (!items.length) {
-        const label = document.createElementNS(ns, "text");
-        label.setAttribute("x", "180");
-        label.setAttribute("y", "100");
-        label.setAttribute("text-anchor", "middle");
-        label.setAttribute("fill", "#92a193");
-        label.setAttribute("font-size", "12");
-        label.textContent = isLiveConnected
-            ? `Нажми «Анализ» для ${currentPair.name}`
-            : `Нет реальных свечей для ${currentPair.name}`;
-        svg.appendChild(label);
+    if (!realCandles50.length) {
+        svg.innerHTML = `<text x="180" y="102" fill="#92a193" font-size="12" text-anchor="middle">Нет живых 1m свечей — нажми «Анализ»</text>`;
         return;
     }
 
@@ -1322,381 +1311,261 @@ function drawCandles() {
     const height = 195;
     const padX = 14;
     const padY = 18;
+    const totalSlots = MAX_CANDLES + FUTURE_CANDLES;
+    const slotW = (width - padX * 2) / totalSlots;
+    const bodyW = Math.max(6, Math.min(18, slotW * 0.58));
 
-    const futureWidth = 76;
-    const candleAreaWidth = width - padX * 2 - futureWidth;
-
-    const allPrices = [
-        ...items.map(c => c.low),
-        ...items.map(c => c.high)
-    ];
-
-    if (lastForecast && lastForecast.stepBands && lastForecast.stepBands.length) {
-        for (const b of lastForecast.stepBands) {
-            allPrices.push(b.outerLow, b.outerHigh);
-        }
-    }
-
-    const minPrice = Math.min(...allPrices);
-    const maxPrice = Math.max(...allPrices);
-    const range = maxPrice - minPrice || 1e-6;
-
-    const toY = price =>
-        padY + (1 - (price - minPrice) / range) * (height - padY * 2);
-
-    const step = candleAreaWidth / MAX_CANDLES;
-    const bodyWidth = Math.max(7, Math.min(18, step * 0.56));
-    const offsetSlots = MAX_CANDLES - items.length;
-
-    if (lastForecast && lastForecast.stepBands && lastForecast.stepBands.length) {
-        const startX = padX + candleAreaWidth + 8;
-        const futureStep = (futureWidth - 14) / FUTURE_CANDLES;
-
-        const outerPoly = [];
-        const innerPoly = [];
-
-        lastForecast.stepBands.forEach((b, idx) => {
-            const fx = startX + idx * futureStep + futureStep / 2;
-            outerPoly.push(`${fx},${toY(b.outerHigh)}`);
-            innerPoly.push(`${fx},${toY(b.innerHigh)}`);
+    const prices = shown.flatMap(c => [c.low, c.high]);
+    if (lastForecast && Array.isArray(lastForecast.stepBands)) {
+        lastForecast.stepBands.forEach(b => {
+            if (Number.isFinite(b.outerLow)) prices.push(b.outerLow);
+            if (Number.isFinite(b.outerHigh)) prices.push(b.outerHigh);
         });
-
-        for (let idx = lastForecast.stepBands.length - 1; idx >= 0; idx--) {
-            const b = lastForecast.stepBands[idx];
-            const fx = startX + idx * futureStep + futureStep / 2;
-            outerPoly.push(`${fx},${toY(b.outerLow)}`);
-            innerPoly.push(`${fx},${toY(b.innerLow)}`);
-        }
-
-        const outerArea = document.createElementNS(ns, "polygon");
-        outerArea.setAttribute("points", outerPoly.join(" "));
-        outerArea.setAttribute("fill", "#39ff1418");
-        outerArea.setAttribute("stroke", "#39ff1455");
-        outerArea.setAttribute("stroke-width", "1");
-
-        const innerArea = document.createElementNS(ns, "polygon");
-        innerArea.setAttribute("points", innerPoly.join(" "));
-        innerArea.setAttribute("fill", "#39ff1433");
-        innerArea.setAttribute("stroke", "#39ff1499");
-        innerArea.setAttribute("stroke-width", "1");
-
-        svg.append(outerArea, innerArea);
     }
 
-    items.forEach((c, idx) => {
-        const slot = offsetSlots + idx;
-        const x = padX + slot * step + step / 2;
+    const minP = Math.min(...prices);
+    const maxP = Math.max(...prices);
+    const span = maxP - minP || 1e-6;
+    const toY = p => height - padY - ((p - minP) / span) * (height - padY * 2);
 
-        const yOpen = toY(c.open);
-        const yClose = toY(c.close);
-        const yHigh = toY(c.high);
-        const yLow = toY(c.low);
+    const parts = [];
 
+    if (lastForecast && Array.isArray(lastForecast.stepBands)) {
+        lastForecast.stepBands.forEach((band, idx) => {
+            const x = padX + (MAX_CANDLES + idx) * slotW + slotW * 0.15;
+            const w = slotW * 0.7;
+            const yTop = toY(band.outerHigh);
+            const yBot = toY(band.outerLow);
+            const yMed = toY(band.median);
+            parts.push(
+                `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(2, yBot - yTop).toFixed(1)}" rx="3" fill="#39ff1420" stroke="#39ff1466" stroke-width="1"/>`
+            );
+            parts.push(
+                `<line x1="${x.toFixed(1)}" y1="${yMed.toFixed(1)}" x2="${(x + w).toFixed(1)}" y2="${yMed.toFixed(1)}" stroke="#39ff14" stroke-width="1.5" stroke-dasharray="2,2"/>`
+            );
+        });
+    }
+
+    const startSlot = MAX_CANDLES - shown.length;
+    shown.forEach((c, idx) => {
+        const cx = padX + (startSlot + idx + 0.5) * slotW;
         const isBull = c.close >= c.open;
         const color = isBull ? "#39ff14" : "#ff4545";
-        const isLatest = idx === items.length - 1;
+        const yHigh = toY(c.high);
+        const yLow = toY(c.low);
+        const yOpen = toY(c.open);
+        const yClose = toY(c.close);
+        const top = Math.min(yOpen, yClose);
+        const h = Math.max(2, Math.abs(yClose - yOpen));
 
-        const g = document.createElementNS(ns, "g");
-        g.setAttribute("class", "candle-group");
-        g.style.transform = `translateX(${x}px)`;
-
-        const wick = document.createElementNS(ns, "line");
-        wick.setAttribute("x1", "0");
-        wick.setAttribute("x2", "0");
-        wick.setAttribute("y1", yHigh);
-        wick.setAttribute("y2", yLow);
-        wick.setAttribute("stroke", color);
-        wick.setAttribute("stroke-width", isLatest ? "2" : "1.5");
-
-        const body = document.createElementNS(ns, "rect");
-        body.setAttribute("x", -bodyWidth / 2);
-        body.setAttribute("y", Math.min(yOpen, yClose));
-        body.setAttribute("width", bodyWidth);
-        body.setAttribute("height", Math.max(Math.abs(yClose - yOpen), 2));
-        body.setAttribute("fill", color);
-        body.setAttribute("rx", 1.5);
-        if (isLatest) {
-            body.setAttribute("stroke", "#ffffff");
-            body.setAttribute("stroke-width", "0.8");
-        }
-
-        g.append(wick, body);
-        svg.appendChild(g);
+        parts.push(`<g class="candle-group">`);
+        parts.push(`<line x1="${cx.toFixed(1)}" y1="${yHigh.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yLow.toFixed(1)}" stroke="${color}" stroke-width="1.3"/>`);
+        parts.push(`<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${color}"/>`);
+        parts.push(`</g>`);
     });
+
+    svg.innerHTML = parts.join("");
 }
-
-
-// КНОПКА АНАЛИЗ
 
 $("analyze-btn").addEventListener("click", async () => {
     if (isAnalyzing) return;
     isAnalyzing = true;
-
-    const targetPair = currentPair;
-    const expectedSeq = pairSwitchSeq;
-
+    const btn = $("analyze-btn");
     const box = $("signal-box");
+    btn.disabled = true;
+    btn.textContent = "⏳ Загрузка 1m свечей и расчёт...";
     box.classList.add("visible");
-    $("signal-action").textContent = "АНАЛИЗ 1m...";
-    $("signal-action").className = "";
 
-    try {
-        const fetched = await fetchRealCandles50(targetPair.symbol, expectedSeq);
-        if (fetched === null || expectedSeq !== pairSwitchSeq || currentPair.symbol !== targetPair.symbol) {
-            return;
-        }
+    const sym = currentPair.symbol;
+    const seq = pairSwitchSeq;
+    const candles = await fetchRealCandles50(sym, seq);
 
-        const sample50 = fetched.slice(-HISTORY_WINDOW);
+    btn.disabled = false;
+    btn.textContent = "✦ Анализ";
+    isAnalyzing = false;
 
-        if (!sample50.length) {
-            lastForecast = null;
-            drawCandles();
-            $("signal-action").textContent = "НЕТ РЕАЛЬНЫХ СВЕЧЕЙ";
-            $("signal-action").className = "red";
-            $("signal-confidence").textContent = "СЦЕНАРИИ 3m: —% / —%";
-            $("signal-level").textContent = `Уровень свечей (${targetPair.name}, 1m): поток не подключён`;
-            $("signal-corridor").textContent = "Коридоры по 50 свечам (500 сценариев, 3 свечи): недоступны";
-            $("signal-indicators").textContent = "5 индикаторов: нет данных";
-            $("signal-details").textContent = "Подключи реальный источник 1m свечей — выдуманные свечи отключены.";
-            return;
-        }
-
-        if (visibleCount < MAX_CANDLES) {
-            visibleCount = Math.min(MAX_CANDLES, sample50.length, visibleCount + 1);
-        } else {
-            visibleCount = Math.min(MAX_CANDLES, sample50.length);
-        }
-
-        const forecast = buildTimeMachineFrom50Candles(sample50, CORRIDORS_COUNT, FUTURE_CANDLES);
-        const indicators = computeFiveIndicators(sample50);
-        lastForecast = forecast;
-
-        drawCandles();
-
-        let aiDecision = synthesizeBuySellVerdict(sample50, forecast, indicators);
-        let sourceLabel = "[Формула, без ИИ]";
-
-        try {
-            const res = await fetch("/api/ai-signal", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    symbol: targetPair.symbol,
-                    timeframe: "1m",
-                    historyCount: sample50.length,
-                    candles: sample50,
-                    forecast: {
-                        upPct: forecast.upPct,
-                        downPct: forecast.downPct,
-                        levelPct: forecast.levelPct,
-                        zoneLabel: forecast.zoneLabel,
-                        low3: forecast.low3,
-                        high3: forecast.high3,
-                        corridorsCount: forecast.corridorsCount
-                    },
-                    indicators
-                })
-            });
-
-            if (res.ok && expectedSeq === pairSwitchSeq && currentPair.symbol === targetPair.symbol) {
-                const srv = await res.json();
-                if (srv && (srv.action === "КУПИТЬ" || srv.action === "ПРОДАТЬ")) {
-                    aiDecision = {
-                        ...aiDecision,
-                        action: srv.action,
-                        actionClass: srv.action === "КУПИТЬ" ? "green" : "red",
-                        reason: srv.reason || aiDecision.reason
-                    };
-                    sourceLabel = srv.source === "ai" ? "[ИИ]" : "[Формула, без ИИ]";
-                }
-            }
-        } catch (e) {}
-
-        if (expectedSeq !== pairSwitchSeq || currentPair.symbol !== targetPair.symbol) {
-            return;
-        }
-
-        $("signal-action").textContent = `${aiDecision.action} (${aiDecision.mainProb}%)`;
-        $("signal-action").className = aiDecision.actionClass;
-        $("signal-confidence").textContent = `СЦЕНАРИИ 3m: ВВЕРХ ${forecast.upPct}% / ВНИЗ ${forecast.downPct}%`;
-        $("signal-level").textContent =
-            `Уровень (${targetPair.name}, ${sample50.length} свечей 1m): ${forecast.levelPct.toFixed(0)}% (${forecast.zoneLabel}) · ${forecast.lastPrice} [${forecast.minLow}..${forecast.maxHigh}]`;
-        $("signal-corridor").textContent =
-            `Коридоры по 50 свечам (${forecast.corridorsCount} сценариев, 3 свечи): ${forecast.low3.toFixed(5)} – ${forecast.high3.toFixed(5)}`;
-        $("signal-indicators").textContent = `5 индикаторов: ${aiDecision.summaryIndicators}`;
-        $("signal-details").textContent = `${sourceLabel} ${aiDecision.reason}`;
-    } finally {
-        isAnalyzing = false;
-    }
-});
-
-
-// ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
-
-document.querySelectorAll(".nav-btn").forEach(button => {
-    button.addEventListener("click", () => {
-        const page = button.dataset.page;
-
-        document.querySelectorAll(".page").forEach(el => {
-            el.classList.toggle("active", el.id === page);
-        });
-
-        document.querySelectorAll(".nav-btn").forEach(el => {
-            el.classList.toggle("active", el.dataset.page === page);
-        });
-
-        if (page === "deals") {
-            renderRecords();
-        }
-
-        window.scrollTo(0, 0);
-    });
-});
-
-
-// ЖУРНАЛ СДЕЛОК
-
-function getFilteredRecords() {
-    const now = new Date();
-
-    if (currentPeriod === "day") {
-        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        return records.filter(r => r.time >= start);
-    }
-
-    if (currentPeriod === "week") {
-        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime();
-        return records.filter(r => r.time >= start);
-    }
-
-    return records;
-}
-
-document.querySelectorAll(".filter").forEach(button => {
-    button.addEventListener("click", () => {
-        currentPeriod = button.dataset.period;
-        document.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
-        button.classList.add("active");
-        renderRecords();
-    });
-});
-
-function addRecord(type) {
-    const input = $("amount");
-    const amount = Math.round(Number(input.value) * 100);
-
-    if (
-        !input.value ||
-        !Number.isSafeInteger(amount) ||
-        amount <= 0 ||
-        amount > 100000000000
-    ) {
-        $("record-status").textContent = "Введите корректную сумму.";
+    if (!candles) return;
+    if (candles.length < 3) {
+        $("signal-action").textContent = "НЕДОСТАТОЧНО СВЕЧЕЙ";
+        $("signal-action").className = "red";
+        $("signal-confidence").textContent = `СВЕЧЕЙ: ${candles.length} из 50`;
+        $("signal-details").textContent =
+            `Для пары ${currentPair.name} пока собрано ${candles.length} живых 1m свечей. Подожди накопления свечей или проверь /health на сервере.`;
         return;
     }
 
-    const record = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-        type: type,
-        amount: amount,
-        note: $("record-note").value.trim(),
-        time: Date.now()
-    };
+    const forecast = buildTimeMachineFrom50Candles(candles, CORRIDORS_COUNT, FUTURE_CANDLES);
+    const indicators = computeFiveIndicators(candles);
+    const verdict = synthesizeBuySellVerdict(candles, forecast, indicators);
+    lastForecast = forecast;
 
-    if (saveRecords([record, ...records])) {
-        $("amount").value = "";
-        $("record-note").value = "";
-        $("record-status").textContent = "Запись сохранена.";
-        renderRecords();
-    }
-}
+    visibleCount = 1;
+    drawCandles();
+    await new Promise(r => setTimeout(r, 80));
+    visibleCount = Math.min(MAX_CANDLES, candles.length);
+    drawCandles();
 
-$("add-plus").addEventListener("click", () => addRecord("plus"));
-$("add-minus").addEventListener("click", () => addRecord("minus"));
+    $("signal-action").textContent = `${verdict.action} · ${verdict.mainProb}%`;
+    $("signal-action").className = verdict.actionClass;
+    $("signal-confidence").textContent = `СЦЕНАРИИ 3m: ${forecast.upPct}% ↑ / ${forecast.downPct}% ↓`;
+    $("signal-level").textContent =
+        `Уровень (${currentPair.name}, 1m): ${forecast.levelPct.toFixed(1)}% (${forecast.zoneLabel}), цена ${forecast.lastPrice}`;
+    $("signal-corridor").textContent =
+        `Коридоры (${forecast.sampleSize} свечей, ${forecast.corridorsCount} сценариев, 3m): ${forecast.low3.toFixed(5)} – ${forecast.high3.toFixed(5)}`;
+    $("signal-indicators").textContent = `5 индикаторов: ${verdict.summaryIndicators}`;
+    $("signal-details").textContent = verdict.reason;
+});
 
-function deleteRecord(id) {
-    const updated = records.filter(r => r.id !== id);
-    if (saveRecords(updated)) {
-        $("record-status").textContent = "Запись удалена.";
-        renderRecords();
-    }
-}
 
-function formatAmount(cents) {
-    return (cents / 100).toLocaleString("ru-RU", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+// ВКЛАДКИ И ЖУРНАЛ СДЕЛОК
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const target = btn.dataset.page;
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".page").forEach(p => {
+            p.classList.toggle("active", p.id === target);
+        });
+        if (target === "deals") {
+            renderDeals();
+        }
     });
+});
+
+document.querySelectorAll(".filter").forEach(btn => {
+    btn.addEventListener("click", () => {
+        currentPeriod = btn.dataset.period;
+        document.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderDeals();
+    });
+});
+
+function getFilteredRecords() {
+    const now = Date.now();
+    if (currentPeriod === "day") {
+        const dayAgo = now - 24 * 60 * 60 * 1000;
+        return records.filter(r => r.time >= dayAgo);
+    }
+    if (currentPeriod === "week") {
+        const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+        return records.filter(r => r.time >= weekAgo);
+    }
+    return records;
 }
 
-function renderRecords() {
-    const filtered = getFilteredRecords();
-    const plus = filtered.filter(r => r.type === "plus");
-    const minus = filtered.filter(r => r.type === "minus");
+function renderDeals() {
+    const list = getFilteredRecords();
+    let plusSum = 0;
+    let minusSum = 0;
+    let plusCnt = 0;
+    let minusCnt = 0;
 
-    const income = plus.reduce((sum, r) => sum + r.amount, 0);
-    const expenses = minus.reduce((sum, r) => sum + r.amount, 0);
-    const net = income - expenses;
+    list.forEach(r => {
+        if (r.type === "plus") {
+            plusSum += r.amount;
+            plusCnt += 1;
+        } else {
+            minusSum += r.amount;
+            minusCnt += 1;
+        }
+    });
 
-    $("plus-count").textContent = plus.length;
-    $("minus-count").textContent = minus.length;
-    $("total-count").textContent = filtered.length;
-    $("expense-total").textContent = formatAmount(expenses);
-
+    const diff = (plusSum - minusSum) / 100;
     const balanceEl = $("balance");
-    balanceEl.textContent = formatAmount(net);
-    balanceEl.className = "stat-value " + (net > 0 ? "green" : net < 0 ? "red" : "");
+    balanceEl.textContent = (diff >= 0 ? "+" : "") + diff.toFixed(2);
+    balanceEl.className = "stat-value " + (diff > 0 ? "green" : diff < 0 ? "red" : "");
+
+    $("plus-count").textContent = String(plusCnt);
+    $("minus-count").textContent = String(minusCnt);
+    $("total-count").textContent = String(list.length);
+    $("expense-total").textContent = (minusSum / 100).toFixed(2);
 
     const container = $("history-container");
     container.replaceChildren();
 
-    if (!filtered.length) {
+    if (!list.length) {
         const empty = document.createElement("div");
         empty.className = "empty";
-        empty.textContent = "Пока нет записей";
+        empty.textContent = "Записей пока нет";
         container.appendChild(empty);
         return;
     }
 
-    filtered.forEach(record => {
+    [...list].reverse().forEach(r => {
         const row = document.createElement("div");
         row.className = "history-item";
 
         const info = document.createElement("div");
         info.className = "history-info";
 
-        const title = document.createElement("strong");
-        title.textContent = record.type === "plus" ? "Поступление" : "Расход";
-        title.className = record.type === "plus" ? "green" : "red";
+        const sign = r.type === "plus" ? "+" : "−";
+        const amtText = document.createElement("strong");
+        amtText.className = r.type === "plus" ? "green" : "red";
+        amtText.textContent = `${sign}${(r.amount / 100).toFixed(2)}`;
 
-        const amount = document.createElement("div");
-        amount.textContent = (record.type === "plus" ? "+ " : "− ") + formatAmount(record.amount);
+        const meta = document.createElement("div");
+        meta.className = "small";
+        const dt = new Date(r.time).toLocaleString("ru-RU");
+        meta.textContent = r.note ? `${r.note} · ${dt}` : dt;
 
-        const note = document.createElement("div");
-        note.className = "small";
-        note.textContent = record.note || "";
+        info.appendChild(amtText);
+        info.appendChild(meta);
 
-        const date = document.createElement("div");
-        date.className = "small";
-        date.textContent = new Date(record.time).toLocaleString("ru-RU");
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "delete-btn";
+        del.textContent = "✕";
+        del.addEventListener("click", () => {
+            const next = records.filter(item => item.id !== r.id);
+            saveRecords(next);
+            renderDeals();
+        });
 
-        info.append(title, amount, note, date);
-
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "delete-btn";
-        remove.textContent = "Удалить";
-        remove.addEventListener("click", () => deleteRecord(record.id));
-
-        row.append(info, remove);
+        row.appendChild(info);
+        row.appendChild(del);
         container.appendChild(row);
     });
 }
 
+function addRecord(type) {
+    const rawAmt = parseFloat($("amount").value);
+    const note = ($("record-note").value || "").trim().slice(0, 150);
+
+    if (!Number.isFinite(rawAmt) || rawAmt <= 0 || rawAmt > 1000000000) {
+        $("record-status").textContent = "Введи корректную сумму больше 0.";
+        return;
+    }
+
+    const cents = Math.round(rawAmt * 100);
+    if (!Number.isSafeInteger(cents) || cents <= 0) {
+        $("record-status").textContent = "Сумма слишком велика.";
+        return;
+    }
+
+    const item = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
+        type,
+        amount: cents,
+        note,
+        time: Date.now()
+    };
+
+    if (saveRecords([...records, item])) {
+        $("amount").value = "";
+        $("record-note").value = "";
+        $("record-status").textContent = "Запись добавлена.";
+        renderDeals();
+    }
+}
+
+$("add-plus").addEventListener("click", () => addRecord("plus"));
+$("add-minus").addEventListener("click", () => addRecord("minus"));
+
 updatePair();
-renderPairs();
 drawCandles();
-renderRecords();
+renderDeals();
 </script>
 
 </body>
