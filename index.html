@@ -21120,6 +21120,6846 @@ $('hint').textContent=
 // ==================================================
 // RUST ISLAND V11 — КОНЕЦ ОБНОВЛЕНИЯ
 // ==================================================
+    
+ 
+// ==================================================
+// RUST ISLAND V13 — ЧАСТЬ 1
+// ==================================================
+
+{
+
+document.title='RUST ISLAND V13';
+
+$('logo').textContent='RUST ISLAND V13';
+
+document.querySelector('.menuBox p').textContent=
+    'V13 — WORLD EXPANSION';
+
+// УВЕЛИЧЕНИЕ РЕСУРСОВ
+
+CONFIG.stone.max=400;
+CONFIG.metal.max=160;
+CONFIG.sulfur.max=160;
+
+// НОВЫЕ ПРЕДМЕТЫ
+
+Object.assign(NAMES,{
+
+    hempSeed:'Семечко конопли',
+    planter:'Горшок',
+    medkit:'Аптечка',
+    syringe:'Шприц',
+    gear:'Шестерёнка',
+    circuit:'Микросхема',
+    buggy:'Багги',
+    buildingPlan:'План строительства'
+
+});
+
+RECIPES.push(
+
+    {
+        type:'planter',
+        n:1,
+        cost:{stone:50,wood:25}
+    },
+
+    {
+        type:'medkit',
+        n:1,
+        research:true,
+        cost:{fuel:10,metalRefined:25}
+    },
+
+    {
+        type:'syringe',
+        n:1,
+        research:true,
+        cost:{metalRefined:15,fuel:5}
+    }
+
+);
+
+RESEARCH.push(
+
+    {type:'medkit',cost:50},
+    {type:'syringe',cost:50}
+
+);
+
+PLACEABLE.add('planter');
+
+FOOTPRINT.planter=[.8,.8];
+
+// ИКОНКИ
+
+Object.assign(shapes,{
+
+    hempSeed:`
+    <ellipse cx="32" cy="32" rx="12" ry="21"
+    transform="rotate(35 32 32)"
+    fill="#9a8051" stroke="#55432a" stroke-width="3"/>
+    <path d="M24 46L40 18"
+    stroke="#c8ae75" stroke-width="3"/>
+    `,
+
+    planter:`
+    <path d="M10 23H54L46 58H18Z"
+    fill="#9a5b3b" stroke="#593b2b" stroke-width="3"/>
+    <ellipse cx="32" cy="23" rx="23" ry="8"
+    fill="#543b25" stroke="#b47750" stroke-width="5"/>
+    `,
+
+    medkit:`
+    <rect x="5" y="16" width="54" height="43"
+    rx="7" fill="#b93c37" stroke="#622722" stroke-width="3"/>
+    <path d="M23 16V7H41V16"
+    fill="none" stroke="#a8aaa1" stroke-width="5"/>
+    <path d="M32 25V50M20 37H44"
+    stroke="white" stroke-width="9"/>
+    `,
+
+    syringe:`
+    <g transform="rotate(40 32 32)">
+    <rect x="23" y="15" width="18" height="32"
+    rx="3" fill="#c4d9d3" stroke="#53635d" stroke-width="2"/>
+    <rect x="26" y="28" width="12" height="16"
+    fill="#78b69c"/>
+    <path d="M32 47V62M32 15V5M22 5H42"
+    stroke="#bfc9c9" stroke-width="4"/>
+    </g>
+    `,
+
+    gear:`
+    <circle cx="32" cy="32" r="23"
+    fill="#8a969b" stroke="#41494b" stroke-width="5"/>
+    <path d="M32 2V14M32 50V62M2 32H14M50 32H62
+    M11 11L20 20M44 44L53 53M11 53L20 44M44 20L53 11"
+    stroke="#8a969b" stroke-width="9"/>
+    <circle cx="32" cy="32" r="10" fill="#29332b"/>
+    `,
+
+    circuit:`
+    <rect x="5" y="7" width="54" height="50"
+    rx="3" fill="#376f46" stroke="#233e2b" stroke-width="3"/>
+    <rect x="20" y="20" width="24" height="24"
+    fill="#252a2b"/>
+    <path d="M9 15H20V25M55 15H44V25
+    M9 49H20V39M55 49H44V39"
+    stroke="#d3b76d" stroke-width="3" fill="none"/>
+    `
+
+});
+
+// СЕМЕНА ИЗ ДИКОГО РАСТЕНИЯ
+
+const v13CollectResource=collectResource;
+
+collectResource=function(r){
+
+    const plant=r.type==='clothBush';
+    const alive=r.hp>0;
+
+    v13CollectResource(r);
+
+    if(plant&&alive&&r.hp<=0){
+
+        if(Math.random()<.25){
+
+            if(!addItem('hempSeed',1)){
+
+                dropItem(
+                    r.object.position.x,
+                    r.object.position.z,
+                    'hempSeed',1
+                );
+
+            }
+
+            notify('Получено семечко');
+
+        }
+
+        save();
+        refreshUI();
+
+    }
+
+};
+
+// МОДЕЛЬ ГОРШКА
+
+const v13ObjectModel=objectModel;
+
+objectModel=function(type){
+
+    if(type!=='planter'){
+
+        return v13ObjectModel(type);
+
+    }
+
+    const g=new THREE.Group();
+
+    const potMaterial=material(0x9b6243);
+    const soilMaterial=material(0x493623);
+
+    mesh(
+        new THREE.CylinderGeometry(
+            .38,.25,.42,16
+        ),
+        potMaterial,
+        0,.21,0,g
+    );
+
+    mesh(
+        new THREE.CylinderGeometry(
+            .34,.34,.035,16
+        ),
+        soilMaterial,
+        0,.43,0,g
+    );
+
+    return g;
+
+};
+
+// ВИЗУАЛЬНЫЙ РОСТ ИГРОВОГО РАСТЕНИЯ
+
+function v13PlantVisual(entry){
+
+    if(entry.v13Plant){
+
+        entry.g.remove(entry.v13Plant);
+        entry.v13Plant=null;
+
+    }
+
+    if(!entry.data.plantedAt)return;
+
+    const progress=Math.min(
+        1,
+        Math.max(
+            0,
+            (Date.now()-entry.data.plantedAt)/600000
+        )
+    );
+
+    const g=new THREE.Group();
+
+    const green=material(0x397c36);
+
+    rod(
+        g,
+        [0,0,0],
+        [0,.65,0],
+        .025,.015,green
+    );
+
+    for(let i=0;i<5;i++){
+
+        const angle=i*2.4;
+
+        const leaf=sphere(
+            g,green,
+            Math.cos(angle)*.15,
+            .16+i*.1,
+            Math.sin(angle)*.15,
+            .19,.025,.07
+        );
+
+        leaf.rotation.y=-angle;
+
+    }
+
+    g.position.y=.43;
+
+    g.scale.setScalar(
+        .12+progress*.88
+    );
+
+    entry.g.add(g);
+
+    entry.v13Plant=g;
+
+}
+
+// СОХРАНЕНИЕ ГОРШКОВ
+
+const v13CreateDevice=createDevice;
+
+createDevice=function(data){
+
+    v13CreateDevice(data);
+
+    if(data.kind==='planter'){
+
+        const entry=devices.find(
+            d=>d.data===data
+        );
+
+        if(entry){
+
+            v13PlantVisual(entry);
+
+        }
+
+    }
+
+};
+
+// ПОСАДКА И СБОР
+
+const v13OpenDevice=openDevice;
+
+openDevice=function(data){
+
+    if(data.kind!=='planter'){
+
+        return v13OpenDevice(data);
+
+    }
+
+    const entry=devices.find(
+        d=>d.data===data
+    );
+
+    if(!data.plantedAt){
+
+        if(!take('hempSeed',1)){
+
+            notify('Нужно семечко');
+            return;
+
+        }
+
+        data.plantedAt=Date.now();
+
+        notify('Посажено. Рост 10 минут');
+
+    }else{
+
+        const left=600000-
+            (Date.now()-data.plantedAt);
+
+        if(left>0){
+
+            notify(
+                'До урожая: '+
+                Math.ceil(left/1000)+' сек.'
+            );
+
+            return;
+
+        }
+
+        const success=inventoryTransaction(()=>{
+
+            if(!addItem('cloth',20))return false;
+
+            if(!addItem('hempSeed',1))return false;
+
+            return true;
+
+        });
+
+        if(!success){
+
+            notify('Инвентарь заполнен');
+            return;
+
+        }
+
+        data.plantedAt=0;
+
+        notify('+20 ткани и +1 семечко');
+
+    }
+
+    if(entry)v13PlantVisual(entry);
+
+    save();
+    refreshUI();
+
+};
+
+// АВТОМАТИЧЕСКОЕ ЛЕЧЕНИЕ
+
+let v13HealTimer=0;
+let v13PlantTimer=0;
+
+const v13UpdateDevices=updateDevices;
+
+updateDevices=function(dt,time){
+
+    v13UpdateDevices(dt,time);
+
+    v13HealTimer+=dt;
+
+    if(v13HealTimer>=4){
+
+        v13HealTimer-=4;
+
+        if(state.hp>0&&state.hp<100){
+
+            state.hp=Math.min(
+                100,state.hp+1
+            );
+
+            refreshUI();
+            save();
+
+        }
+
+    }
+
+    v13PlantTimer+=dt;
+
+    if(v13PlantTimer>=10){
+
+        v13PlantTimer=0;
+
+        for(const entry of devices){
+
+            if(entry.data.kind==='planter'){
+
+                v13PlantVisual(entry);
+
+            }
+
+        }
+
+    }
+
+};
+
+// ИСПОЛЬЗОВАНИЕ МЕДИКАМЕНТОВ
+
+const v13PerformAction=performAction;
+
+performAction=function(repeated=false){
+
+    const type=selectedItem();
+
+    if(type==='medkit'||type==='syringe'){
+
+        if(repeated)return;
+
+        if(!canControl())return;
+
+        if(state.hp>=100){
+
+            notify('Здоровье полное');
+            return;
+
+        }
+
+        const heal=type==='medkit'?50:30;
+
+        consumeSelected(1);
+
+        state.hp=Math.min(
+            100,state.hp+heal
+        );
+
+        notify('Лечение +'+heal+' HP');
+
+        save();
+        refreshUI();
+
+        return;
+
+    }
+
+    return v13PerformAction(repeated);
+
+};
+
+}
+
+// ==================================================
+// RUST ISLAND V13 — КОНЕЦ ЧАСТИ 1
+// ==================================================
+    
+// ==================================================
+// RUST ISLAND V13 — ЧАСТЬ 2
+// ==================================================
+
+{
+
+// ВОЗРОЖДЕНИЕ ДЕРЕВЬЕВ
+
+state.v13TreeReady??={};
+state.v13TreePositions??={};
+
+for(const id of state.treesRemoved){
+
+    state.v13TreeReady[id]??=
+        Date.now()+300000;
+
+}
+
+const v13OldFallTree=fallTree;
+
+fallTree=function(r){
+
+    v13OldFallTree(r);
+
+    state.v13TreeReady[r.id]=
+        Date.now()+300000;
+
+    save();
+
+};
+
+// ВОССТАНОВЛЕНИЕ ПОЗИЦИЙ ДЕРЕВЬЕВ
+
+const v13OldCreateTree=createTree;
+
+let v13LoadingTrees=false;
+
+createTree=function(x,z,id){
+
+    if(
+        v13LoadingTrees&&
+        state.v13TreePositions[id]
+    ){
+
+        return;
+
+    }
+
+    return v13OldCreateTree(x,z,id);
+
+};
+
+const v13OldInitTrees=initTrees;
+
+initTrees=function(){
+
+    v13LoadingTrees=true;
+
+    try{
+
+        v13OldInitTrees();
+
+    }finally{
+
+        v13LoadingTrees=false;
+
+    }
+
+    for(const [id,p] of Object.entries(
+        state.v13TreePositions
+    )){
+
+        const treeId=Number(id);
+
+        if(state.treesRemoved.includes(treeId)){
+            continue;
+        }
+
+        if(
+            reservedLand(p.x,p.z,1)||
+            !canMove(p.x,p.z,.6)
+        ){
+
+            state.treesRemoved.push(treeId);
+
+            state.v13TreeReady[id]=
+                Date.now();
+
+            continue;
+
+        }
+
+        createTree(p.x,p.z,treeId);
+
+    }
+
+};
+
+// НОВЫЕ МЕСТА ПОЯВЛЕНИЯ
+
+function v13RespawnTrees(){
+
+    const now=Date.now();
+
+    let spawned=0;
+
+    for(const [id,ready] of Object.entries(
+        state.v13TreeReady
+    )){
+
+        if(now<ready)continue;
+
+        if(spawned>=5)break;
+
+        const treeId=Number(id);
+
+        if(resources.some(
+            r=>r.type==='wood'&&
+            r.id===treeId
+        )){
+
+            delete state.v13TreeReady[id];
+
+            continue;
+
+        }
+
+        const pos=freePosition(1.2);
+
+        if(!pos)continue;
+
+        if(
+            Math.hypot(
+                pos.x-camera.position.x,
+                pos.z-camera.position.z
+            )<15
+        )continue;
+
+        state.treesRemoved=
+            state.treesRemoved.filter(
+                i=>i!==treeId
+            );
+
+        delete state.treeDamage[id];
+
+        createTree(
+            pos.x,
+            pos.z,
+            treeId
+        );
+
+        const created=resources.some(
+            r=>r.type==='wood'&&
+            r.id===treeId
+        );
+
+        if(!created){
+
+            state.treesRemoved.push(treeId);
+
+            state.v13TreeReady[id]=
+                now+5000;
+
+            continue;
+
+        }
+
+        state.v13TreePositions[id]={
+
+            x:pos.x,
+            z:pos.z
+
+        };
+
+        delete state.v13TreeReady[id];
+
+        spawned++;
+
+    }
+
+    if(spawned>0)save();
+
+}
+
+// ОБНОВЛЕНИЕ ДЕРЕВЬЕВ
+
+let v13TreeTimer=0;
+
+const v13TreesUpdateDevices=updateDevices;
+
+updateDevices=function(dt,time){
+
+    v13TreesUpdateDevices(dt,time);
+
+    v13TreeTimer+=dt;
+
+    if(v13TreeTimer>=1){
+
+        v13TreeTimer=0;
+
+        v13RespawnTrees();
+
+    }
+
+};
+
+// ==================================================
+// ИЗУЧЕНИЕ ТРАНСПОРТА
+// ==================================================
+
+if(!RESEARCH.some(r=>r.type==='buggy')){
+
+    RESEARCH.push({
+
+        type:'buggy',
+        cost:150
+
+    });
+
+}
+
+if(!RECIPES.some(r=>r.type==='buggy')){
+
+    RECIPES.push({
+
+        type:'buggy',
+        n:1,
+        research:true,
+
+        cost:{
+
+            gear:2,
+            circuit:2,
+            metalRefined:200,
+            leather:20
+
+        }
+
+    });
+
+}
+
+// ИКОНКА БАГГИ
+
+shapes.buggy=`
+
+<rect x="4" y="30" width="56" height="18"
+rx="4" fill="#858f82"/>
+
+<path d="M14 31L23 12H43L52 31"
+fill="#56635a" stroke="#b7bdb0" stroke-width="4"/>
+
+<path d="M27 15H39V29H27Z"
+fill="#354b4a"/>
+
+<rect x="10" y="33" width="44" height="10"
+fill="#a77a48"/>
+
+<circle cx="14" cy="49" r="11"
+fill="#242924" stroke="#141714" stroke-width="2"/>
+
+<circle cx="50" cy="49" r="11"
+fill="#242924" stroke="#141714" stroke-width="2"/>
+
+<circle cx="14" cy="49" r="5"
+fill="#929d96"/>
+
+<circle cx="50" cy="49" r="5"
+fill="#929d96"/>
+
+`;
+
+// ==================================================
+// ВЕТКИ ВЕРСТАКА
+// ==================================================
+
+const v13ResearchBranches=[
+
+    {
+
+        name:'ИНСТРУМЕНТЫ',
+
+        types:[
+            'metalAxe',
+            'metalPick',
+            'anvil'
+        ]
+
+    },
+
+    {
+
+        name:'БРОНЯ',
+
+        types:[
+            'metalBoots',
+            'metalPants',
+            'metalChest',
+            'metalHelmet'
+        ]
+
+    },
+
+    {
+
+        name:'ОРУЖИЕ',
+
+        types:[
+            'nailgun',
+            'revolver',
+            'ak'
+        ]
+
+    },
+
+    {
+
+        name:'ПАТРОНЫ',
+
+        types:[
+            'nail',
+            'ammo',
+            'rifleAmmo'
+        ]
+
+    },
+
+    {
+
+        name:'ТРАНСПОРТ',
+
+        types:[
+            'buggy'
+        ]
+
+    },
+
+    {
+
+        name:'МЕДИКАМЕНТЫ',
+
+        types:[
+            'medkit',
+            'syringe'
+        ]
+
+    }
+
+];
+
+// ПРЕДМЕТЫ С ДОПОЛНИТЕЛЬНЫМИ
+// УСЛОВИЯМИ ИЗУЧЕНИЯ
+
+const v13ExtraResearch={
+
+    anvil:['nailgun'],
+
+    revolver:['anvil'],
+
+    rifleAmmo:['ak']
+
+};
+
+let v13ActiveBranch=0;
+
+// НОВЫЙ СТИЛЬ ВЕРСТАКА
+
+const v13ResearchStyle=
+    document.createElement('style');
+
+v13ResearchStyle.textContent=`
+
+#v13ResearchTabs{
+
+    grid-column:1/-1;
+
+    display:grid;
+
+    grid-template-columns:
+        repeat(3,minmax(0,1fr));
+
+    gap:6px;
+
+    margin-bottom:10px;
+
+}
+
+#v13ResearchTabs button{
+
+    min-height:45px;
+
+    font-size:11px;
+
+    padding:8px 4px;
+
+}
+
+#v13ResearchTabs button.active{
+
+    background:#78895c;
+
+    border-color:#d7c8a0;
+
+}
+
+.v13ResearchInfo{
+
+    grid-column:1/-1;
+
+    background:#1c241b;
+
+    padding:12px;
+
+    color:#d6dfca;
+
+    border:1px solid #59664d;
+
+    font-size:13px;
+
+}
+
+`;
+
+document.head.append(v13ResearchStyle);
+
+// ОТДЕЛЬНОЕ МЕНЮ ИЗУЧЕНИЯ
+
+renderResearch=function(){
+
+    const root=$('research');
+
+    root.innerHTML='';
+
+    const tabs=document.createElement('div');
+
+    tabs.id='v13ResearchTabs';
+
+    v13ResearchBranches.forEach(
+        (branch,index)=>{
+
+            const button=
+                document.createElement('button');
+
+            button.textContent=branch.name;
+
+            button.classList.toggle(
+                'active',
+                index===v13ActiveBranch
+            );
+
+            button.onclick=()=>{
+
+                v13ActiveBranch=index;
+
+                renderResearch();
+
+            };
+
+            tabs.append(button);
+
+        }
+    );
+
+    root.append(tabs);
+
+    const branch=
+        v13ResearchBranches[v13ActiveBranch];
+
+    const info=
+        document.createElement('div');
+
+    info.className='v13ResearchInfo';
+
+    info.textContent=
+
+        branch.name+
+
+        ' | Скрап: '+count('scrap');
+
+    root.append(info);
+
+    for(let i=0;i<branch.types.length;i++){
+
+        const type=branch.types[i];
+
+        const research=RESEARCH.find(
+            r=>r.type===type
+        );
+
+        if(!research)continue;
+
+        const learned=
+            state.learned.includes(type);
+
+        const requirements=[
+
+            ...(i>0
+                ?[branch.types[i-1]]
+                :[]
+            ),
+
+            ...(v13ExtraResearch[type]||[])
+
+        ];
+
+        const missing=requirements.filter(
+
+            t=>!state.learned.includes(t)
+
+        );
+
+        const unlocked=missing.length===0;
+
+        const button=
+            document.createElement('button');
+
+        button.className='recipe';
+
+        button.disabled=
+
+            learned||
+
+            !unlocked||
+
+            !atWorkbench();
+
+        button.innerHTML=
+
+            icon(type)+
+
+            NAMES[type]+
+
+            '<small>'+
+
+            (
+                learned
+
+                    ?'ИЗУЧЕНО'
+
+                    :research.cost+' скрапа'
+            )+
+
+            '</small>'+
+
+            (
+
+                !unlocked&&!learned
+
+                    ?'<small>Нужно изучить: '+
+
+                        missing.map(
+                            t=>NAMES[t]
+                        ).join(', ')+
+
+                        '</small>'
+
+                    :''
+
+            );
+
+        button.onclick=()=>{
+
+            if(!atWorkbench())return;
+
+            if(state.learned.includes(type)){
+                return;
+            }
+
+            if(requirements.some(
+                t=>!state.learned.includes(t)
+            ))return;
+
+            if(!take('scrap',research.cost)){
+
+                notify('Недостаточно скрапа');
+
+                return;
+
+            }
+
+            state.learned.push(type);
+
+            save();
+
+            refreshUI();
+
+            notify(
+                'Изучено: '+NAMES[type]
+            );
+
+        };
+
+        root.append(button);
+
+    }
+
+};
+
+// ==================================================
+// НОВЫЕ КОМПОНЕНТЫ
+// ==================================================
+
+const v13RecycleRecipes={
+
+    gear:{
+
+        scrap:12,
+
+        metalRefined:12,
+
+        hqmRefined:1
+
+    },
+
+    circuit:{
+
+        scrap:20,
+
+        hqmRefined:3
+
+    }
+
+};
+
+// ПЕРЕНОС КОМПОНЕНТОВ В ПЕРЕРАБОТЧИК
+
+const v13RecycleAllowed=allowed;
+
+allowed=function(ref,item){
+
+    if(
+
+        ref.zone==='device'&&
+
+        currentDevice?.kind==='recycler'&&
+
+        ref.i===0&&
+
+        v13RecycleRecipes[item?.type]
+
+    ){
+
+        return true;
+
+    }
+
+    return v13RecycleAllowed(ref,item);
+
+};
+
+// ПЕРЕРАБОТКА НОВЫХ КОМПОНЕНТОВ
+
+function v13RecycleComponent(){
+
+    const item=currentDevice?.slots?.[0];
+
+    const recipe=
+        v13RecycleRecipes[item?.type];
+
+    if(!recipe)return false;
+
+    const success=inventoryTransaction(()=>{
+
+        for(const [type,n] of Object.entries(
+            recipe
+        )){
+
+            if(!addItem(type,n)){
+
+                return false;
+
+            }
+
+        }
+
+        return true;
+
+    });
+
+    if(!success){
+
+        notify('Инвентарь заполнен');
+
+        return true;
+
+    }
+
+    item.n--;
+
+    if(item.n<=0){
+
+        currentDevice.slots[0]=null;
+
+    }
+
+    sound('hit');
+
+    save();
+
+    refreshUI();
+
+    notify(
+
+        'Переработано:\n'+
+
+        Object.entries(recipe).map(
+
+            ([type,n])=>NAMES[type]+' +'+n
+
+        ).join('\n')
+
+    );
+
+    return true;
+
+}
+
+// ПОДКЛЮЧЕНИЕ КНОПКИ ПЕРЕРАБОТЧИКА
+
+const v13RecycleOpenDevice=openDevice;
+
+openDevice=function(data){
+
+    v13RecycleOpenDevice(data);
+
+    if(data.kind!=='recycler')return;
+
+    const button=$('v12DeviceAction');
+
+    if(!button)return;
+
+    const oldAction=button.onclick;
+
+    button.onclick=()=>{
+
+        if(!v13RecycleComponent()){
+
+            oldAction?.();
+
+        }
+
+    };
+
+};
+
+// ОТОБРАЖЕНИЕ РЕЗУЛЬТАТА ПЕРЕРАБОТКИ
+
+const v13RecycleRefreshUI=refreshUI;
+
+refreshUI=function(){
+
+    v13RecycleRefreshUI();
+
+    if(currentDevice?.kind!=='recycler'){
+        return;
+    }
+
+    const info=$('v12DeviceInfo');
+
+    if(!info)return;
+
+    const item=currentDevice.slots?.[0];
+
+    const recipe=
+        v13RecycleRecipes[item?.type];
+
+    if(!recipe)return;
+
+    info.textContent=
+
+        'Получишь: '+
+
+        Object.entries(recipe).map(
+
+            ([type,n])=>NAMES[type]+' '+n
+
+        ).join(', ');
+
+};
+
+// ==================================================
+// КОМПОНЕНТЫ ИЗ ВОЕННЫХ ЯЩИКОВ
+// ==================================================
+
+const v13OldOpenMilitaryCrate=
+    openStationCrate;
+
+openStationCrate=function(crate){
+
+    const military=
+
+        crate.id==='military-crate'||
+
+        crate.v13Military===true;
+
+    const existed=!!crate.object;
+
+    v13OldOpenMilitaryCrate(crate);
+
+    if(!military||!existed||crate.object){
+        return;
+    }
+
+    const found=[];
+
+    for(const type of ['gear','circuit']){
+
+        if(Math.random()>=.1)continue;
+
+        if(!addItem(type,1)){
+
+            dropItem(
+                crate.x+.8,
+                crate.z,
+                type,1
+            );
+
+        }
+
+        found.push(
+            NAMES[type]+' +1'
+        );
+
+    }
+
+    if(found.length){
+
+        notify(
+
+            'Редкие компоненты:\n'+
+
+            found.join('\n')
+
+        );
+
+    }
+
+    save();
+
+    refreshUI();
+
+};
+
+// ==================================================
+// УМЕНЬШЕНИЕ ИГРОВОГО УРОНА ИНСТРУМЕНТОВ
+// ==================================================
+
+const v13LowDamageTools=new Set([
+
+    'starterRock',
+
+    'axe',
+
+    'pick',
+
+    'metalAxe',
+
+    'metalPick'
+
+]);
+
+const v13OldDamageAnimal=damageAnimal;
+
+damageAnimal=function(target,amount){
+
+    if(v13LowDamageTools.has(selectedItem())){
+
+        amount=1;
+
+    }
+
+    return v13OldDamageAnimal(
+        target,
+        amount
+    );
+
+};
+
+// ==================================================
+// МОДЕЛИ НОВЫХ КОМПОНЕНТОВ НА ЗЕМЛЕ
+// ==================================================
+
+const v13ComponentItemModel=itemModel;
+
+itemModel=function(type,g){
+
+    if(type==='gear'){
+
+        const metal=mat.metalRefined;
+
+        const wheel=mesh(
+
+            new THREE.TorusGeometry(
+                .13,.045,8,16
+            ),
+
+            metal,
+            0,.09,0,g
+
+        );
+
+        wheel.rotation.x=Math.PI/2;
+
+        for(let i=0;i<8;i++){
+
+            const angle=i*Math.PI/4;
+
+            const tooth=box(
+
+                g,metal,
+
+                Math.cos(angle)*.17,
+
+                .09,
+
+                Math.sin(angle)*.17,
+
+                .075,.055,.075
+
+            );
+
+            tooth.rotation.y=-angle;
+
+        }
+
+        return;
+
+    }
+
+    if(type==='circuit'){
+
+        const green=material(0x376d43);
+
+        box(
+
+            g,green,
+
+            0,.06,0,
+
+            .3,.045,.22
+
+        );
+
+        box(
+
+            g,mat.black,
+
+            0,.1,0,
+
+            .12,.035,.1
+
+        );
+
+        for(let i=0;i<5;i++){
+
+            box(
+
+                g,mat.metalRefined,
+
+                -.11+i*.055,
+
+                .09,.075,
+
+                .025,.02,.04
+
+            );
+
+        }
+
+        return;
+
+    }
+
+    if(type==='hempSeed'){
+
+        sphere(
+
+            g,mat.wood,
+
+            0,.06,0,
+
+            .045,.035,.065
+
+        );
+
+        return;
+
+    }
+
+    if(type==='medkit'){
+
+        const red=material(0xa53431);
+
+        box(
+
+            g,red,
+
+            0,.13,0,
+
+            .35,.24,.26
+
+        );
+
+        box(
+
+            g,mat.cloth,
+
+            0,.255,0,
+
+            .06,.01,.18
+
+        );
+
+        box(
+
+            g,mat.cloth,
+
+            0,.255,0,
+
+            .18,.01,.06
+
+        );
+
+        return;
+
+    }
+
+    return v13ComponentItemModel(type,g);
+
+};
+
+}
+
+// ==================================================
+// RUST ISLAND V13 — КОНЕЦ ЧАСТИ 2
+// ==================================================
+
+
+// ==================================================
+// RUST ISLAND V13 — ЧАСТЬ 3
+// ==================================================
+
+{
+
+// НАСТРОЙКИ ТРАНСПОРТА
+
+PLACEABLE.add('buggy');
+
+UNIQUE.add('buggy');
+
+FOOTPRINT.buggy=[2.4,3.8];
+
+const v13BuggySettings={
+
+    forwardSpeed:RUN_SPEED*5,
+
+    reverseSpeed:RUN_SPEED*2,
+
+    acceleration:18,
+
+    braking:28,
+
+    steering:1.8
+
+};
+
+let v13Driving=null;
+
+let v13VehicleSpeed=0;
+
+const v13Vehicles=[];
+
+// МАТЕРИАЛЫ БАГГИ
+
+const v13CarPaint=material(
+    0x797c47,.35
+);
+
+const v13CarSteel=material(
+    0x626b70,.65
+);
+
+const v13CarRubber=material(
+    0x20231f
+);
+
+const v13CarSeat=material(
+    0x584331
+);
+
+const v13CarLight=material(
+    0xe3d5a0
+);
+
+const v13CarRearLight=material(
+    0xac3328
+);
+
+// ==================================================
+// 3D-МОДЕЛЬ БАГГИ
+// ==================================================
+
+function v13BuggyModel(){
+
+    const g=new THREE.Group();
+
+    // ОСНОВНАЯ РАМА
+
+    box(
+        g,v13CarSteel,
+        0,.48,0,
+        1.65,.18,3.1
+    );
+
+    // ПОЛ
+
+    box(
+        g,v13CarPaint,
+        0,.65,.1,
+        1.45,.16,2.6
+    );
+
+    // ПЕРЕДНЯЯ ЧАСТЬ КУЗОВА
+
+    box(
+        g,v13CarPaint,
+        0,.95,-1.07,
+        1.5,.46,.95
+    );
+
+    box(
+        g,v13CarSteel,
+        0,.95,-1.57,
+        1.35,.25,.08
+    );
+
+    // РЕШЁТКА
+
+    for(let i=0;i<7;i++){
+
+        box(
+            g,mat.black,
+            -.48+i*.16,
+            .95,-1.625,
+            .075,.19,.035
+        );
+
+    }
+
+    // ПЕРЕДНИЙ БАМПЕР
+
+    box(
+        g,v13CarSteel,
+        0,.48,-1.7,
+        2,.16,.18
+    );
+
+    // ЗАДНИЙ БАМПЕР
+
+    box(
+        g,v13CarSteel,
+        0,.49,1.7,
+        2,.16,.18
+    );
+
+    // БОКОВЫЕ ПАНЕЛИ
+
+    for(const x of [-.78,.78]){
+
+        box(
+            g,v13CarPaint,
+            x,.89,.18,
+            .13,.5,1.8
+        );
+
+        box(
+            g,v13CarSteel,
+            x,.58,.15,
+            .2,.14,2.3
+        );
+
+    }
+
+    // ЗАДНЯЯ ЧАСТЬ
+
+    box(
+        g,v13CarPaint,
+        0,.87,1.24,
+        1.55,.48,.75
+    );
+
+    box(
+        g,v13CarSteel,
+        0,1.14,1.24,
+        1.2,.1,.62
+    );
+
+    // ДВА СИДЕНЬЯ
+
+    for(const x of [-.38,.38]){
+
+        box(
+            g,v13CarSeat,
+            x,.82,.12,
+            .59,.17,.57
+        );
+
+        const back=box(
+            g,v13CarSeat,
+            x,1.13,.41,
+            .59,.65,.16
+        );
+
+        back.rotation.x=-.12;
+
+        box(
+            g,mat.black,
+            x,1.49,.45,
+            .37,.19,.17
+        );
+
+    }
+
+    // ПРИБОРНАЯ ПАНЕЛЬ
+
+    box(
+        g,mat.black,
+        0,1.19,-.63,
+        1.42,.18,.25
+    );
+
+    for(let i=0;i<3;i++){
+
+        sphere(
+            g,v13CarLight,
+            -.35+i*.17,
+            1.29,-.58,
+            .055,.025,.055
+        );
+
+    }
+
+    // РУЛЬ
+
+    const steeringWheel=mesh(
+
+        new THREE.TorusGeometry(
+            .19,.026,8,24
+        ),
+
+        mat.black,
+
+        -.38,1.32,-.38,g
+
+    );
+
+    steeringWheel.rotation.x=-.65;
+
+    box(
+        g,v13CarSteel,
+        -.38,1.32,-.38,
+        .32,.04,.04
+    );
+
+    // ЗАЩИТНАЯ РАМА
+
+    for(const x of [-.82,.82]){
+
+        rod(
+            g,
+            [x,.75,-.7],
+            [x,2.05,-.55],
+            .055,.055,
+            v13CarSteel
+        );
+
+        rod(
+            g,
+            [x,.75,1.15],
+            [x,2.05,.85],
+            .055,.055,
+            v13CarSteel
+        );
+
+        rod(
+            g,
+            [x,2.05,-.55],
+            [x,2.05,.85],
+            .055,.055,
+            v13CarSteel
+        );
+
+    }
+
+    rod(
+        g,
+        [-.82,2.05,-.55],
+        [.82,2.05,-.55],
+        .055,.055,
+        v13CarSteel
+    );
+
+    rod(
+        g,
+        [-.82,2.05,.85],
+        [.82,2.05,.85],
+        .055,.055,
+        v13CarSteel
+    );
+
+    // ФАРЫ
+
+    for(const x of [-.62,.62]){
+
+        box(
+            g,v13CarLight,
+            x,1.04,-1.57,
+            .3,.23,.11
+        );
+
+        box(
+            g,v13CarRearLight,
+            x,.96,1.63,
+            .26,.15,.08
+        );
+
+    }
+
+    // КОЛЁСА
+
+    const wheels=[];
+
+    for(const x of [-1.02,1.02]){
+
+        for(const z of [-1.15,1.15]){
+
+            const steering=
+                new THREE.Group();
+
+            steering.position.set(
+                x,.46,z
+            );
+
+            g.add(steering);
+
+            const wheel=
+                new THREE.Group();
+
+            steering.add(wheel);
+
+            const tire=mesh(
+
+                new THREE.CylinderGeometry(
+                    .46,.46,.32,24
+                ),
+
+                v13CarRubber,
+                0,0,0,wheel
+
+            );
+
+            tire.rotation.z=Math.PI/2;
+
+            const rim=mesh(
+
+                new THREE.CylinderGeometry(
+                    .26,.26,.34,16
+                ),
+
+                v13CarSteel,
+                0,0,0,wheel
+
+            );
+
+            rim.rotation.z=Math.PI/2;
+
+            for(let i=0;i<16;i++){
+
+                const a=i*Math.PI/8;
+
+                const tread=box(
+
+                    wheel,v13CarRubber,
+
+                    0,
+
+                    Math.cos(a)*.45,
+
+                    Math.sin(a)*.45,
+
+                    .34,.07,.14
+
+                );
+
+                tread.rotation.x=a;
+
+            }
+
+            wheels.push({
+
+                wheel,
+
+                steering,
+
+                front:z<0
+
+            });
+
+        }
+
+    }
+
+    g.userData.v13Wheels=wheels;
+
+    return g;
+
+}
+
+// ПОДКЛЮЧЕНИЕ МОДЕЛИ
+
+const v13VehicleObjectModel=objectModel;
+
+objectModel=function(type){
+
+    if(type==='buggy'){
+
+        return v13BuggyModel();
+
+    }
+
+    return v13VehicleObjectModel(type);
+
+};
+
+// ==================================================
+// СОЗДАНИЕ И СОХРАНЕНИЕ ТРАНСПОРТА
+// ==================================================
+
+const v13VehicleCreateDevice=createDevice;
+
+createDevice=function(data){
+
+    const result=
+
+        v13VehicleCreateDevice(data);
+
+    if(data.kind!=='buggy'){
+
+        return result;
+
+    }
+
+    const entry=devices.find(
+
+        e=>e.data===data
+
+    );
+
+    if(entry){
+
+        if(entry.col){
+
+            entry.col.kind='vehicle';
+
+            entry.col.w=3.8;
+
+            entry.col.d=3.8;
+
+        }
+
+        if(!v13Vehicles.includes(entry)){
+
+            v13Vehicles.push(entry);
+
+        }
+
+    }
+
+    return result;
+
+};
+
+// ==================================================
+// ИНТЕРФЕЙС ТРАНСПОРТА
+// ==================================================
+
+const v13VehicleHUD=
+    document.createElement('div');
+
+v13VehicleHUD.id='v13VehicleHUD';
+
+v13VehicleHUD.style.cssText=`
+
+    position:fixed;
+
+    left:50%;
+
+    bottom:115px;
+
+    transform:translateX(-50%);
+
+    padding:10px 18px;
+
+    background:#192219ed;
+
+    border:1px solid #82936f;
+
+    color:#e3e8d6;
+
+    text-align:center;
+
+    font-weight:bold;
+
+    font-size:14px;
+
+    z-index:30;
+
+    pointer-events:none;
+
+    display:none;
+
+`;
+
+document.body.append(v13VehicleHUD);
+
+function v13UpdateVehicleHUD(){
+
+    if(!v13Driving){
+
+        v13VehicleHUD.style.display='none';
+
+        return;
+
+    }
+
+    v13VehicleHUD.style.display='block';
+
+    const speed=Math.round(
+
+        Math.abs(v13VehicleSpeed)*3.6
+
+    );
+
+    v13VehicleHUD.innerHTML=
+
+        'БАГГИ — '+speed+' км/ч'+
+
+        '<small style="display:block;margin-top:5px">'+
+
+        (v13VehicleSpeed<-.1
+
+            ?'ЗАДНИЙ ХОД'
+
+            :'WASD / ДЖОЙСТИК')+
+
+        ' | E — ВЫЙТИ</small>';
+
+}
+
+// ==================================================
+// ПОСАДКА В БАГГИ
+// ==================================================
+
+function v13EnterVehicle(entry){
+
+    if(!entry||v13Driving)return;
+
+    if(!canControl())return;
+
+    const distance=Math.hypot(
+
+        entry.data.x-camera.position.x,
+
+        entry.data.z-camera.position.z
+
+    );
+
+    if(distance>4.5){
+
+        notify('Подойди ближе к багги');
+
+        return;
+
+    }
+
+    v13Driving=entry;
+
+    v13VehicleSpeed=0;
+
+    resetControls();
+
+    removePreview();
+
+    yaw=entry.g.rotation.y;
+
+    pitch=0;
+
+    verticalSpeed=0;
+
+    grounded=true;
+
+    camera.position.set(
+
+        entry.data.x,
+
+        entry.data.y+1.65,
+
+        entry.data.z
+
+    );
+
+    feetY=camera.position.y-
+
+        PLAYER_HEIGHT;
+
+    camera.rotation.set(
+
+        pitch,yaw,0,'YXZ'
+
+    );
+
+    $('interact').textContent='ВЫЙТИ';
+
+    v13UpdateVehicleHUD();
+
+    notify('Ты сел в багги');
+
+}
+
+// ПОИСК СВОБОДНОГО МЕСТА ДЛЯ ВЫХОДА
+
+function v13ExitPosition(entry){
+
+    for(const radius of [2.5,3,4,5]){
+
+        for(let i=0;i<12;i++){
+
+            const a=
+
+                entry.g.rotation.y+
+
+                i*Math.PI/6;
+
+            const x=
+
+                entry.data.x+
+
+                Math.cos(a)*radius;
+
+            const z=
+
+                entry.data.z+
+
+                Math.sin(a)*radius;
+
+            if(!canMove(x,z,.35)){
+
+                continue;
+
+            }
+
+            const y=walkingHeight(x,z);
+
+            if(
+
+                Math.abs(
+
+                    y-entry.data.y
+
+                )>1.5
+
+            )continue;
+
+            return {x,y,z};
+
+        }
+
+    }
+
+    return null;
+
+}
+
+// ВЫХОД ИЗ БАГГИ
+
+function v13ExitVehicle(){
+
+    if(!v13Driving)return;
+
+    const entry=v13Driving;
+
+    const position=
+
+        v13ExitPosition(entry);
+
+    if(!position){
+
+        notify('Нет свободного места для выхода');
+
+        return;
+
+    }
+
+    v13Driving=null;
+
+    v13VehicleSpeed=0;
+
+    resetControls();
+
+    feetY=position.y;
+
+    verticalSpeed=0;
+
+    grounded=true;
+
+    camera.position.set(
+
+        position.x,
+
+        feetY+PLAYER_HEIGHT,
+
+        position.z
+
+    );
+
+    $('interact').textContent='ОТКРЫТЬ';
+
+    v13UpdateVehicleHUD();
+
+    savePlayer();
+
+    notify('Ты вышел из багги');
+
+}
+
+// КНОПКА ВЗАИМОДЕЙСТВИЯ
+
+const v13VehicleInteract=interact;
+
+interact=function(){
+
+    if(!canControl())return;
+
+    if(v13Driving){
+
+        v13ExitVehicle();
+
+        return;
+
+    }
+
+    const target=getTarget(4.5);
+
+    if(
+
+        target?.kind==='device'&&
+
+        target.data.kind==='buggy'
+
+    ){
+
+        const entry=v13Vehicles.find(
+
+            e=>e.data===target.data
+
+        );
+
+        v13EnterVehicle(entry);
+
+        return;
+
+    }
+
+    return v13VehicleInteract();
+
+};
+
+$('interact').onclick=()=>interact();
+
+// ==================================================
+// ИГРОВЫЕ СТОЛКНОВЕНИЯ ТРАНСПОРТА
+// ==================================================
+
+function v13VehicleCanMove(
+
+    entry,x,z
+
+){
+
+    if(
+
+        Math.abs(x)>MAP_LIMIT-3||
+
+        Math.abs(z)>MAP_LIMIT-3
+
+    ){
+
+        return false;
+
+    }
+
+    for(const c of colliders){
+
+        if(c===entry.col)continue;
+
+        if(!c.active)continue;
+
+        if(overlaps(
+
+            x,z,3.5,3.5,c
+
+        )){
+
+            return false;
+
+        }
+
+    }
+
+    const newY=walkingHeight(x,z);
+
+    if(
+
+        Math.abs(
+
+            newY-entry.data.y
+
+        )>1
+
+    ){
+
+        return false;
+
+    }
+
+    return true;
+
+}
+
+// ==================================================
+// ДВИЖЕНИЕ ТРАНСПОРТА
+// ==================================================
+
+function v13DriveVehicle(dt){
+
+    if(!v13Driving)return;
+
+    if(!canControl()){
+
+        v13VehicleSpeed=0;
+
+        return;
+
+    }
+
+    const entry=v13Driving;
+
+    const data=entry.data;
+
+    const g=entry.g;
+
+    // КЛАВИАТУРА И МОБИЛЬНЫЙ ДЖОЙСТИК
+
+    const forward=THREE.MathUtils.clamp(
+
+        Number(!!keys.KeyW)-
+
+        Number(!!keys.KeyS)+joyY,
+
+        -1,1
+
+    );
+
+    const steer=THREE.MathUtils.clamp(
+
+        Number(!!keys.KeyD)-
+
+        Number(!!keys.KeyA)+joyX,
+
+        -1,1
+
+    );
+
+    // ЦЕЛЕВАЯ СКОРОСТЬ
+
+    const targetSpeed=forward>=0
+
+        ?forward*
+
+            v13BuggySettings.forwardSpeed
+
+        :forward*
+
+            v13BuggySettings.reverseSpeed;
+
+    const difference=
+
+        targetSpeed-v13VehicleSpeed;
+
+    const acceleration=
+
+        forward===0||
+
+        Math.sign(targetSpeed)!==
+
+        Math.sign(v13VehicleSpeed)
+
+            ?v13BuggySettings.braking
+
+            :v13BuggySettings.acceleration;
+
+    v13VehicleSpeed+=
+
+        Math.sign(difference)*
+
+        Math.min(
+
+            Math.abs(difference),
+
+            acceleration*dt
+
+        );
+
+    if(
+
+        Math.abs(v13VehicleSpeed)<.02
+
+    ){
+
+        v13VehicleSpeed=0;
+
+    }
+
+    // ИГРОВОЙ ПОВОРОТ
+
+    if(Math.abs(v13VehicleSpeed)>.1){
+
+        const turnFactor=Math.min(
+
+            1,
+
+            Math.abs(v13VehicleSpeed)/4
+
+        );
+
+        g.rotation.y-=
+
+            steer*
+
+            v13BuggySettings.steering*
+
+            turnFactor*
+
+            Math.sign(v13VehicleSpeed)*dt;
+
+    }
+
+    // НЕБОЛЬШИЕ ШАГИ ДВИЖЕНИЯ
+    // ДЛЯ ПРОВЕРКИ КОЛЛИЗИЙ
+
+    const distance=
+
+        v13VehicleSpeed*dt;
+
+    const steps=Math.max(
+
+        1,
+
+        Math.ceil(
+
+            Math.abs(distance)/.25
+
+        )
+
+    );
+
+    const step=distance/steps;
+
+    let moved=0;
+
+    for(let i=0;i<steps;i++){
+
+        const x=data.x-
+
+            Math.sin(g.rotation.y)*step;
+
+        const z=data.z-
+
+            Math.cos(g.rotation.y)*step;
+
+        if(!v13VehicleCanMove(
+
+            entry,x,z
+
+        )){
+
+            v13VehicleSpeed=0;
+
+            break;
+
+        }
+
+        data.x=x;
+
+        data.z=z;
+
+        data.y=walkingHeight(x,z);
+
+        moved+=step;
+
+    }
+
+    data.rotation=g.rotation.y;
+
+    g.position.set(
+
+        data.x,
+
+        data.y,
+
+        data.z
+
+    );
+
+    // ОБНОВЛЕНИЕ КОЛЛИЗИИ
+
+    if(entry.col){
+
+        entry.col.x=data.x;
+
+        entry.col.z=data.z;
+
+    }
+
+    // ВРАЩЕНИЕ ИГРОВЫХ КОЛЁС
+
+    for(const wheel of
+
+        g.userData.v13Wheels||[]
+
+    ){
+
+        wheel.wheel.rotation.x-=
+
+            moved/.46;
+
+        if(wheel.front){
+
+            wheel.steering.rotation.y=
+
+                -steer*.4;
+
+        }
+
+    }
+
+    // КАМЕРА ВНУТРИ БАГГИ
+
+    yaw=g.rotation.y;
+
+    camera.position.set(
+
+        data.x,
+
+        data.y+1.65,
+
+        data.z
+
+    );
+
+    feetY=camera.position.y-
+
+        PLAYER_HEIGHT;
+
+    camera.rotation.set(
+
+        pitch,yaw,0,'YXZ'
+
+    );
+
+    verticalSpeed=0;
+
+    grounded=true;
+
+    v13UpdateVehicleHUD();
+
+}
+
+// ПОДКЛЮЧЕНИЕ ДВИЖЕНИЯ
+
+const v13VehicleMovePlayer=movePlayer;
+
+movePlayer=function(dt){
+
+    if(v13Driving){
+
+        v13DriveVehicle(dt);
+
+        return;
+
+    }
+
+    return v13VehicleMovePlayer(dt);
+
+};
+
+// ==================================================
+// ОГРАНИЧЕНИЯ ВО ВРЕМЯ ПОЕЗДКИ
+// ==================================================
+
+const v13VehicleJump=jump;
+
+jump=function(){
+
+    if(v13Driving)return;
+
+    return v13VehicleJump();
+
+};
+
+$('jump').onclick=()=>jump();
+
+const v13VehiclePerform=performAction;
+
+performAction=function(repeated=false){
+
+    if(v13Driving)return;
+
+    return v13VehiclePerform(repeated);
+
+};
+
+const v13VehicleActionDown=actionDown;
+
+actionDown=function(){
+
+    if(v13Driving)return;
+
+    return v13VehicleActionDown();
+
+};
+
+const v13VehiclePreview=updatePreview;
+
+updatePreview=function(){
+
+    if(v13Driving){
+
+        removePreview();
+
+        return;
+
+    }
+
+    return v13VehiclePreview();
+
+};
+
+const v13VehicleRenderHands=renderHands;
+
+renderHands=function(){
+
+    if(v13Driving)return;
+
+    return v13VehicleRenderHands();
+
+};
+
+const v13VehicleRotate=rotateOrReload;
+
+rotateOrReload=function(){
+
+    if(v13Driving)return;
+
+    return v13VehicleRotate();
+
+};
+
+$('rotate').onclick=()=>rotateOrReload();
+
+// ==================================================
+// ТЕКСТ ПОД ПРИЦЕЛОМ
+// ==================================================
+
+const v13VehicleTarget=updateTarget;
+
+updateTarget=function(dt){
+
+    if(v13Driving){
+
+        $('target').textContent=
+
+            canControl()
+
+                ?'БАГГИ | E — выйти'
+
+                :'';
+
+        return;
+
+    }
+
+    return v13VehicleTarget(dt);
+
+};
+
+// ==================================================
+// ВОЗРОЖДЕНИЕ ПЕРСОНАЖА
+// ==================================================
+
+const v13VehicleRespawn=respawn;
+
+respawn=function(){
+
+    if(v13Driving){
+
+        v13Driving=null;
+
+        v13VehicleSpeed=0;
+
+        $('interact').textContent=
+
+            'ОТКРЫТЬ';
+
+        v13UpdateVehicleHUD();
+
+    }
+
+    return v13VehicleRespawn();
+
+};
+
+// СОХРАНЕНИЕ ПОЗИЦИИ
+
+const v13VehicleSavePlayer=savePlayer;
+
+savePlayer=function(){
+
+    v13VehicleSavePlayer();
+
+    if(v13Driving){
+
+        const position=
+
+            v13ExitPosition(v13Driving);
+
+        if(position){
+
+            state.position={
+
+                x:position.x,
+
+                y:position.y,
+
+                z:position.z,
+
+                yaw,
+
+                pitch:0
+
+            };
+
+            save();
+
+        }
+
+    }
+
+};
+
+// ==================================================
+// ВРЕМЯ КРАФТА
+// ==================================================
+
+const v13VehicleCraftSeconds=craftSeconds;
+
+craftSeconds=function(type){
+
+    if(type==='buggy')return 60;
+
+    return v13VehicleCraftSeconds(type);
+
+};
+
+// ==================================================
+// ОБОЗНАЧЕНИЕ БАГГИ НА КАРТЕ
+// ==================================================
+
+const v13VehicleDrawMap=drawMap;
+
+drawMap=function(){
+
+    v13VehicleDrawMap();
+
+    const scale=
+
+        Math.min(
+
+            mapCanvas.width,
+
+            mapCanvas.height
+
+        )/MAP_SIZE*mapZoom;
+
+    const focusX=
+
+        mapZoom===1?0:camera.position.x;
+
+    const focusZ=
+
+        mapZoom===1?0:camera.position.z;
+
+    for(const entry of v13Vehicles){
+
+        const x=mapCanvas.width/2+
+
+            (entry.data.x-focusX)*scale;
+
+        const y=mapCanvas.height/2+
+
+            (entry.data.z-focusZ)*scale;
+
+        mapCtx.fillStyle='#edba57';
+
+        mapCtx.fillRect(x-4,y-4,8,8);
+
+        mapCtx.font='bold 11px Arial';
+
+        mapCtx.fillText(
+
+            'БАГГИ',x+7,y+3
+
+        );
+
+    }
+
+};
+
+}
+
+// ==================================================
+// RUST ISLAND V13 — КОНЕЦ ЧАСТИ 3
+// ==================================================
+
+
+// ==================================================
+// RUST ISLAND V13 — ЧАСТЬ 4
+// ==================================================
+
+{
+
+// ВОЕННАЯ БАЗА
+
+const v13Base={
+
+    x:-220,
+
+    z:-245,
+
+    width:84,
+
+    depth:76
+
+};
+
+state.v13BasePosition??=null;
+
+state.v13BaseReady??={};
+
+state.v13BaseLoot??={};
+
+state.v13BaseNPCReady??={};
+
+const v13BaseObjects=[];
+
+const v13BaseCrates=[];
+
+const v13BaseNPCs=[];
+
+// ВЫБОР МЕСТА ДЛЯ БАЗЫ
+
+if(state.v13BasePosition){
+
+    Object.assign(
+        v13Base,
+        state.v13BasePosition
+    );
+
+}else{
+
+    const candidates=[
+
+        [-220,-245],
+
+        [-330,-180],
+
+        [290,250],
+
+        [300,-230]
+
+    ];
+
+    for(const [x,z] of candidates){
+
+        const occupied=[
+
+            ...state.houses,
+
+            ...state.devices
+
+        ].some(o=>
+
+            Math.abs(o.x-x)<60&&
+
+            Math.abs(o.z-z)<60
+
+        );
+
+        if(!occupied){
+
+            v13Base.x=x;
+
+            v13Base.z=z;
+
+            break;
+
+        }
+
+    }
+
+    state.v13BasePosition={
+
+        x:v13Base.x,
+
+        z:v13Base.z
+
+    };
+
+}
+
+// МАТЕРИАЛЫ
+
+const v13Concrete=material(
+    0x95988d
+);
+
+const v13DarkConcrete=material(
+    0x686c64
+);
+
+const v13MilitaryGreen=material(
+    0x59654b,.25
+);
+
+const v13ContainerMetal=material(
+    0x626e72,.45
+);
+
+const v13MilitaryRoof=material(
+    0x414b42,.3
+);
+
+const v13BaseGround=material(
+    0x777d70
+);
+
+// ЗАПРЕТ СТРОИТЕЛЬСТВА НА БАЗЕ
+
+const v13BaseReservedLand=reservedLand;
+
+reservedLand=function(x,z,r=0){
+
+    if(
+
+        Math.abs(x-v13Base.x)<
+
+            v13Base.width/2+8+r&&
+
+        Math.abs(z-v13Base.z)<
+
+            v13Base.depth/2+8+r
+
+    ){
+
+        return true;
+
+    }
+
+    return v13BaseReservedLand(x,z,r);
+
+};
+
+// ВЫРАВНИВАНИЕ ИГРОВОЙ ПЛОЩАДКИ
+
+const v13BaseOldHeight=height;
+
+v13Base.y=v13BaseOldHeight(
+
+    v13Base.x,
+
+    v13Base.z
+
+);
+
+height=function(x,z){
+
+    const original=
+
+        v13BaseOldHeight(x,z);
+
+    const distance=Math.max(
+
+        Math.abs(x-v13Base.x)-45,
+
+        Math.abs(z-v13Base.z)-41
+
+    );
+
+    if(distance>=12){
+
+        return original;
+
+    }
+
+    const blend=
+
+        THREE.MathUtils.smoothstep(
+
+            distance,0,12
+
+        );
+
+    return THREE.MathUtils.lerp(
+
+        v13Base.y,
+
+        original,
+
+        blend
+
+    );
+
+};
+
+for(let i=0;i<terrainP.count;i++){
+
+    const x=terrainP.getX(i);
+
+    const z=terrainP.getZ(i);
+
+    if(
+
+        Math.abs(x-v13Base.x)<60&&
+
+        Math.abs(z-v13Base.z)<56
+
+    ){
+
+        terrainP.setY(
+
+            i,height(x,z)
+
+        );
+
+    }
+
+}
+
+terrainP.needsUpdate=true;
+
+terrainGeo.computeVertexNormals();
+
+terrainGeo.computeBoundingSphere();
+
+// ДОБАВЛЕНИЕ ОБЪЕКТОВ БАЗЫ
+
+function v13BaseGroup(x,z){
+
+    const g=new THREE.Group();
+
+    const wx=v13Base.x+x;
+
+    const wz=v13Base.z+z;
+
+    g.position.set(
+
+        wx,
+
+        height(wx,wz),
+
+        wz
+
+    );
+
+    scene.add(g);
+
+    worldObjects.push(g);
+
+    v13BaseObjects.push(g);
+
+    return g;
+
+}
+
+function v13BaseWall(x,z,w,d,h=2.6){
+
+    const g=v13BaseGroup(x,z);
+
+    box(
+
+        g,v13Concrete,
+
+        0,h/2,0,
+
+        w,h,d
+
+    );
+
+    box(
+
+        g,v13DarkConcrete,
+
+        0,h+.08,0,
+
+        w+.1,.16,d+.1
+
+    );
+
+    collider(
+
+        g.position.x,
+
+        g.position.z,
+
+        w,d,'wall'
+
+    );
+
+    return g;
+
+}
+
+// БЕТОННАЯ ПЛОЩАДКА
+
+function v13CreateBaseGround(){
+
+    const g=v13BaseGroup(0,0);
+
+    box(
+
+        g,v13BaseGround,
+
+        0,-.05,0,
+
+        84,.1,76
+
+    );
+
+    for(let i=-30;i<=30;i+=10){
+
+        box(
+
+            g,v13DarkConcrete,
+
+            i,.009,0,
+
+            .035,.015,76
+
+        );
+
+    }
+
+}
+
+// ОГРАЖДЕНИЯ
+
+function v13CreateBaseWalls(){
+
+    v13BaseWall(
+
+        -42,0,.45,76
+
+    );
+
+    v13BaseWall(
+
+        42,0,.45,76
+
+    );
+
+    v13BaseWall(
+
+        0,-38,84,.45
+
+    );
+
+    v13BaseWall(
+
+        -23,38,38,.45
+
+    );
+
+    v13BaseWall(
+
+        23,38,38,.45
+
+    );
+
+}
+
+// АНГАР
+
+function v13CreateHangar(x,z,w,d){
+
+    const g=v13BaseGroup(x,z);
+
+    const h=5;
+
+    box(
+
+        g,v13Concrete,
+
+        0,.05,0,
+
+        w,.1,d
+
+    );
+
+    for(const side of [-1,1]){
+
+        box(
+
+            g,v13ContainerMetal,
+
+            side*w/2,
+
+            h/2,0,
+
+            .25,h,d
+
+        );
+
+        collider(
+
+            g.position.x+side*w/2,
+
+            g.position.z,
+
+            .25,d,'wall'
+
+        );
+
+    }
+
+    box(
+
+        g,v13ContainerMetal,
+
+        0,h/2,-d/2,
+
+        w,h,.25
+
+    );
+
+    collider(
+
+        g.position.x,
+
+        g.position.z-d/2,
+
+        w,.25,'wall'
+
+    );
+
+    box(
+
+        g,v13MilitaryRoof,
+
+        0,h+.15,0,
+
+        w+.6,.3,d+.6
+
+    );
+
+    const frontWidth=(w-5)/2;
+
+    for(const side of [-1,1]){
+
+        const px=
+
+            side*(2.5+frontWidth/2);
+
+        box(
+
+            g,v13Concrete,
+
+            px,h/2,d/2,
+
+            frontWidth,h,.3
+
+        );
+
+        collider(
+
+            g.position.x+px,
+
+            g.position.z+d/2,
+
+            frontWidth,.3,'wall'
+
+        );
+
+    }
+
+    box(
+
+        g,v13MilitaryGreen,
+
+        0,4.5,d/2,
+
+        5,1,.3
+
+    );
+
+    for(let i=0;i<4;i++){
+
+        box(
+
+            g,v13DarkConcrete,
+
+            -w/2+.2,
+
+            2,
+
+            -d/2+2+i*(d-4)/3,
+
+            .4,4,.4
+
+        );
+
+    }
+
+}
+
+// МЕТАЛЛИЧЕСКИЕ КОНТЕЙНЕРЫ
+
+function v13CreateContainer(x,z,color){
+
+    const g=v13BaseGroup(x,z);
+
+    const m=material(color,.3);
+
+    box(
+
+        g,m,
+
+        0,1.35,0,
+
+        5.8,2.7,2.5
+
+    );
+
+    for(let i=0;i<13;i++){
+
+        for(const side of [-1,1]){
+
+            box(
+
+                g,v13ContainerMetal,
+
+                -2.7+i*.45,
+
+                1.35,
+
+                side*1.27,
+
+                .07,2.5,.07
+
+            );
+
+        }
+
+    }
+
+    collider(
+
+        g.position.x,
+
+        g.position.z,
+
+        5.8,2.5
+
+    );
+
+}
+
+// ДЕКОРАТИВНЫЕ ВЫШКИ
+
+function v13CreateBaseTower(x,z){
+
+    const g=v13BaseGroup(x,z);
+
+    for(const px of [-1.7,1.7]){
+
+        for(const pz of [-1.7,1.7]){
+
+            box(
+
+                g,v13ContainerMetal,
+
+                px,3,pz,
+
+                .23,6,.23
+
+            );
+
+            collider(
+
+                g.position.x+px,
+
+                g.position.z+pz,
+
+                .3,.3
+
+            );
+
+        }
+
+    }
+
+    box(
+
+        g,v13Concrete,
+
+        0,6,0,
+
+        4,.3,4
+
+    );
+
+    box(
+
+        g,v13MilitaryRoof,
+
+        0,8.5,0,
+
+        4.3,.25,4.3
+
+    );
+
+    for(const side of [-1,1]){
+
+        box(
+
+            g,v13MilitaryGreen,
+
+            side*1.9,6.75,0,
+
+            .15,1.2,4
+
+        );
+
+        box(
+
+            g,v13MilitaryGreen,
+
+            0,6.75,side*1.9,
+
+            4,1.2,.15
+
+        );
+
+    }
+
+    for(const px of [-1.9,1.9]){
+
+        for(const pz of [-1.9,1.9]){
+
+            box(
+
+                g,v13ContainerMetal,
+
+                px,7.25,pz,
+
+                .15,2.5,.15
+
+            );
+
+        }
+
+    }
+
+}
+
+// ТАБЛИЧКА БАЗЫ
+
+function v13BaseSign(){
+
+    const g=v13BaseGroup(0,36);
+
+    const c=document.createElement('canvas');
+
+    c.width=512;
+
+    c.height=128;
+
+    const ctx=c.getContext('2d');
+
+    ctx.fillStyle='#343e32';
+
+    ctx.fillRect(0,0,512,128);
+
+    ctx.strokeStyle='#b7bda3';
+
+    ctx.lineWidth=7;
+
+    ctx.strokeRect(5,5,502,118);
+
+    ctx.fillStyle='#e4e5d5';
+
+    ctx.font='bold 42px Arial';
+
+    ctx.textAlign='center';
+
+    ctx.fillText(
+
+        'ВОЕННАЯ БАЗА',
+
+        256,78
+
+    );
+
+    const texture=
+
+        new THREE.CanvasTexture(c);
+
+    const signMaterial=
+
+        new THREE.MeshBasicMaterial({
+
+            map:texture,
+
+            side:THREE.DoubleSide
+
+        });
+
+    mesh(
+
+        new THREE.PlaneGeometry(6,1.5),
+
+        signMaterial,
+
+        0,4.5,0,g
+
+    );
+
+    for(const x of [-3,3]){
+
+        box(
+
+            g,v13ContainerMetal,
+
+            x,2.6,0,
+
+            .18,5.2,.18
+
+        );
+
+    }
+
+}
+
+// ==================================================
+// ЯЩИКИ ВОЕННОЙ БАЗЫ
+// ==================================================
+
+const v13CrateLocations=[
+
+    [-25,-21,true],
+
+    [25,-21,true],
+
+    [0,-25,true],
+
+    [-25,-12,false],
+
+    [25,-12,false],
+
+    [-18,16,false],
+
+    [18,16,false],
+
+    [0,24,false]
+
+];
+
+v13CrateLocations.forEach(
+
+    ([x,z,military],i)=>{
+
+        v13BaseCrates.push({
+
+            id:'v13-base-crate-'+i,
+
+            x:v13Base.x+x,
+
+            z:v13Base.z+z,
+
+            military,
+
+            object:null,
+
+            col:null,
+
+            respawn:military
+
+                ?900000
+
+                :480000
+
+        });
+
+    }
+
+);
+
+// СОЗДАНИЕ ЯЩИКА
+
+function v13SpawnBaseCrate(c){
+
+    if(c.object)return;
+
+    const g=new THREE.Group();
+
+    const m=c.military
+
+        ?v13MilitaryGreen
+
+        :mat.wood;
+
+    box(
+
+        g,m,
+
+        0,.38,0,
+
+        1.2,.76,.9
+
+    );
+
+    box(
+
+        g,m,
+
+        0,.81,0,
+
+        1.27,.1,.96
+
+    );
+
+    for(const x of [-.43,.43]){
+
+        box(
+
+            g,v13ContainerMetal,
+
+            x,.4,.46,
+
+            .09,.8,.04
+
+        );
+
+        box(
+
+            g,v13ContainerMetal,
+
+            x,.87,0,
+
+            .09,.03,.96
+
+        );
+
+    }
+
+    box(
+
+        g,mat.metalRefined,
+
+        0,.57,.47,
+
+        .19,.15,.05
+
+    );
+
+    if(c.military){
+
+        box(
+
+            g,mat.cloth,
+
+            0,.33,.465,
+
+            .33,.15,.015
+
+        );
+
+    }
+
+    g.position.set(
+
+        c.x,
+
+        height(c.x,c.z)+.05,
+
+        c.z
+
+    );
+
+    scene.add(g);
+
+    worldObjects.push(g);
+
+    c.object=g;
+
+    c.col=collider(
+
+        c.x,c.z,1.2,.9
+
+    );
+
+    bindTarget(g,{
+
+        kind:'stationCrate',
+
+        crate:c
+
+    });
+
+    if(!state.v13BaseLoot[c.id]){
+
+        const loot={
+
+            scrap:c.military
+
+                ?15
+
+                :5+Math.floor(
+
+                    Math.random()*3
+
+                )
+
+        };
+
+        if(c.military){
+
+            if(Math.random()<.08){
+
+                loot.rifleBody=1;
+
+            }
+
+            if(Math.random()<.10){
+
+                loot.gear=1;
+
+            }
+
+            if(Math.random()<.10){
+
+                loot.circuit=1;
+
+            }
+
+        }else if(Math.random()<.02){
+
+            const components=[
+
+                'roadSign',
+
+                'pipe',
+
+                'propane',
+
+                'pistolBody'
+
+            ];
+
+            const type=components[
+
+                Math.floor(
+
+                    Math.random()*components.length
+
+                )
+
+            ];
+
+            loot[type]=1;
+
+        }
+
+        state.v13BaseLoot[c.id]=loot;
+
+    }
+
+    save();
+
+}
+
+// ОТКРЫТИЕ ЯЩИКОВ
+
+const v13BaseOldOpenCrate=
+
+    openStationCrate;
+
+openStationCrate=function(c){
+
+    if(!v13BaseCrates.includes(c)){
+
+        return v13BaseOldOpenCrate(c);
+
+    }
+
+    if(!c.object)return;
+
+    const loot=state.v13BaseLoot[c.id];
+
+    if(!loot)return;
+
+    const success=inventoryTransaction(()=>{
+
+        for(const [type,n] of
+
+            Object.entries(loot)
+
+        ){
+
+            if(!addItem(type,n)){
+
+                return false;
+
+            }
+
+        }
+
+        return true;
+
+    });
+
+    if(!success){
+
+        notify('Инвентарь заполнен');
+
+        return;
+
+    }
+
+    removeWorld(c.object);
+
+    c.object=null;
+
+    if(c.col){
+
+        c.col.active=false;
+
+        c.col=null;
+
+    }
+
+    state.v13BaseReady[c.id]=
+
+        Date.now()+c.respawn;
+
+    delete state.v13BaseLoot[c.id];
+
+    sound('click');
+
+    save();
+
+    refreshUI();
+
+    notify(
+
+        'Ящик открыт:\n'+
+
+        Object.entries(loot).map(
+
+            ([type,n])=>
+
+                NAMES[type]+' +'+n
+
+        ).join('\n')
+
+    );
+
+};
+
+function v13UpdateBaseCrates(){
+
+    const now=Date.now();
+
+    for(const c of v13BaseCrates){
+
+        if(
+
+            !c.object&&
+
+            now>=(
+
+                state.v13BaseReady[c.id]||0
+
+            )
+
+        ){
+
+            v13SpawnBaseCrate(c);
+
+        }
+
+    }
+
+}
+
+// ==================================================
+// БРОНИРОВАННЫЕ ИГРОВЫЕ NPC
+// ==================================================
+
+const v13BaseNPCCount=10;
+
+const v13BaseNPCRespawn=900000;
+
+const v13BaseArmorMaterial=
+
+    material(0x89949a,.55);
+
+function v13BaseNPCModel(){
+
+    const g=new THREE.Group();
+
+    const suit=material(0x454e44);
+
+    sphere(
+
+        g,suit,
+
+        0,1.66,0,
+
+        .16,.19,.15
+
+    );
+
+    box(
+
+        g,v13BaseArmorMaterial,
+
+        0,1.76,0,
+
+        .35,.23,.33
+
+    );
+
+    box(
+
+        g,v13BaseArmorMaterial,
+
+        0,1.25,0,
+
+        .48,.57,.31
+
+    );
+
+    box(
+
+        g,mat.black,
+
+        0,1.65,-.155,
+
+        .25,.07,.025
+
+    );
+
+    const legs=[];
+
+    for(const side of [-1,1]){
+
+        box(
+
+            g,v13BaseArmorMaterial,
+
+            side*.32,1.29,0,
+
+            .2,.22,.28
+
+        );
+
+        box(
+
+            g,suit,
+
+            side*.31,1.04,0,
+
+            .16,.4,.17
+
+        );
+
+        const leg=new THREE.Group();
+
+        leg.position.set(
+
+            side*.14,.94,0
+
+        );
+
+        g.add(leg);
+
+        box(
+
+            leg,v13BaseArmorMaterial,
+
+            0,-.3,0,
+
+            .23,.6,.24
+
+        );
+
+        box(
+
+            leg,mat.black,
+
+            0,-.74,-.05,
+
+            .23,.19,.3
+
+        );
+
+        legs.push(leg);
+
+    }
+
+    // УСЛОВНЫЙ ИГРОВОЙ ПРЕДМЕТ
+
+    box(
+
+        g,mat.black,
+
+        .21,1.15,-.3,
+
+        .13,.16,.48
+
+    );
+
+    return {g,legs};
+
+}
+
+// ПОЯВЛЕНИЕ NPC
+
+function v13SpawnBaseNPC(index){
+
+    const id='base-npc-'+index;
+
+    if(v13BaseNPCs.some(n=>n.id===id)){
+
+        return;
+
+    }
+
+    const model=v13BaseNPCModel();
+
+    const angle=
+
+        index*Math.PI*2/
+
+        v13BaseNPCCount;
+
+    const x=v13Base.x+
+
+        Math.cos(angle)*30;
+
+    const z=v13Base.z+
+
+        Math.sin(angle)*29;
+
+    const npc={
+
+        id,
+
+        kind:'animal',
+
+        npc:true,
+
+        armored:true,
+
+        baseNPC:true,
+
+        object:model.g,
+
+        legs:model.legs,
+
+        hp:100,
+
+        maxHP:100,
+
+        config:{
+
+            name:'Охранник базы'
+
+        },
+
+        phase:0,
+
+        angle,
+
+        timer:2,
+
+        activeTime:0
+
+    };
+
+    model.g.position.set(
+
+        x,height(x,z),z
+
+    );
+
+    scene.add(model.g);
+
+    worldObjects.push(model.g);
+
+    bindTarget(model.g,npc);
+
+    v13BaseNPCs.push(npc);
+
+}
+
+// ИГРОВЫЕ ОЧКИ ЗДОРОВЬЯ NPC
+
+const v13BaseDamageAnimal=damageAnimal;
+
+damageAnimal=function(target,amount){
+
+    if(!target?.baseNPC){
+
+        return v13BaseDamageAnimal(
+
+            target,amount
+
+        );
+
+    }
+
+    if(!v13BaseNPCs.includes(target)){
+
+        return;
+
+    }
+
+    if(
+
+        [
+
+            'starterRock',
+
+            'axe',
+
+            'pick',
+
+            'metalAxe',
+
+            'metalPick'
+
+        ].includes(selectedItem())
+
+    ){
+
+        amount=1;
+
+    }
+
+    target.hp=Math.max(
+
+        0,target.hp-amount
+
+    );
+
+    if(target.hp>0){
+
+        notify(
+
+            'Охранник: '+
+
+            target.hp+'/100 HP'
+
+        );
+
+        return;
+
+    }
+
+    const p=target.object.position;
+
+    const rewardAmmo=
+
+        10+Math.floor(
+
+            Math.random()*6
+
+        );
+
+    dropItem(
+
+        p.x,p.z,
+
+        'scrap',15
+
+    );
+
+    dropItem(
+
+        p.x+.5,p.z,
+
+        'rifleAmmo',rewardAmmo
+
+    );
+
+    removeWorld(target.object);
+
+    v13BaseNPCs.splice(
+
+        v13BaseNPCs.indexOf(target),1
+
+    );
+
+    state.v13BaseNPCReady[target.id]=
+
+        Date.now()+v13BaseNPCRespawn;
+
+    save();
+
+    notify(
+
+        'Скрап +15\n'+
+
+        'Боезапас +'+rewardAmmo
+
+    );
+
+};
+
+// УСЛОВНАЯ ИГРОВАЯ ЛОГИКА NPC
+
+function v13UpdateBaseNPCs(dt){
+
+    const now=Date.now();
+
+    for(let i=0;i<v13BaseNPCCount;i++){
+
+        const id='base-npc-'+i;
+
+        if(
+
+            now>=(
+
+                state.v13BaseNPCReady[id]||0
+
+            )
+
+        ){
+
+            v13SpawnBaseNPC(i);
+
+        }
+
+    }
+
+    for(const npc of v13BaseNPCs){
+
+        const p=npc.object.position;
+
+        const distance=Math.hypot(
+
+            p.x-camera.position.x,
+
+            p.z-camera.position.z
+
+        );
+
+        if(distance>130)continue;
+
+        // ОБЫЧНАЯ АНИМАЦИЯ ИГРОВОГО NPC
+
+        npc.phase+=dt*5;
+
+        npc.legs.forEach((leg,i)=>{
+
+            leg.rotation.x=
+
+                Math.sin(
+
+                    npc.phase+i*Math.PI
+
+                )*.18;
+
+        });
+
+        // ИГРОВАЯ ОПАСНАЯ ЗОНА
+
+        const nearby=distance<30;
+
+        if(!nearby){
+
+            npc.timer=2;
+
+            npc.activeTime=0;
+
+            continue;
+
+        }
+
+        npc.timer-=dt;
+
+        if(npc.timer<=0){
+
+            // УСЛОВНЫЙ УРОН В ИГРЕ
+
+            damagePlayer(8);
+
+            npc.timer=.25;
+
+            npc.activeTime++;
+
+            if(npc.activeTime>=8){
+
+                npc.activeTime=0;
+
+                npc.timer=5;
+
+            }
+
+        }
+
+    }
+
+}
+
+// ==================================================
+// СОЗДАНИЕ ВСЕЙ ВОЕННОЙ БАЗЫ
+// ==================================================
+
+let v13BaseCreated=false;
+
+function v13CreateMilitaryBase(){
+
+    if(v13BaseCreated)return;
+
+    v13BaseCreated=true;
+
+    v13CreateBaseGround();
+
+    v13CreateBaseWalls();
+
+    v13CreateHangar(
+
+        -25,-18,19,20
+
+    );
+
+    v13CreateHangar(
+
+        25,-18,19,20
+
+    );
+
+    v13CreateContainer(
+
+        -17,9,0x7b5141
+
+    );
+
+    v13CreateContainer(
+
+        17,9,0x4e6772
+
+    );
+
+    v13CreateContainer(
+
+        -26,23,0x596849
+
+    );
+
+    v13CreateContainer(
+
+        26,23,0x797344
+
+    );
+
+    v13CreateBaseTower(-37,-33);
+
+    v13CreateBaseTower(37,-33);
+
+    v13CreateBaseTower(-37,33);
+
+    v13CreateBaseTower(37,33);
+
+    v13BaseSign();
+
+    v13UpdateBaseCrates();
+
+    v13UpdateBaseNPCs(0);
+
+}
+
+// ==================================================
+// РАДИАЦИЯ НА ВОЕННОЙ БАЗЕ
+// ==================================================
+
+const v13BaseOldRadiationZone=
+
+    inRadiationZone;
+
+inRadiationZone=function(){
+
+    const inside=
+
+        Math.abs(
+
+            camera.position.x-v13Base.x
+
+        )<42&&
+
+        Math.abs(
+
+            camera.position.z-v13Base.z
+
+        )<38;
+
+    return inside||
+
+        v13BaseOldRadiationZone();
+
+};
+
+// ==================================================
+// НАЗВАНИЯ ЯЩИКОВ
+// ==================================================
+
+const v13BaseOldTargetName=targetName;
+
+targetName=function(t){
+
+    if(
+
+        t?.crate&&
+
+        v13BaseCrates.includes(t.crate)
+
+    ){
+
+        return t.crate.military
+
+            ?'Военный ящик'
+
+            :'Обычный ящик';
+
+    }
+
+    return v13BaseOldTargetName(t);
+
+};
+
+// ==================================================
+// ОБНОВЛЕНИЕ БАЗЫ
+// ==================================================
+
+const v13BaseOldInitLandscape=
+
+    initLandscape;
+
+initLandscape=function(){
+
+    v13CreateMilitaryBase();
+
+    v13BaseOldInitLandscape();
+
+};
+
+const v13BaseOldUpdateStation=
+
+    updateStation;
+
+updateStation=function(){
+
+    v13BaseOldUpdateStation();
+
+    v13UpdateBaseCrates();
+
+};
+
+const v13BaseOldUpdateDevices=
+
+    updateDevices;
+
+updateDevices=function(dt,time){
+
+    v13BaseOldUpdateDevices(dt,time);
+
+    v13UpdateBaseNPCs(dt);
+
+};
+
+// ==================================================
+// ВОЕННАЯ БАЗА НА КАРТЕ
+// ==================================================
+
+const v13BaseOldDrawMap=drawMap;
+
+drawMap=function(){
+
+    v13BaseOldDrawMap();
+
+    const w=mapCanvas.width;
+
+    const h=mapCanvas.height;
+
+    const scale=
+
+        Math.min(w,h)/MAP_SIZE*mapZoom;
+
+    const focusX=mapZoom===1
+
+        ?0
+
+        :camera.position.x;
+
+    const focusZ=mapZoom===1
+
+        ?0
+
+        :camera.position.z;
+
+    const x=w/2+
+
+        (v13Base.x-focusX)*scale;
+
+    const y=h/2+
+
+        (v13Base.z-focusZ)*scale;
+
+    mapCtx.fillStyle='#bd7858';
+
+    mapCtx.fillRect(
+
+        x-42*scale,
+
+        y-38*scale,
+
+        84*scale,
+
+        76*scale
+
+    );
+
+    mapCtx.strokeStyle='#e2b598';
+
+    mapCtx.strokeRect(
+
+        x-42*scale,
+
+        y-38*scale,
+
+        84*scale,
+
+        76*scale
+
+    );
+
+    mapCtx.fillStyle='#ffffff';
+
+    mapCtx.font='bold 11px Arial';
+
+    mapCtx.textAlign='center';
+
+    mapCtx.fillText(
+
+        'ВОЕННАЯ БАЗА',
+
+        x,y-8
+
+    );
+
+    mapCtx.textAlign='left';
+
+};
+
+}
+
+// ==================================================
+// RUST ISLAND V13 — КОНЕЦ ЧАСТИ 4
+// ==================================================
+
+
+// ==================================================
+// RUST ISLAND V13 — ЧАСТЬ 5
+// ==================================================
+
+{
+
+// НАСТРОЙКИ СТРОИТЕЛЬСТВА
+
+const v13BuildSize=3;
+const v13BuildHeight=3;
+const v13BuildCost=25;
+
+const v13BuildNames={
+
+    foundation:'Фундамент',
+    wall:'Стена',
+    doorway:'Дверной проём',
+    roof:'Крыша'
+
+};
+
+const v13BuildModes=[
+
+    'foundation',
+    'wall',
+    'doorway',
+    'roof'
+
+];
+
+let v13BuildMode=0;
+
+const v13Buildings=[];
+const v13BuildDoors=[];
+
+state.v13Buildings??=[];
+
+NAMES.buildingPlan='План строительства';
+
+UNIQUE.add('buildingPlan');
+
+PLACEABLE.add('buildingPlan');
+
+PLACEABLE.delete('house');
+
+FOOTPRINT.buildingPlan=[3,3];
+
+// УДАЛЕНИЕ СТАРОГО ДОМА ИЗ КРАФТА
+
+for(let i=RECIPES.length-1;i>=0;i--){
+
+    if(RECIPES[i].type==='house'){
+
+        RECIPES.splice(i,1);
+
+    }
+
+}
+
+// РЕЦЕПТ ПЛАНА
+
+RECIPES.push({
+
+    type:'buildingPlan',
+
+    n:1,
+
+    cost:{wood:25}
+
+});
+
+// ИКОНКА ПЛАНА
+
+shapes.buildingPlan=`
+
+<path d="M8 7H55V56H8Z"
+fill="#5d93ad"
+stroke="#304f64"
+stroke-width="3"/>
+
+<path d="M15 15H48V48H15Z
+M31 15V48
+M15 31H48"
+stroke="#d1e3eb"
+stroke-width="2"
+fill="none"/>
+
+<path d="M12 51L51 12"
+stroke="#8ec0d6"
+stroke-width="1"/>
+
+<rect x="5" y="5"
+width="8" height="53" rx="3"
+fill="#c0d7df"/>
+
+`;
+
+// МАТЕРИАЛЫ
+
+const v13BuildWood=mat.wood;
+
+const v13BuildBeam=material(0x765335);
+
+const v13BuildDoorMat=material(0x966e43);
+
+const v13BuildPreviewOK=
+
+    new THREE.MeshStandardMaterial({
+
+        color:0x789c58,
+
+        transparent:false
+
+    });
+
+const v13BuildPreviewBad=
+
+    new THREE.MeshStandardMaterial({
+
+        color:0xa84b40,
+
+        transparent:false
+
+    });
+
+// ==================================================
+// МОДЕЛИ ПОСТРОЕК
+// ==================================================
+
+function v13BuildModel(type){
+
+    const g=new THREE.Group();
+
+    // КАМЕННЫЙ ФУНДАМЕНТ
+
+    if(type==='foundation'){
+
+        box(
+
+            g,mat.stone,
+
+            0,-.4,0,
+
+            3,.8,3
+
+        );
+
+        return g;
+
+    }
+
+    // ДЕРЕВЯННАЯ СТЕНА
+
+    if(type==='wall'){
+
+        for(let i=0;i<12;i++){
+
+            box(
+
+                g,v13BuildWood,
+
+                -1.375+i*.25,
+
+                1.5,0,
+
+                .25,3,.18
+
+            );
+
+        }
+
+        for(const y of [.18,1.5,2.82]){
+
+            box(
+
+                g,v13BuildBeam,
+
+                0,y,-.13,
+
+                3,.14,.12
+
+            );
+
+        }
+
+        return g;
+
+    }
+
+    // ДВЕРНОЙ ПРОЁМ
+
+    if(type==='doorway'){
+
+        for(const x of [-1.1,1.1]){
+
+            box(
+
+                g,v13BuildWood,
+
+                x,1.5,0,
+
+                .8,3,.22
+
+            );
+
+        }
+
+        box(
+
+            g,v13BuildWood,
+
+            0,2.65,0,
+
+            1.4,.7,.22
+
+        );
+
+        for(const x of [-.7,.7]){
+
+            box(
+
+                g,v13BuildBeam,
+
+                x,1.15,0,
+
+                .12,2.3,.3
+
+            );
+
+        }
+
+        // ПОВОРОТНАЯ ДВЕРЬ
+
+        const hinge=new THREE.Group();
+
+        hinge.position.set(
+
+            -.62,0,.03
+
+        );
+
+        g.add(hinge);
+
+        for(let i=0;i<6;i++){
+
+            box(
+
+                hinge,v13BuildDoorMat,
+
+                .1+i*.2,
+
+                1.12,0,
+
+                .2,2.24,.13
+
+            );
+
+        }
+
+        for(const y of [.3,1.85]){
+
+            box(
+
+                hinge,v13BuildBeam,
+
+                .6,y,.09,
+
+                1.2,.14,.1
+
+            );
+
+        }
+
+        sphere(
+
+            hinge,mat.metalRefined,
+
+            1.05,1.08,.11,
+
+            .055,.055,.055
+
+        );
+
+        g.userData.hinge=hinge;
+
+        return g;
+
+    }
+
+    // КРЫША
+
+    if(type==='roof'){
+
+        for(let i=0;i<12;i++){
+
+            box(
+
+                g,v13BuildWood,
+
+                -1.375+i*.25,
+
+                3.1,0,
+
+                .25,.2,3
+
+            );
+
+        }
+
+        for(const z of [-1.25,0,1.25]){
+
+            box(
+
+                g,v13BuildBeam,
+
+                0,2.95,z,
+
+                3,.15,.14
+
+            );
+
+        }
+
+        return g;
+
+    }
+
+    return g;
+
+}
+
+// ==================================================
+// СОЗДАНИЕ ЭЛЕМЕНТА В МИРЕ
+// ==================================================
+
+function v13CreateBuilding(data){
+
+    const g=v13BuildModel(data.kind);
+
+    g.position.set(
+
+        data.x,
+
+        data.y,
+
+        data.z
+
+    );
+
+    g.rotation.y=data.rotation||0;
+
+    scene.add(g);
+
+    worldObjects.push(g);
+
+    const entry={
+
+        data,
+
+        g,
+
+        floor:null,
+
+        colliders:[]
+
+    };
+
+    v13Buildings.push(entry);
+
+    if(data.kind==='foundation'){
+
+        const floor={
+
+            x:data.x,
+
+            z:data.z,
+
+            y:data.y,
+
+            w:3,
+
+            d:3
+
+        };
+
+        floors.push(floor);
+
+        entry.floor=floor;
+
+    }
+
+    const turned=
+
+        Math.abs(
+
+            Math.round(
+
+                (data.rotation||0)/(Math.PI/2)
+
+            )
+
+        )%2===1;
+
+    if(data.kind==='wall'){
+
+        entry.colliders.push(
+
+            collider(
+
+                data.x,
+
+                data.z,
+
+                turned?.22:3,
+
+                turned?3:.22,
+
+                'wall'
+
+            )
+
+        );
+
+    }
+
+    if(data.kind==='doorway'){
+
+        for(const side of [-1,1]){
+
+            const p=localToWorld(
+
+                data,side*1.1,0
+
+            );
+
+            entry.colliders.push(
+
+                collider(
+
+                    p.x,p.z,
+
+                    turned?.22:.8,
+
+                    turned?.8:.22,
+
+                    'wall'
+
+                )
+
+            );
+
+        }
+
+        const c=collider(
+
+            data.x,
+
+            data.z,
+
+            turned?.22:1.25,
+
+            turned?1.25:.22,
+
+            'door'
+
+        );
+
+        const door={
+
+            data,
+
+            g,
+
+            hinge:g.userData.hinge,
+
+            doorCollider:c,
+
+            open:!!data.open
+
+        };
+
+        c.active=!door.open;
+
+        door.hinge.rotation.y=
+
+            door.open?-Math.PI/2:0;
+
+        entry.colliders.push(c);
+
+        v13BuildDoors.push(door);
+
+        bindTarget(
+
+            door.hinge,
+
+            {
+
+                kind:'door',
+
+                house:door
+
+            }
+
+        );
+
+    }
+
+    g.traverse(o=>{
+
+        if(o.isMesh){
+
+            buildingMeshes.push(o);
+
+        }
+
+    });
+
+    return entry;
+
+}
+
+// ==================================================
+// ПОИСК ФУНДАМЕНТА
+// ==================================================
+
+function v13FoundationAt(x,z){
+
+    return v13Buildings.find(e=>
+
+        e.data.kind==='foundation'&&
+
+        Math.abs(e.data.x-x)<=1.5&&
+
+        Math.abs(e.data.z-z)<=1.5
+
+    );
+
+}
+
+function v13NearestFoundation(x,z){
+
+    let best=null;
+
+    let distance=2.6;
+
+    for(const entry of v13Buildings){
+
+        if(entry.data.kind!=='foundation'){
+
+            continue;
+
+        }
+
+        const d=Math.hypot(
+
+            entry.data.x-x,
+
+            entry.data.z-z
+
+        );
+
+        if(d<distance){
+
+            best=entry;
+
+            distance=d;
+
+        }
+
+    }
+
+    return best;
+
+}
+
+// ==================================================
+// АВТОМАТИЧЕСКАЯ СТЫКОВКА
+// ==================================================
+
+function v13SnapFoundation(x,z){
+
+    x=Math.round(x/3)*3;
+
+    z=Math.round(z/3)*3;
+
+    const heights=[];
+
+    for(const dx of [-1.5,0,1.5]){
+
+        for(const dz of [-1.5,0,1.5]){
+
+            heights.push(
+
+                height(x+dx,z+dz)
+
+            );
+
+        }
+
+    }
+
+    let y=Math.max(...heights)+.12;
+
+    const neighbor=v13Buildings.find(e=>
+
+        e.data.kind==='foundation'&&
+
+        Math.abs(
+
+            Math.abs(e.data.x-x)+
+
+            Math.abs(e.data.z-z)-3
+
+        )<.01
+
+    );
+
+    if(neighbor){
+
+        y=neighbor.data.y;
+
+    }
+
+    return {
+
+        kind:'foundation',
+
+        x,z,y,
+
+        rotation:0
+
+    };
+
+}
+
+// ВЫБОР СТОРОНЫ ФУНДАМЕНТА
+
+function v13SnapOther(type,x,z){
+
+    const foundation=
+
+        v13NearestFoundation(x,z);
+
+    if(!foundation)return null;
+
+    const f=foundation.data;
+
+    if(type==='roof'){
+
+        return {
+
+            kind:'roof',
+
+            x:f.x,
+
+            z:f.z,
+
+            y:f.y,
+
+            rotation:0,
+
+            foundationId:f.id
+
+        };
+
+    }
+
+    const dx=x-f.x;
+
+    const dz=z-f.z;
+
+    let sideX=0;
+
+    let sideZ=0;
+
+    let rotation=0;
+
+    if(Math.abs(dx)>Math.abs(dz)){
+
+        sideX=dx>=0?1.5:-1.5;
+
+        rotation=Math.PI/2;
+
+    }else{
+
+        sideZ=dz>=0?1.5:-1.5;
+
+    }
+
+    return {
+
+        kind:type,
+
+        x:f.x+sideX,
+
+        z:f.z+sideZ,
+
+        y:f.y,
+
+        rotation,
+
+        foundationId:f.id
+
+    };
+
+}
+
+// ==================================================
+// ПРОВЕРКА МЕСТА
+// ==================================================
+
+function v13CanBuild(data){
+
+    if(!data)return false;
+
+    const {kind,x,z,y}=data;
+
+    if(
+
+        Math.abs(x)>MAP_LIMIT-3||
+
+        Math.abs(z)>MAP_LIMIT-3
+
+    )return false;
+
+    if(reservedLand(x,z,2))return false;
+
+    if(Math.abs(x-roadX(z))<17)return false;
+
+    if(
+
+        Math.abs(x-STATION.x)<37&&
+
+        Math.abs(z-STATION.z)<32
+
+    )return false;
+
+    if(Math.hypot(
+
+        x-camera.position.x,
+
+        z-camera.position.z
+
+    )>8)return false;
+
+    // ЗАПРЕТ ДВОЙНОЙ ПОСТРОЙКИ
+
+    for(const entry of v13Buildings){
+
+        const b=entry.data;
+
+        if(
+
+            Math.abs(b.x-x)<.05&&
+
+            Math.abs(b.z-z)<.05
+
+        ){
+
+            if(b.kind===kind)return false;
+
+            if(
+
+                ['wall','doorway'].includes(kind)&&
+
+                ['wall','doorway'].includes(b.kind)
+
+            ){
+
+                return false;
+
+            }
+
+        }
+
+    }
+
+    if(kind==='foundation'){
+
+        // ПРОВЕРКА РЕЛЬЕФА
+
+        for(const dx of [-1.5,0,1.5]){
+
+            for(const dz of [-1.5,0,1.5]){
+
+                const groundY=height(
+
+                    x+dx,z+dz
+
+                );
+
+                if(
+
+                    y-groundY>.8||
+
+                    groundY-y>.15
+
+                )return false;
+
+            }
+
+        }
+
+        // СТАРЫЕ ДОМА И ДРУГИЕ ФУНДАМЕНТЫ
+
+        for(const f of floors){
+
+            if(
+
+                Math.abs(x-f.x)<(3+f.w)/2-.01&&
+
+                Math.abs(z-f.z)<(3+f.d)/2-.01
+
+            )return false;
+
+        }
+
+        for(const c of colliders){
+
+            if(overlaps(x,z,2.9,2.9,c)){
+
+                return false;
+
+            }
+
+        }
+
+        // НЕ СТАВИТЬ НА ПЕРСОНАЖА
+
+        if(
+
+            Math.abs(x-camera.position.x)<1.8&&
+
+            Math.abs(z-camera.position.z)<1.8
+
+        )return false;
+
+    }else if(kind!=='roof'){
+
+        const vertical=
+
+            Math.abs(data.rotation)>1;
+
+        const w=vertical?.24:3;
+
+        const d=vertical?3:.24;
+
+        if(
+
+            Math.abs(x-camera.position.x)<w/2+.35&&
+
+            Math.abs(z-camera.position.z)<d/2+.35
+
+        )return false;
+
+        for(const entry of devices){
+
+            if(
+
+                entry.col&&
+
+                overlaps(x,z,w,d,entry.col)
+
+            )return false;
+
+        }
+
+    }
+
+    return true;
+
+}
+
+// ==================================================
+// МЕНЮ ПЛАНА СТРОИТЕЛЬСТВА
+// ==================================================
+
+const v13BuildHUD=document.createElement('div');
+
+v13BuildHUD.id='v13BuildHUD';
+
+v13BuildHUD.style.cssText=`
+
+    position:fixed;
+
+    left:50%;
+
+    top:95px;
+
+    transform:translateX(-50%);
+
+    width:min(94%,510px);
+
+    padding:8px;
+
+    background:#20291fef;
+
+    border:1px solid #869977;
+
+    text-align:center;
+
+    z-index:40;
+
+    display:none;
+
+`;
+
+document.body.append(v13BuildHUD);
+
+function v13RenderBuildHUD(){
+
+    v13BuildHUD.innerHTML=`
+
+        <div style="margin-bottom:7px">
+
+            ПЛАН СТРОИТЕЛЬСТВА
+
+            | Дерево: ${count('wood')}
+
+        </div>
+
+        <div style="
+            display:grid;
+            grid-template-columns:repeat(4,1fr);
+            gap:4px;
+        "></div>
+
+    `;
+
+    const grid=v13BuildHUD.lastElementChild;
+
+    v13BuildModes.forEach((type,index)=>{
+
+        const button=document.createElement('button');
+
+        button.textContent=v13BuildNames[type];
+
+        button.style.fontSize='10px';
+
+        button.style.padding='7px 3px';
+
+        if(index===v13BuildMode){
+
+            button.style.background='#879b60';
+
+        }
+
+        button.onclick=()=>{
+
+            v13BuildMode=index;
+
+            removePreview();
+
+            v13RenderBuildHUD();
+
+        };
+
+        grid.append(button);
+
+    });
+
+}
+
+// ==================================================
+// ПРЕДВАРИТЕЛЬНОЕ РАЗМЕЩЕНИЕ
+// ==================================================
+
+const v13BuildOldPreview=updatePreview;
+
+updatePreview=function(){
+
+    const driving=
+
+        $('v13VehicleHUD')?.style.display==='block';
+
+    if(
+
+        selectedItem()!=='buildingPlan'||
+
+        !canControl()||
+
+        driving
+
+    ){
+
+        v13BuildHUD.style.display='none';
+
+        return v13BuildOldPreview();
+
+    }
+
+    if(v13BuildHUD.style.display==='none'){
+
+        v13BuildHUD.style.display='block';
+
+        v13RenderBuildHUD();
+
+    }
+
+    const type=v13BuildModes[v13BuildMode];
+
+    const previewKey='v13-build-'+type;
+
+    if(previewType!==previewKey){
+
+        removePreview();
+
+        preview=v13BuildModel(type);
+
+        previewType=previewKey;
+
+        scene.add(preview);
+
+    }
+
+    camera.updateMatrixWorld(true);
+
+    placementRay.setFromCamera(center,camera);
+
+    placementRay.far=8;
+
+    const floorMeshes=[ground];
+
+    for(const entry of v13Buildings){
+
+        if(entry.data.kind==='foundation'){
+
+            entry.g.traverse(o=>{
+
+                if(o.isMesh){
+
+                    floorMeshes.push(o);
+
+                }
+
+            });
+
+        }
+
+    }
+
+    const hits=placementRay.intersectObjects(
+
+        floorMeshes,false
+
+    );
+
+    let x=camera.position.x-Math.sin(yaw)*5;
+
+    let z=camera.position.z-Math.cos(yaw)*5;
+
+    if(hits.length){
+
+        x=hits[0].point.x;
+
+        z=hits[0].point.z;
+
+    }
+
+    const data=type==='foundation'
+
+        ?v13SnapFoundation(x,z)
+
+        :v13SnapOther(type,x,z);
+
+    if(!data){
+
+        preview.visible=false;
+
+        placement=null;
+
+        $('target').textContent=
+
+            'Сначала поставь фундамент';
+
+        return;
+
+    }
+
+    preview.visible=true;
+
+    const valid=
+
+        v13CanBuild(data)&&
+
+        count('wood')>=v13BuildCost;
+
+    placement={
+
+        ...data,
+
+        valid,
+
+        type:'buildingPlan'
+
+    };
+
+    preview.position.set(
+
+        data.x,data.y,data.z
+
+    );
+
+    preview.rotation.y=data.rotation;
+
+    preview.traverse(o=>{
+
+        if(o.isMesh){
+
+            o.material=valid
+
+                ?v13BuildPreviewOK
+
+                :v13BuildPreviewBad;
+
+            o.castShadow=false;
+
+        }
+
+    });
+
+    $('target').textContent=valid
+
+        ?v13BuildNames[type]+
+
+            ' | 25 дерева | ЛКМ — поставить'
+
+        :count('wood')<25
+
+            ?'Недостаточно дерева'
+
+            :'Нельзя построить здесь';
+
+};
+
+// ==================================================
+// УСТАНОВКА ПОСТРОЙКИ
+// ==================================================
+
+const v13BuildOldPlace=placeSelected;
+
+placeSelected=function(){
+
+    if(selectedItem()!=='buildingPlan'){
+
+        return v13BuildOldPlace();
+
+    }
+
+    if(!canControl())return;
+
+    updatePreview();
+
+    if(!placement?.valid){
+
+        notify('Нельзя построить здесь');
+
+        return;
+
+    }
+
+    const data={...placement};
+
+    delete data.valid;
+    delete data.type;
+
+    if(!v13CanBuild(data))return;
+
+    if(!take('wood',v13BuildCost)){
+
+        notify('Нужно 25 дерева');
+
+        return;
+
+    }
+
+    data.id=uid();
+
+    if(data.kind==='doorway'){
+
+        data.open=false;
+
+    }
+
+    state.v13Buildings.push(data);
+
+    v13CreateBuilding(data);
+
+    // ПЛАН НЕ РАСХОДУЕТСЯ
+
+    removePreview();
+
+    sound('place');
+
+    save();
+
+    refreshUI();
+
+    v13RenderBuildHUD();
+
+    notify(
+
+        v13BuildNames[data.kind]+
+
+        ' построено | -25 дерева'
+
+    );
+
+};
+
+// ==================================================
+// ПЕРЕКЛЮЧЕНИЕ ЭЛЕМЕНТОВ
+// ==================================================
+
+const v13BuildOldRotate=rotateOrReload;
+
+rotateOrReload=function(){
+
+    if(
+
+        canControl()&&
+
+        selectedItem()==='buildingPlan'
+
+    ){
+
+        v13BuildMode=
+
+            (v13BuildMode+1)%
+
+            v13BuildModes.length;
+
+        removePreview();
+
+        v13RenderBuildHUD();
+
+        notify(
+
+            v13BuildNames[
+
+                v13BuildModes[v13BuildMode]
+
+            ]
+
+        );
+
+        return;
+
+    }
+
+    return v13BuildOldRotate();
+
+};
+
+$('rotate').onclick=()=>rotateOrReload();
+
+// ==================================================
+// АНИМАЦИЯ ДВЕРЕЙ
+// ==================================================
+
+const v13BuildOldDoors=updateDoors;
+
+updateDoors=function(dt){
+
+    v13BuildOldDoors(dt);
+
+    for(const door of v13BuildDoors){
+
+        door.hinge.rotation.y=
+
+            THREE.MathUtils.lerp(
+
+                door.hinge.rotation.y,
+
+                door.open?-Math.PI/2:0,
+
+                1-Math.exp(-dt*12)
+
+            );
+
+    }
+
+};
+
+// ==================================================
+// РАЗМЕЩЕНИЕ ПРЕДМЕТОВ НА ФУНДАМЕНТАХ
+// ==================================================
+
+const v13BuildOldValid=validPlacement;
+
+validPlacement=function(type,x,z,y,rotation){
+
+    const [w,d]=dimensions(type,rotation);
+
+    const modular=v13Buildings.filter(
+
+        e=>e.floor
+
+    );
+
+    const nearby=modular.some(e=>
+
+        Math.abs(e.data.x-x)<(w+3)/2&&
+
+        Math.abs(e.data.z-z)<(d+3)/2
+
+    );
+
+    if(!nearby){
+
+        return v13BuildOldValid(
+
+            type,x,z,y,rotation
+
+        );
+
+    }
+
+    // ПРОВЕРКА ВСЕЙ ПЛОЩАДИ ПРЕДМЕТА
+
+    for(const dx of [-w/2,0,w/2]){
+
+        for(const dz of [-d/2,0,d/2]){
+
+            const floor=v13FoundationAt(
+
+                x+dx,z+dz
+
+            );
+
+            if(
+
+                !floor||
+
+                Math.abs(floor.data.y-y)>.05
+
+            )return false;
+
+        }
+
+    }
+
+    // РАЗРЕШЕНИЕ СТАВИТЬ НА СТЫКЕ
+    // НЕСКОЛЬКИХ ФУНДАМЕНТОВ
+
+    const savedFloors=floors.slice();
+
+    try{
+
+        for(const entry of modular){
+
+            const index=floors.indexOf(
+
+                entry.floor
+
+            );
+
+            if(index>=0){
+
+                floors.splice(index,1);
+
+            }
+
+        }
+
+        if(type==='cupboard'){
+
+            return previousValidPlacement(
+
+                type,x,z,y,rotation
+
+            );
+
+        }
+
+        return v13BuildOldValid(
+
+            type,x,z,y,rotation
+
+        );
+
+    }finally{
+
+        floors.splice(
+
+            0,
+
+            floors.length,
+
+            ...savedFloors
+
+        );
+
+    }
+
+};
+
+// ==================================================
+// ПОДКЛЮЧЕНИЕ ШКАФА
+// ==================================================
+
+const v13BuildOldCreateDevice=createDevice;
+
+createDevice=function(data){
+
+    const foundation=v13FoundationAt(
+
+        data.x,data.z
+
+    );
+
+    if(foundation){
+
+        data.y=foundation.data.y;
+
+    }
+
+    const result=v13BuildOldCreateDevice(data);
+
+    if(data.kind==='cupboard'&&foundation){
+
+        data.v13FoundationId=
+
+            foundation.data.id;
+
+    }
+
+    return result;
+
+};
+
+const v13BuildOldCupboardInfo=updateCupboardInfo;
+
+updateCupboardInfo=function(){
+
+    v13BuildOldCupboardInfo();
+
+    if(
+
+        currentDevice?.kind==='cupboard'&&
+
+        currentDevice.v13FoundationId&&
+
+        $('upkeepInfo')
+
+    ){
+
+        $('upkeepInfo').textContent=
+
+            'Шкаф модульной постройки';
+
+    }
+
+};
+
+// ==================================================
+// ПЛАН В РУКАХ
+// ==================================================
+
+const v13BuildOldHeldModel=heldItemModel;
+
+heldItemModel=function(type){
+
+    if(type!=='buildingPlan'){
+
+        return v13BuildOldHeldModel(type);
+
+    }
+
+    const g=new THREE.Group();
+
+    const paper=material(0x6194b1);
+
+    const lines=material(0xc9e2ec);
+
+    box(
+
+        g,paper,
+
+        0,.12,-.1,
+
+        .48,.012,.36
+
+    );
+
+    for(let i=0;i<5;i++){
+
+        box(
+
+            g,lines,
+
+            -.18+i*.09,
+
+            .128,-.1,
+
+            .006,.005,.32
+
+        );
+
+    }
+
+    for(let i=0;i<4;i++){
+
+        box(
+
+            g,lines,
+
+            0,.128,-.235+i*.09,
+
+            .43,.005,.006
+
+        );
+
+    }
+
+    return g;
+
+};
+
+// ==================================================
+// ВОССТАНОВЛЕНИЕ СОХРАНЁННЫХ ПОСТРОЕК
+// ==================================================
+
+for(const data of state.v13Buildings){
+
+    if(v13BuildModes.includes(data.kind)){
+
+        v13CreateBuilding(data);
+
+    }
+
+}
+
+// ==================================================
+// ОБОЗНАЧЕНИЕ ПОСТРОЕК НА КАРТЕ
+// ==================================================
+
+const v13BuildOldDrawMap=drawMap;
+
+drawMap=function(){
+
+    v13BuildOldDrawMap();
+
+    const scale=
+
+        Math.min(
+
+            mapCanvas.width,
+
+            mapCanvas.height
+
+        )/MAP_SIZE*mapZoom;
+
+    const focusX=mapZoom===1
+
+        ?0:camera.position.x;
+
+    const focusZ=mapZoom===1
+
+        ?0:camera.position.z;
+
+    mapCtx.fillStyle='#d9bd88';
+
+    for(const entry of v13Buildings){
+
+        if(entry.data.kind!=='foundation'){
+
+            continue;
+
+        }
+
+        const x=mapCanvas.width/2+
+
+            (entry.data.x-focusX)*scale;
+
+        const z=mapCanvas.height/2+
+
+            (entry.data.z-focusZ)*scale;
+
+        const size=Math.max(2,3*scale);
+
+        mapCtx.fillRect(
+
+            x-size/2,
+
+            z-size/2,
+
+            size,size
+
+        );
+
+    }
+
+};
+
+}
+
+// ==================================================
+// RUST ISLAND V13 — КОНЕЦ ЧАСТИ 5
+// ==================================================
+
+}
+
+// ==================================================
+// RUST ISLAND V13 — ЧАСТЬ 6
+// ==================================================
+
+{
+
+// ФИНАЛЬНОЕ НАЗВАНИЕ ВЕРСИИ
+
+document.title='RUST ISLAND V13';
+
+$('logo').textContent='RUST ISLAND V13';
+
+document.querySelector('.menuBox p').textContent=
+    'V13 — WORLD EXPANSION';
+
+// ==================================================
+// ИСПРАВЛЕНИЕ ПОЛУЧЕНИЯ ИГРОВЫХ СЕМЯН
+// ==================================================
+
+const v13FinalCollect=collectResource;
+
+collectResource=function(r){
+
+    const isPlant=
+        r.type==='clothBush';
+
+    const existed=
+        resources.includes(r);
+
+    v13FinalCollect(r);
+
+    if(
+
+        !isPlant||
+
+        !existed||
+
+        resources.includes(r)
+
+    ){
+
+        return;
+
+    }
+
+    // ИСПРАВЛЕНИЕ СТАРОЙ ПРОВЕРКИ HP
+
+    if(r.hp>0){
+
+        r.hp=0;
+
+        if(Math.random()<.25){
+
+            if(!addItem('hempSeed',1)){
+
+                dropItem(
+
+                    r.object.position.x,
+
+                    r.object.position.z,
+
+                    'hempSeed',1
+
+                );
+
+            }
+
+            notify(
+                'Ткань +10\nСемечко +1'
+            );
+
+        }
+
+    }
+
+    save();
+
+    refreshUI();
+
+};
+
+// ==================================================
+// ПРОВЕРКА ФУНДАМЕНТОВ
+// ==================================================
+
+function v13FinalOnFoundation(x,z,radius=0){
+
+    return state.v13Buildings.some(b=>
+
+        b.kind==='foundation'&&
+
+        Math.abs(b.x-x)<1.5+radius&&
+
+        Math.abs(b.z-z)<1.5+radius
+
+    );
+
+}
+
+// ==================================================
+// НЕ СОЗДАВАТЬ РУДУ ВНУТРИ ПОСТРОЕК
+// ==================================================
+
+const v13FinalInitNodes=initNodes;
+
+initNodes=function(){
+
+    for(const node of state.nodes){
+
+        if(node.type==='barrel')continue;
+
+        if(node.readyAt)continue;
+
+        if(
+
+            v13FinalOnFoundation(
+                node.x,node.z,1
+            )||
+
+            reservedLand(
+                node.x,node.z,1
+            )
+
+        ){
+
+            node.readyAt=Date.now();
+
+        }
+
+    }
+
+    v13FinalInitNodes();
+
+};
+
+// ==================================================
+// НЕ СОЗДАВАТЬ ДЕРЕВЬЯ ВНУТРИ ПОСТРОЕК
+// ==================================================
+
+const v13FinalCreateTree=createTree;
+
+createTree=function(x,z,id){
+
+    if(v13FinalOnFoundation(x,z,.6)){
+
+        if(!state.treesRemoved.includes(id)){
+
+            state.treesRemoved.push(id);
+
+        }
+
+        state.v13TreeReady[id]??=
+            Date.now()+300000;
+
+        return;
+
+    }
+
+    return v13FinalCreateTree(x,z,id);
+
+};
+
+// ==================================================
+// ВЗАИМОДЕЙСТВИЕ С ГОРШКАМИ
+// ==================================================
+
+function v13BindPlanter(entry){
+
+    if(entry.data.kind!=='planter')return;
+
+    entry.g.traverse(o=>{
+
+        if(o.isMesh){
+
+            o.userData.target={
+
+                kind:'device',
+
+                data:entry.data,
+
+                entry
+
+            };
+
+        }
+
+    });
+
+}
+
+const v13FinalCreateDevice=createDevice;
+
+createDevice=function(data){
+
+    const result=
+        v13FinalCreateDevice(data);
+
+    if(data.kind==='planter'){
+
+        const entry=devices.find(
+            e=>e.data===data
+        );
+
+        if(entry)v13BindPlanter(entry);
+
+    }
+
+    return result;
+
+};
+
+const v13FinalOpenDevice=openDevice;
+
+openDevice=function(data){
+
+    v13FinalOpenDevice(data);
+
+    if(data.kind==='planter'){
+
+        const entry=devices.find(
+            e=>e.data===data
+        );
+
+        if(entry)v13BindPlanter(entry);
+
+    }
+
+};
+
+// ==================================================
+// НАЗВАНИЯ И СОСТОЯНИЕ ПРЕДМЕТОВ
+// ==================================================
+
+const v13FinalTargetName=targetName;
+
+targetName=function(t){
+
+    if(t?.kind==='device'){
+
+        const data=t.data;
+
+        if(data.kind==='buggy'){
+
+            return 'Багги';
+
+        }
+
+        if(data.kind==='planter'){
+
+            if(!data.plantedAt){
+
+                return 'Горшок — пустой';
+
+            }
+
+            const seconds=Math.max(
+
+                0,
+
+                Math.ceil(
+
+                    (600000-
+
+                    (Date.now()-data.plantedAt))
+
+                    /1000
+
+                )
+
+            );
+
+            if(seconds===0){
+
+                return 'Горшок — урожай готов';
+
+            }
+
+            const minutes=Math.floor(
+                seconds/60
+            );
+
+            const remainder=String(
+                seconds%60
+            ).padStart(2,'0');
+
+            return 'Рост: '+minutes+
+                ':'+remainder;
+
+        }
+
+    }
+
+    return v13FinalTargetName(t);
+
+};
+
+// ==================================================
+// МОДЕЛИ МЕДИКАМЕНТОВ В РУКАХ
+// ==================================================
+
+const v13FinalHeldModel=heldItemModel;
+
+heldItemModel=function(type){
+
+    if(type==='medkit'){
+
+        const g=new THREE.Group();
+
+        const red=material(0xa83632);
+
+        box(
+
+            g,red,
+
+            0,.1,-.1,
+
+            .35,.24,.28
+
+        );
+
+        box(
+
+            g,mat.cloth,
+
+            0,.225,-.1,
+
+            .055,.01,.17
+
+        );
+
+        box(
+
+            g,mat.cloth,
+
+            0,.225,-.1,
+
+            .17,.01,.055
+
+        );
+
+        return g;
+
+    }
+
+    if(type==='syringe'){
+
+        const g=new THREE.Group();
+
+        const green=material(0x85b9a1);
+
+        mesh(
+
+            new THREE.CylinderGeometry(
+                .045,.045,.2,12
+            ),
+
+            green,
+
+            0,.1,0,g
+
+        );
+
+        box(
+
+            g,mat.metalRefined,
+
+            0,.23,0,
+
+            .11,.035,.045
+
+        );
+
+        return g;
+
+    }
+
+    return v13FinalHeldModel(type);
+
+};
+
+// ==================================================
+// ВРЕМЯ КРАФТА НОВЫХ ПРЕДМЕТОВ
+// ==================================================
+
+const v13FinalCraftSeconds=craftSeconds;
+
+craftSeconds=function(type){
+
+    if(type==='medkit')return 10;
+
+    if(type==='syringe')return 5;
+
+    if(type==='planter')return 10;
+
+    if(type==='buildingPlan')return 5;
+
+    return v13FinalCraftSeconds(type);
+
+};
+
+// ==================================================
+// НЕПРОЗРАЧНЫЕ МОДЕЛИ ПРЕДМЕТОВ
+// ==================================================
+
+const v13FinalGhostGreen=
+    new THREE.MeshStandardMaterial({
+
+        color:0x779c55,
+
+        transparent:false
+
+    });
+
+const v13FinalGhostRed=
+    new THREE.MeshStandardMaterial({
+
+        color:0xa0473c,
+
+        transparent:false
+
+    });
+
+const v13FinalPreview=updatePreview;
+
+updatePreview=function(){
+
+    v13FinalPreview();
+
+    if(
+
+        preview&&
+
+        ['buggy','planter'].includes(
+            selectedItem()
+        )
+
+    ){
+
+        preview.traverse(o=>{
+
+            if(o.isMesh){
+
+                o.material=placement?.valid
+
+                    ?v13FinalGhostGreen
+
+                    :v13FinalGhostRed;
+
+            }
+
+        });
+
+    }
+
+};
+
+// ==================================================
+// ОПТИМИЗАЦИЯ ОБНОВЛЕНИЯ ГОРШКОВ
+// ==================================================
+
+let v13FinalTimer=0;
+
+const v13FinalUpdateDevices=updateDevices;
+
+updateDevices=function(dt,time){
+
+    const oldPlants=[];
+
+    for(const entry of devices){
+
+        if(
+
+            entry.data.kind==='planter'&&
+
+            entry.v13Plant
+
+        ){
+
+            oldPlants.push({
+
+                entry,
+
+                plant:entry.v13Plant
+
+            });
+
+        }
+
+    }
+
+    v13FinalUpdateDevices(dt,time);
+
+    // ОСВОБОЖДЕНИЕ СТАРОЙ ГЕОМЕТРИИ
+
+    for(const {entry,plant} of oldPlants){
+
+        if(entry.v13Plant===plant)continue;
+
+        const materials=new Set();
+
+        plant.traverse(o=>{
+
+            if(!o.isMesh)return;
+
+            if(
+
+                o.geometry!==sphereGeo&&
+
+                o.geometry!==rockGeo
+
+            ){
+
+                o.geometry.dispose();
+
+            }
+
+            if(o.material){
+
+                materials.add(o.material);
+
+            }
+
+        });
+
+        for(const m of materials){
+
+            m.dispose();
+
+        }
+
+        v13BindPlanter(entry);
+
+    }
+
+    v13FinalTimer+=dt;
+
+    if(v13FinalTimer>=1){
+
+        v13FinalTimer=0;
+
+        for(const entry of devices){
+
+            if(entry.data.kind==='planter'){
+
+                v13BindPlanter(entry);
+
+            }
+
+        }
+
+    }
+
+};
+
+// ==================================================
+// ИСПРАВЛЕНИЕ ИКОНКИ ПЛАНА НА ЗЕМЛЕ
+// ==================================================
+
+const v13FinalItemModel=itemModel;
+
+itemModel=function(type,g){
+
+    if(type==='buildingPlan'){
+
+        box(
+
+            g,material(0x6194b1),
+
+            0,.06,0,
+
+            .3,.025,.25
+
+        );
+
+        return;
+
+    }
+
+    if(type==='planter'){
+
+        mesh(
+
+            new THREE.CylinderGeometry(
+                .16,.11,.2,12
+            ),
+
+            mat.wood,
+
+            0,.1,0,g
+
+        );
+
+        return;
+
+    }
+
+    return v13FinalItemModel(type,g);
+
+};
+
+// ==================================================
+// ПРОВЕРКА ДАННЫХ СОХРАНЕНИЯ
+// ==================================================
+
+state.v13Buildings??=[];
+
+state.v13TreeReady??={};
+
+state.v13TreePositions??={};
+
+state.v13BaseReady??={};
+
+state.v13BaseLoot??={};
+
+state.v13BaseNPCReady??={};
+
+state.hp=Math.max(
+
+    0,
+
+    Math.min(
+
+        100,
+
+        Number(state.hp)||100
+
+    )
+
+);
+
+// ==================================================
+// УПРАВЛЕНИЕ НА ТЕЛЕФОНЕ
+// ==================================================
+
+$('interact').onclick=()=>interact();
+
+$('jump').onclick=()=>jump();
+
+$('rotate').onclick=()=>rotateOrReload();
+
+// ==================================================
+// ПОДСКАЗКИ УПРАВЛЕНИЯ
+// ==================================================
+
+$('hint').textContent=
+
+    'WASD — движение | Shift — бег | '+
+    'Space — прыжок | Q — инвентарь | '+
+    'M — карта | E — открыть / сесть | '+
+    'R — выбрать элемент / поворот | '+
+    'ЛКМ — действие';
+
+// ==================================================
+// СОХРАНЕНИЕ ВЕРСИИ
+// ==================================================
+
+state.gameVersion=13;
+
+save();
+
+console.log(
+
+    'RUST ISLAND V13: обновление подключено'
+
+);
+
+}
+
+// ==================================================
+// RUST ISLAND V13 — КОНЕЦ ЧАСТИ 6
+// ==================================================
+
+
 
 for(const data of state.houses){
 
