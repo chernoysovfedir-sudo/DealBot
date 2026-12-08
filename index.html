@@ -14230,6 +14230,3014 @@ state.ammoLoaded??={
 state.stationReady??={};
 
 // ВОССТАНОВЛЕНИЕ ПОСТРОЕК
+    // ==================================================
+// RUST ISLAND V11 — НАЧАЛО ОБНОВЛЕНИЯ
+// ==================================================
+
+{
+
+// УДАЛЕНИЕ ТРАВЫ
+
+scene.remove(grass);
+
+grass.count=0;
+
+updateGrass=function(){};
+
+document.title='RUST ISLAND V11';
+
+$('logo').textContent='RUST ISLAND V11';
+
+document.querySelector('.menuBox p').textContent=
+    'V11 — BUILDING UPDATE';
+
+// НОВЫЕ НАСТРОЙКИ
+
+CONFIG.barrel.max=30;
+CONFIG.barrel.hp=10;
+CONFIG.barrel.respawn=120;
+
+FOOTPRINT.house=[12,12];
+FOOTPRINT.cupboard=[1.1,.8];
+
+PLACEABLE.add('cupboard');
+
+NAMES.cupboard='Шкаф содержания';
+NAMES.woodBoots='Деревянные ботинки';
+NAMES.woodPants='Деревянные штаны';
+NAMES.woodChest='Деревянный нагрудник';
+NAMES.woodHelmet='Деревянный шлем';
+
+const armorTypes=[
+    'woodHelmet',
+    'woodChest',
+    'woodPants',
+    'woodBoots'
+];
+
+const armorLabels=[
+    'ГОЛОВА',
+    'ТУЛОВИЩЕ',
+    'НОГИ',
+    'ОБУВЬ'
+];
+
+const armorProtection={
+    woodHelmet:1,
+    woodChest:3,
+    woodPants:2,
+    woodBoots:1
+};
+
+for(const type of armorTypes){
+
+    UNIQUE.add(type);
+
+}
+
+state.armor=Array.from(
+    {length:4},
+    (_,i)=>state.armor?.[i]?.type===armorTypes[i]
+        ?state.armor[i]
+        :null
+);
+
+state.radiation=Math.max(
+    0,
+    Math.min(100,Number(state.radiation)||0)
+);
+
+state.roadCratePositions??={};
+
+// НОВЫЕ РЕЦЕПТЫ
+
+RECIPES.push(
+
+    {
+        type:'cupboard',
+        n:1,
+        cost:{wood:100}
+    },
+
+    {
+        type:'woodBoots',
+        n:1,
+        cost:{
+            leather:2,
+            cloth:20,
+            wood:50
+        }
+    },
+
+    {
+        type:'woodPants',
+        n:1,
+        cost:{
+            leather:4,
+            cloth:35,
+            wood:100
+        }
+    },
+
+    {
+        type:'woodChest',
+        n:1,
+        cost:{
+            leather:5,
+            cloth:50,
+            wood:125
+        }
+    },
+
+    {
+        type:'woodHelmet',
+        n:1,
+        cost:{
+            leather:2,
+            cloth:25,
+            wood:50
+        }
+    }
+
+);
+
+const previousCraftSeconds=craftSeconds;
+
+craftSeconds=function(type){
+
+    if(armorTypes.includes(type))return 10;
+
+    if(type==='cupboard')return 20;
+
+    return previousCraftSeconds(type);
+
+};
+
+// НОВЫЕ ИКОНКИ ПРЕДМЕТОВ
+
+shapes.wood=`
+
+<ellipse cx="31" cy="55"
+rx="28" ry="5" fill="#343027"/>
+
+<path d="M6 32L39 8L58 22L25 48Z"
+fill="#795033" stroke="#49301c" stroke-width="2"/>
+
+<path d="M10 33L42 12M15 39L49 16M22 42L54 21"
+stroke="#bc8a54" stroke-width="3"/>
+
+<ellipse cx="17" cy="40" rx="12" ry="14"
+transform="rotate(-42 17 40)"
+fill="#cba26d" stroke="#5f3d23" stroke-width="3"/>
+
+<ellipse cx="17" cy="40" rx="7" ry="9"
+transform="rotate(-42 17 40)"
+fill="none" stroke="#95653c" stroke-width="2"/>
+
+<ellipse cx="17" cy="40" rx="3" ry="5"
+fill="#99673d"/>
+
+<path d="M27 44L49 29L62 39L39 56Z"
+fill="#90613b" stroke="#51341f" stroke-width="2"/>
+
+<ellipse cx="32" cy="50" rx="8" ry="10"
+transform="rotate(-40 32 50)"
+fill="#d6b17d" stroke="#705033" stroke-width="2"/>
+
+`;
+
+function detailedOre(a,b,c,vein){
+
+    return `
+
+    <ellipse cx="32" cy="56"
+    rx="28" ry="5" fill="#30362e"/>
+
+    <path d="M3 41L12 19L30 6L47 12
+    L60 30L58 47L43 58L17 55Z"
+    fill="${a}" stroke="#41463f" stroke-width="2"/>
+
+    <path d="M12 19L30 6L37 24L20 34Z"
+    fill="${b}"/>
+
+    <path d="M30 6L47 12L60 30L37 24Z"
+    fill="${a}"/>
+
+    <path d="M37 24L60 30L58 47L43 58Z"
+    fill="${c}"/>
+
+    <path d="M3 41L20 34L37 24L43 58L17 55Z"
+    fill="${a}"/>
+
+    <path d="M14 20L24 17L27 23L20 27
+    M37 13L47 19L44 25L35 21
+    M18 40L29 34L34 43L23 48
+    M42 35L53 31L55 40L47 47"
+    fill="${vein}"/>
+
+    <path d="M13 30L20 34L16 46
+    M37 24L32 38L42 45
+    M47 12L45 20"
+    stroke="${c}" stroke-width="2" fill="none"/>
+
+    `;
+
+}
+
+shapes.stone=detailedOre(
+    '#92978d','#ced1c9','#555d54','#aeb5aa'
+);
+
+shapes.metal=detailedOre(
+    '#8d694b','#bd9b75','#514236','#bac5c9'
+);
+
+shapes.sulfur=detailedOre(
+    '#84763e','#b9a953','#514b2c','#efdb42'
+);
+
+shapes.hqm=detailedOre(
+    '#74848e','#dae4e9','#46565f','#edf6fa'
+);
+
+shapes.coal=detailedOre(
+    '#343831','#73796f','#171b17','#4c544a'
+);
+
+shapes.cloth=`
+
+<path d="M8 15L43 6L59 18L50 54L15 59L4 39Z"
+fill="#d5cdb0" stroke="#817b67" stroke-width="2"/>
+
+<path d="M9 22L49 13M7 31L53 22M10 40L51 31
+M14 49L49 41M19 54L47 47"
+stroke="#aaa28a" stroke-width="2"/>
+
+<path d="M17 13L20 52M27 10L30 49M37 9L40 45"
+stroke="#e8e2cd" stroke-width="2"/>
+
+`;
+
+shapes.bandage=`
+
+<rect x="10" y="12" width="43" height="40"
+rx="12" fill="#dedac9" stroke="#88887f" stroke-width="2"/>
+
+<ellipse cx="31" cy="18" rx="18" ry="8"
+fill="#f0ecdf"/>
+
+<ellipse cx="31" cy="18" rx="7" ry="4"
+fill="#827b6e"/>
+
+<path d="M12 29H51M12 36H51M14 43H48"
+stroke="#b6b3a7" stroke-width="2"/>
+
+<path d="M27 28H35V35H42V43H35V50H27V43H20V35H27Z"
+fill="#a8584e"/>
+
+`;
+
+shapes.cupboard=`
+
+<path d="M10 8L19 3H54V58H10Z"
+fill="#785234" stroke="#41301f" stroke-width="3"/>
+
+<rect x="13" y="10" width="36" height="44"
+fill="#ae8250" stroke="#573e26" stroke-width="2"/>
+
+<path d="M23 10V54M33 10V54M43 10V54"
+stroke="#795334" stroke-width="2"/>
+
+<path d="M15 15H48M15 48H48"
+stroke="#694a2e" stroke-width="5"/>
+
+<rect x="39" y="27" width="5" height="9"
+fill="#c3c8bf"/>
+
+`;
+
+shapes.woodHelmet=`
+
+<path d="M9 30Q8 5 32 4Q57 6 56 31
+L51 55L41 48V29H23V48L13 55Z"
+fill="#9b7549" stroke="#4e3824" stroke-width="3"/>
+
+<path d="M17 13L22 28M29 7V26M41 9L38 27M50 16L45 30"
+stroke="#d1a675" stroke-width="4"/>
+
+<path d="M10 29H55"
+stroke="#65503a" stroke-width="6"/>
+
+<path d="M14 37L20 51M50 37L44 51"
+stroke="#c59b61" stroke-width="3"/>
+
+`;
+
+shapes.woodChest=`
+
+<path d="M20 8L6 17L11 34L19 30V57H45V30L53 34
+L59 17L44 8L36 15H28Z"
+fill="#b1a58c" stroke="#554837" stroke-width="2"/>
+
+<rect x="19" y="17" width="26" height="39"
+rx="3" fill="#9a7044"/>
+
+<path d="M25 19V54M32 18V54M39 19V54"
+stroke="#d2a16b" stroke-width="4"/>
+
+<path d="M16 27H48M17 45H47"
+stroke="#63513b" stroke-width="5"/>
+
+<path d="M10 18L19 15M45 15L54 18"
+stroke="#bc8d59" stroke-width="7"/>
+
+`;
+
+shapes.woodPants=`
+
+<path d="M12 7H52L49 30L48 59H34L32 34
+L29 59H15L14 30Z"
+fill="#9b9076" stroke="#554837" stroke-width="3"/>
+
+<path d="M17 20H29V46H17Z
+M35 20H47V46H35Z"
+fill="#a77b48"/>
+
+<path d="M21 22V44M25 22V44M39 22V44M43 22V44"
+stroke="#d1a46c" stroke-width="3"/>
+
+<path d="M12 10H52M15 32H29M35 32H49"
+stroke="#66513b" stroke-width="4"/>
+
+`;
+
+shapes.woodBoots=`
+
+<path d="M6 8H24V40L30 48V58H3V46L6 36Z
+M36 8H54V40L62 48V58H33V46L36 36Z"
+fill="#9d754c" stroke="#4e3825" stroke-width="3"/>
+
+<path d="M10 12V37M18 12V37M40 12V37M48 12V37"
+stroke="#d0a36a" stroke-width="4"/>
+
+<path d="M5 24H25M35 24H55M3 54H30M33 54H62"
+stroke="#594631" stroke-width="5"/>
+
+`;
+
+// ОБЪЁМНОЕ ОСВЕЩЕНИЕ ИКОНОК
+
+let v11IconId=0;
+
+function shadeHex(hex,amount){
+
+    const n=parseInt(hex.slice(1),16);
+
+    const channels=[
+        n>>16&255,
+        n>>8&255,
+        n&255
+    ];
+
+    return '#'+channels.map(v=>
+
+        Math.max(
+            0,
+            Math.min(255,v+amount)
+        ).toString(16).padStart(2,'0')
+
+    ).join('');
+
+}
+
+icon=function(type){
+
+    let content=shapes[type]||'';
+
+    let defs='';
+
+    const colors=new Map();
+
+    const prefix='v11icon'+(++v11IconId);
+
+    content=content.replace(
+
+        /fill="(#[0-9a-fA-F]{6})"/g,
+
+        (_,color)=>{
+
+            if(!colors.has(color)){
+
+                const id=prefix+'-'+colors.size;
+
+                colors.set(color,id);
+
+                defs+=`
+
+                <linearGradient id="${id}"
+                    x1="0%" y1="0%"
+                    x2="85%" y2="100%">
+
+                    <stop offset="0%"
+                    stop-color="${shadeHex(color,28)}"/>
+
+                    <stop offset="45%"
+                    stop-color="${color}"/>
+
+                    <stop offset="100%"
+                    stop-color="${shadeHex(color,-30)}"/>
+
+                </linearGradient>
+
+                `;
+
+            }
+
+            return `fill="url(#${colors.get(color)})"`;
+
+        }
+
+    );
+
+    return `
+
+    <svg viewBox="0 0 64 64"
+    xmlns="http://www.w3.org/2000/svg">
+
+        <defs>${defs}</defs>
+
+        ${content}
+
+    </svg>
+
+    `;
+
+};
+
+// БРОНЯ И ЗАЩИТА
+
+function totalProtection(){
+
+    return state.armor.reduce(
+
+        (sum,item)=>
+
+            sum+(armorProtection[item?.type]||0),
+
+        0
+
+    );
+
+}
+
+function radiationProtection(){
+
+    return Math.min(
+
+        100,
+
+        state.armor.filter(Boolean).length*25
+
+    );
+
+}
+
+const previousArrayFor=arrayFor;
+
+arrayFor=function(zone){
+
+    if(zone==='armor')return state.armor;
+
+    return previousArrayFor(zone);
+
+};
+
+const previousAllowed=allowed;
+
+allowed=function(ref,item){
+
+    if(!item)return true;
+
+    if(ref.zone==='armor'){
+
+        return item.type===armorTypes[ref.i]
+            &&item.n===1;
+
+    }
+
+    if(
+
+        ref.zone==='device'&&
+
+        currentDevice?.kind==='cupboard'
+
+    ){
+
+        return ref.i===0
+
+            ?item.type==='wood'
+
+            :ref.i===1&&item.type==='stone';
+
+    }
+
+    return previousAllowed(ref,item);
+
+};
+
+// ИНТЕРФЕЙС БРОНИ
+
+const v11Style=document.createElement('style');
+
+v11Style.textContent=`
+
+#armorPanel{
+
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding:12px;
+    border:1px solid #69775d;
+    background:linear-gradient(140deg,#303b2d,#1c241b);
+    margin-bottom:12px;
+
+}
+
+#characterPreview{
+
+    width:125px;
+    flex-shrink:0;
+
+}
+
+#characterPreview svg{
+
+    display:block;
+    width:100%;
+    height:auto;
+
+}
+
+#armorRight{
+
+    flex:1;
+    min-width:0;
+
+}
+
+#armorSlots{
+
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:5px;
+
+}
+
+#armorSlots .subtitle{
+
+    font-size:9px;
+    text-align:center;
+
+}
+
+#armorStats{
+
+    font-size:12px;
+    color:#b9d4a4;
+    margin-top:10px;
+
+}
+
+#radiationText{
+
+    color:#e2d27a;
+    font-size:11px;
+    margin-top:6px;
+
+}
+
+#radiationTrack{
+
+    height:7px;
+    background:#403b25;
+    margin-top:4px;
+
+}
+
+#radiationFill{
+
+    width:0%;
+    height:100%;
+    background:#d9c948;
+
+}
+
+#armorSlots .slot{
+
+    height:70px;
+
+}
+
+@media(max-width:600px){
+
+    #armorPanel{
+        gap:5px;
+        padding:5px;
+    }
+
+    #characterPreview{
+        width:70px;
+    }
+
+    #armorSlots .slot{
+        height:54px;
+    }
+
+    #armorSlots .subtitle{
+        font-size:8px;
+    }
+
+    #armorStats{
+        font-size:10px;
+    }
+
+}
+
+`;
+
+document.head.append(v11Style);
+
+const armorPanel=document.createElement('div');
+
+armorPanel.id='armorPanel';
+
+armorPanel.innerHTML=`
+
+    <div id="characterPreview"></div>
+
+    <div id="armorRight">
+
+        <div class="subtitle">ЭКИПИРОВКА</div>
+
+        <div id="armorSlots"></div>
+
+        <div id="armorStats"></div>
+
+    </div>
+
+`;
+
+$('bagPage').prepend(armorPanel);
+
+$('health').insertAdjacentHTML(
+
+    'beforeend',
+
+    `
+
+    <div id="radiationText">Радиация: 0%</div>
+
+    <div id="radiationTrack">
+
+        <div id="radiationFill"></div>
+
+    </div>
+
+    `
+
+);
+
+// ПЕРСОНАЖ В ИНВЕНТАРЕ
+
+function renderCharacter(){
+
+    const helmet=!!state.armor[0];
+
+    const chest=!!state.armor[1];
+
+    const pants=!!state.armor[2];
+
+    const boots=!!state.armor[3];
+
+    $('characterPreview').innerHTML=`
+
+    <svg viewBox="0 0 180 330">
+
+    <defs>
+
+        <linearGradient id="bodyShade">
+
+            <stop stop-color="#c7b79a"/>
+
+            <stop offset="1"
+            stop-color="#85745b"/>
+
+        </linearGradient>
+
+        <linearGradient id="armorShade">
+
+            <stop stop-color="#c69b64"/>
+
+            <stop offset="1"
+            stop-color="#795333"/>
+
+        </linearGradient>
+
+    </defs>
+
+    <ellipse cx="90" cy="316"
+    rx="55" ry="8" fill="#111910"/>
+
+    <!-- ГОЛОВА -->
+
+    <rect x="65" y="17"
+    width="50" height="57"
+    rx="21" fill="url(#bodyShade)"/>
+
+    <rect x="79" y="68"
+    width="22" height="20"
+    fill="#ad9778"/>
+
+    <!-- ТУЛОВИЩЕ -->
+
+    <path d="M57 83L123 83L132 158
+    L115 192H65L48 158Z"
+    fill="#727866" stroke="#4a5144"
+    stroke-width="2"/>
+
+    <!-- РУКИ -->
+
+    <path d="M57 86L35 95L19 173L38 178
+    L61 112Z" fill="#828875"/>
+
+    <path d="M123 86L145 95L161 173L142 178
+    L119 112Z" fill="#828875"/>
+
+    <rect x="18" y="172"
+    width="20" height="27"
+    rx="8" fill="url(#bodyShade)"/>
+
+    <rect x="142" y="172"
+    width="20" height="27"
+    rx="8" fill="url(#bodyShade)"/>
+
+    <!-- НОГИ -->
+
+    <path d="M64 184H116L115 225
+    L112 294H92L90 231L88 294H68Z"
+    fill="#626758" stroke="#484d41"
+    stroke-width="2"/>
+
+    <path d="M68 292H88V312H57V302Z
+    M92 292H112L123 302V312H92Z"
+    fill="#4e5148"/>
+
+    ${helmet?`
+
+        <path d="M60 43Q58 8 90 7
+        Q122 8 120 43L114 70H103
+        V40H77V70H66Z"
+        fill="url(#armorShade)"
+        stroke="#543c25" stroke-width="3"/>
+
+        <path d="M72 16L76 38M90 10V36
+        M108 16L104 38"
+        stroke="#d3aa77" stroke-width="6"/>
+
+        <path d="M61 41H119"
+        stroke="#674b2f" stroke-width="7"/>
+
+    `:''}
+
+    ${chest?`
+
+        <rect x="58" y="85"
+        width="64" height="88"
+        rx="8" fill="url(#armorShade)"
+        stroke="#523b25" stroke-width="3"/>
+
+        <path d="M70 90V170M84 88V170
+        M98 88V170M112 90V170"
+        stroke="#d0a36e" stroke-width="7"/>
+
+        <path d="M58 113H122M58 151H122"
+        stroke="#634a31" stroke-width="8"/>
+
+        <path d="M38 91L60 85L64 109L39 118Z
+        M120 85L142 91L141 118L116 109Z"
+        fill="url(#armorShade)"
+        stroke="#5b4129" stroke-width="3"/>
+
+    `:''}
+
+    ${pants?`
+
+        <rect x="65" y="188"
+        width="22" height="76"
+        rx="3" fill="url(#armorShade)"/>
+
+        <rect x="93" y="188"
+        width="22" height="76"
+        rx="3" fill="url(#armorShade)"/>
+
+        <path d="M72 190V261M80 190V261
+        M100 190V261M108 190V261"
+        stroke="#cda16b" stroke-width="4"/>
+
+        <path d="M65 211H87M93 211H115
+        M65 243H87M93 243H115"
+        stroke="#614931" stroke-width="5"/>
+
+    `:''}
+
+    ${boots?`
+
+        <path d="M64 271H88V313H53V300L64 292Z
+        M92 271H116V292L127 300V313H92Z"
+        fill="url(#armorShade)"
+        stroke="#513c28" stroke-width="3"/>
+
+        <path d="M70 273V295M81 273V295
+        M99 273V295M110 273V295"
+        stroke="#d0a16b" stroke-width="4"/>
+
+        <path d="M64 284H88M92 284H116"
+        stroke="#5d452e" stroke-width="6"/>
+
+    `:''}
+
+    </svg>
+
+    `;
+
+}
+
+function renderArmor(){
+
+    const root=$('armorSlots');
+
+    root.innerHTML='';
+
+    for(let i=0;i<4;i++){
+
+        const wrapper=document.createElement('div');
+
+        const label=document.createElement('div');
+
+        label.className='subtitle';
+
+        label.textContent=armorLabels[i];
+
+        wrapper.append(
+
+            label,
+
+            slotElement('armor',i)
+
+        );
+
+        root.append(wrapper);
+
+    }
+
+    $('armorStats').textContent=
+
+        'Защита от урона: '+totalProtection()+'%'+
+
+        ' | Радиация: '+radiationProtection()+'%';
+
+    renderCharacter();
+
+}
+
+function updateRadiationHUD(){
+
+    $('radiationText').textContent=
+
+        'Радиация: '+Math.round(state.radiation)+'%'+
+
+        ' | Защита: '+radiationProtection()+'%';
+
+    $('radiationFill').style.width=
+
+        state.radiation+'%';
+
+}
+
+const previousRefreshUI=refreshUI;
+
+refreshUI=function(){
+
+    previousRefreshUI();
+
+    updateRadiationHUD();
+
+    $('healthText').textContent=
+
+        Number(state.hp.toFixed(1))+' HP';
+
+    if(inventoryOpen){
+
+        renderArmor();
+
+        if(currentDevice?.kind==='cupboard'){
+
+            drawSlots('cupboardSlots','device',2);
+
+        }
+
+    }
+
+};
+
+// СНИЖЕНИЕ ИГРОВОГО УРОНА
+
+const previousDamagePlayer=damagePlayer;
+
+let hungerDamage=false;
+
+damagePlayer=function(amount,source='normal'){
+
+    const protection=
+
+        source==='radiation'
+
+            ?radiationProtection()
+
+            :hungerDamage
+
+                ?0
+
+                :totalProtection();
+
+    const damage=Math.round(
+
+        amount*(1-protection/100)*100
+
+    )/100;
+
+    if(damage>0){
+
+        previousDamagePlayer(damage);
+
+    }
+
+};
+
+const previousHunger=updateHunger;
+
+updateHunger=function(dt){
+
+    hungerDamage=true;
+
+    try{
+
+        previousHunger(dt);
+
+    }finally{
+
+        hungerDamage=false;
+
+    }
+
+};
+
+// РАДИАЦИЯ НА ЗАПРАВКЕ
+
+let radiationTimer=0;
+
+function inRadiationZone(){
+
+    return Math.abs(
+
+        camera.position.x-STATION.x
+
+    )<25&&Math.abs(
+
+        camera.position.z-STATION.z
+
+    )<22;
+
+}
+
+function updateRadiation(dt){
+
+    if(!playing)return;
+
+    const protection=radiationProtection();
+
+    if(
+
+        !inRadiationZone()||
+
+        protection>=100
+
+    ){
+
+        radiationTimer=0;
+
+        return;
+
+    }
+
+    radiationTimer+=dt;
+
+    if(radiationTimer>=10){
+
+        radiationTimer-=10;
+
+        const exposure=
+
+            10*(1-protection/100);
+
+        state.radiation=Math.min(
+
+            100,
+
+            state.radiation+exposure
+
+        );
+
+        damagePlayer(10,'radiation');
+
+        updateRadiationHUD();
+
+        save();
+
+    }
+
+}
+
+// БИНТ СНИМАЕТ РАДИАЦИЮ
+
+useBandage=function(){
+
+    if(state.hp>=100&&state.radiation<=0){
+
+        notify('Здоровье полное. Радиации нет.');
+
+        return false;
+
+    }
+
+    if(!take('bandage',1)){
+
+        notify('Нет бинтов');
+
+        return false;
+
+    }
+
+    state.hp=Math.min(100,state.hp+10);
+
+    state.radiation=Math.max(
+
+        0,state.radiation-5
+
+    );
+
+    moving=null;
+
+    swing=1;
+
+    sound('heal');
+
+    save();
+
+    refreshUI();
+
+    notify('+10 HP\nРадиация -5%');
+
+    return true;
+
+};
+
+$('bandageButton').onclick=useBandage;
+
+// БРОНЯ ОСТАЁТСЯ В МЕШКЕ ПОСЛЕ СМЕРТИ
+
+const previousRespawn=respawn;
+
+respawn=function(){
+
+    const armor=state.armor.filter(Boolean)
+
+        .map(item=>({...item}));
+
+    const oldIds=new Set(
+
+        state.devices.map(d=>d.id)
+
+    );
+
+    const x=camera.position.x;
+
+    const z=camera.position.z;
+
+    state.armor=emptySlots(4);
+
+    state.radiation=0;
+
+    radiationTimer=0;
+
+    previousRespawn();
+
+    if(armor.length){
+
+        let bag=state.devices.find(d=>
+
+            d.kind==='deathbag'&&
+
+            !oldIds.has(d.id)
+
+        );
+
+        if(bag){
+
+            bag.slots.push(...armor);
+
+        }else{
+
+            bag={
+
+                id:uid(),
+
+                kind:'deathbag',
+
+                x,z,
+
+                rotation:0,
+
+                slots:armor
+
+            };
+
+            state.devices.push(bag);
+
+            createDevice(bag);
+
+        }
+
+    }
+
+    save();
+
+    refreshUI();
+
+};
+
+// ОБЛОМКИ КАМНЕЙ И РУД
+
+const v11Fragments=[];
+
+const oreTypes=new Set([
+
+    'stone','metal','sulfur'
+
+]);
+
+function createOreFragments(resource,amount){
+
+    const source=resource.object.position;
+
+    const g=new THREE.Group();
+
+    g.position.copy(source);
+
+    scene.add(g);
+
+    const fragmentMat=mat[resource.type].clone();
+
+    fragmentMat.transparent=true;
+
+    fragmentMat.opacity=.65;
+
+    fragmentMat.depthWrite=false;
+
+    const pieces=[];
+
+    for(let i=0;i<amount;i++){
+
+        const a=Math.random()*Math.PI*2;
+
+        const o=mesh(
+
+            rockGeo,
+
+            fragmentMat,
+
+            Math.cos(a)*.45,
+
+            .5+Math.random()*.6,
+
+            Math.sin(a)*.45,
+
+            g
+
+        );
+
+        o.scale.setScalar(
+
+            .06+Math.random()*.15
+
+        );
+
+        o.castShadow=false;
+
+        o.receiveShadow=false;
+
+        pieces.push({
+
+            object:o,
+
+            vx:Math.cos(a)*(.5+Math.random()),
+
+            vy:1+Math.random()*2,
+
+            vz:Math.sin(a)*(.5+Math.random()),
+
+            settled:false
+
+        });
+
+    }
+
+    v11Fragments.push({
+
+        group:g,
+
+        material:fragmentMat,
+
+        pieces,
+
+        age:0
+
+    });
+
+    // ОГРАНИЧЕНИЕ ДЛЯ FPS
+
+    while(v11Fragments.length>20){
+
+        const old=v11Fragments.shift();
+
+        scene.remove(old.group);
+
+        old.material.dispose();
+
+    }
+
+}
+
+function updateOreFragments(dt){
+
+    for(let i=v11Fragments.length-1;i>=0;i--){
+
+        const f=v11Fragments[i];
+
+        f.age+=dt;
+
+        for(const p of f.pieces){
+
+            if(p.settled)continue;
+
+            p.vy-=9*dt;
+
+            const o=p.object;
+
+            o.position.x+=p.vx*dt;
+
+            o.position.y+=p.vy*dt;
+
+            o.position.z+=p.vz*dt;
+
+            o.rotation.x+=dt*4;
+
+            o.rotation.z+=dt*3;
+
+            const groundY=height(
+
+                f.group.position.x+o.position.x,
+
+                f.group.position.z+o.position.z
+
+            )-f.group.position.y+.1;
+
+            if(o.position.y<=groundY){
+
+                o.position.y=groundY;
+
+                p.settled=true;
+
+            }
+
+        }
+
+        f.material.opacity=
+
+            .65*Math.min(
+
+                1,
+
+                Math.max(0,(5-f.age)/2)
+
+            );
+
+        if(f.age>=5){
+
+            scene.remove(f.group);
+
+            f.material.dispose();
+
+            v11Fragments.splice(i,1);
+
+        }
+
+    }
+
+}
+
+// ВНЕШНИЙ ВИД ПОВРЕЖДЁННОЙ РУДЫ
+
+function updateOreShape(r){
+
+    if(!oreTypes.has(r.type))return;
+
+    const half=r.hp<=r.maxHP/2;
+
+    r.object.scale.set(
+
+        half?.76:1,
+
+        half?.40:.72,
+
+        half?.78:1
+
+    );
+
+    if(r.col){
+
+        r.col.ore=r;
+
+        r.col.w=half?2:2.6;
+
+        r.col.d=half?1.7:2.2;
+
+    }
+
+    r.object.updateMatrixWorld(true);
+
+}
+
+const previousCreateNode=createNode;
+
+createNode=function(node){
+
+    previousCreateNode(node);
+
+    const r=resources.find(
+
+        item=>item.node===node
+
+    );
+
+    if(r){
+
+        updateOreShape(r);
+
+    }
+
+};
+
+// НОВОЕ РАЗРУШЕНИЕ БОЧЕК И РУД
+
+const previousCollectResource=collectResource;
+
+collectResource=function(r){
+
+    if(!resources.includes(r)||r.hp<=0)return;
+
+    if(r.type==='barrel'){
+
+        const tool=selectedItem();
+
+        if(!GATHER_TOOLS.has(tool)){
+
+            notify('Нужен инструмент');
+
+            return;
+
+        }
+
+        const strength=
+
+            ['metalAxe','metalPick'].includes(tool)
+
+                ?2:1;
+
+        r.hp=Math.max(0,r.hp-strength);
+
+        r.node.hp=r.hp;
+
+        swing=1;
+
+        sound('hit');
+
+        if(r.hp<=0){
+
+            const amount=
+
+                1+Math.floor(Math.random()*3);
+
+            dropItem(
+
+                r.object.position.x,
+
+                r.object.position.z,
+
+                'scrap',amount
+
+            );
+
+            destroyNode(r);
+
+            notify('Скрап: '+amount);
+
+        }else{
+
+            notify('Бочка: '+r.hp+'/10 HP');
+
+        }
+
+        save();
+
+        refreshUI();
+
+        return;
+
+    }
+
+    const isOre=oreTypes.has(r.type);
+
+    const oldHP=r.hp;
+
+    previousCollectResource(r);
+
+    if(!isOre||r.hp===oldHP)return;
+
+    if(r.hp<=0){
+
+        createOreFragments(r,12);
+
+    }else if(
+
+        oldHP>r.maxHP/2&&
+
+        r.hp<=r.maxHP/2
+
+    ){
+
+        createOreFragments(r,8);
+
+        updateOreShape(r);
+
+    }
+
+};
+
+// ВОЗМОЖНОСТЬ СТОЯТЬ НА РУДАХ
+
+const oreRay=new THREE.Raycaster();
+
+oreRay.far=15;
+
+const oreDown=new THREE.Vector3(0,-1,0);
+
+function playerSurface(x,z){
+
+    let y=walkingHeight(x,z);
+
+    for(const r of resources){
+
+        if(!oreTypes.has(r.type))continue;
+
+        const p=r.object.position;
+
+        if(
+
+            Math.abs(p.x-x)>2||
+
+            Math.abs(p.z-z)>2
+
+        )continue;
+
+        r.object.updateMatrixWorld(true);
+
+        oreRay.set(
+
+            new THREE.Vector3(x,p.y+8,z),
+
+            oreDown
+
+        );
+
+        const hits=oreRay.intersectObject(
+
+            r.object,true
+
+        );
+
+        if(hits.length){
+
+            y=Math.max(
+
+                y,hits[0].point.y
+
+            );
+
+        }
+
+    }
+
+    return y;
+
+}
+
+function canPlayerMove(x,z){
+
+    if(
+
+        Math.abs(x)>MAP_LIMIT||
+
+        Math.abs(z)>MAP_LIMIT
+
+    )return false;
+
+    for(const c of colliders){
+
+        if(c.ore)continue;
+
+        if(overlaps(x,z,.58,.58,c)){
+
+            return false;
+
+        }
+
+    }
+
+    return true;
+
+}
+
+movePlayer=function(dt){
+
+    if(!canControl())return;
+
+    let forward=
+
+        Number(!!keys.KeyW)-
+
+        Number(!!keys.KeyS)+joyY;
+
+    let side=
+
+        Number(!!keys.KeyD)-
+
+        Number(!!keys.KeyA)+joyX;
+
+    const length=Math.hypot(forward,side);
+
+    if(length>1){
+
+        forward/=length;
+
+        side/=length;
+
+    }
+
+    const sprinting=
+
+        forward>.65&&
+
+        Math.abs(side)<.35&&
+
+        (
+
+            keys.ShiftLeft||
+
+            keys.ShiftRight||
+
+            sprintMobile
+
+        );
+
+    const speed=sprinting
+
+        ?RUN_SPEED
+
+        :WALK_SPEED;
+
+    const dx=(
+
+        -Math.sin(yaw)*forward+
+
+        Math.cos(yaw)*side
+
+    )*speed*dt;
+
+    const dz=(
+
+        -Math.cos(yaw)*forward-
+
+        Math.sin(yaw)*side
+
+    )*speed*dt;
+
+    function canStep(x,z){
+
+        if(!canPlayerMove(x,z))return false;
+
+        const surface=playerSurface(x,z);
+
+        return surface-feetY<=
+
+            (grounded?.42:.18);
+
+    }
+
+    if(grounded){
+
+        lastGrounded=.12;
+
+    }else{
+
+        lastGrounded=Math.max(
+
+            0,lastGrounded-dt
+
+        );
+
+    }
+
+    if(jumpBuffer>0&&lastGrounded>0){
+
+        grounded=false;
+
+        verticalSpeed=8.2;
+
+        lastGrounded=0;
+
+        jumpBuffer=0;
+
+        sound('jump');
+
+    }
+
+    jumpBuffer=Math.max(0,jumpBuffer-dt);
+
+    if(canStep(
+
+        camera.position.x+dx,
+
+        camera.position.z
+
+    )){
+
+        camera.position.x+=dx;
+
+    }
+
+    if(canStep(
+
+        camera.position.x,
+
+        camera.position.z+dz
+
+    )){
+
+        camera.position.z+=dz;
+
+    }
+
+    const surface=playerSurface(
+
+        camera.position.x,
+
+        camera.position.z
+
+    );
+
+    if(grounded&&surface>=feetY-.25){
+
+        feetY=surface;
+
+        verticalSpeed=0;
+
+    }else{
+
+        grounded=false;
+
+        verticalSpeed-=GRAVITY*dt;
+
+        feetY+=verticalSpeed*dt;
+
+        if(feetY<=surface){
+
+            feetY=surface;
+
+            verticalSpeed=0;
+
+            grounded=true;
+
+        }
+
+    }
+
+    camera.position.y=
+
+        feetY+PLAYER_HEIGHT;
+
+    camera.rotation.set(
+
+        pitch,yaw,0,'YXZ'
+
+    );
+
+};
+    // =============================================
+// ДОМ 12 НА 12 И ШКАФ СОДЕРЖАНИЯ
+// =============================================
+
+const previousObjectModel=objectModel;
+
+objectModel=function(type){
+
+    if(type==='cupboard'){
+
+        const g=new THREE.Group();
+
+        box(
+            g,mat.wood,
+            0,1,0,
+            1,2,.7
+        );
+
+        for(const y of [.25,1,1.8]){
+
+            box(
+                g,mat.bark,
+                0,y,.36,
+                1,.12,.08
+            );
+
+        }
+
+        box(
+            g,mat.wood,
+            0,1,.39,
+            .9,1.8,.08
+        );
+
+        for(const x of [-.3,-.1,.1,.3]){
+
+            box(
+                g,mat.bark,
+                x,1,.44,
+                .025,1.75,.025
+            );
+
+        }
+
+        box(
+            g,mat.metalRefined,
+            .3,1,.48,
+            .08,.2,.06
+        );
+
+        for(const x of [-.38,.38]){
+
+            box(
+                g,mat.bark,
+                x,.08,0,
+                .12,.16,.65
+            );
+
+        }
+
+        return g;
+
+    }
+
+    if(type!=='house'){
+
+        return previousObjectModel(type);
+
+    }
+
+    const g=new THREE.Group();
+
+    // ЦЕЛЬНЫЙ КАМЕННЫЙ ФУНДАМЕНТ
+
+    box(
+        g,mat.stone,
+        0,-.8,0,
+        12,1.6,12
+    );
+
+    // ЗАДНЯЯ СТЕНА
+
+    box(
+        g,mat.wood,
+        0,1.5,-6,
+        12,3,.22
+    );
+
+    // БОКОВЫЕ СТЕНЫ
+
+    box(
+        g,mat.wood,
+        -6,1.5,0,
+        .22,3,12
+    );
+
+    box(
+        g,mat.wood,
+        6,1.5,0,
+        .22,3,12
+    );
+
+    // ПЕРЕДНЯЯ СТЕНА
+
+    box(
+        g,mat.wood,
+        -3.5,1.5,6,
+        5,3,.22
+    );
+
+    box(
+        g,mat.wood,
+        3.5,1.5,6,
+        5,3,.22
+    );
+
+    box(
+        g,mat.wood,
+        0,2.75,6,
+        2,.5,.22
+    );
+
+    // КРЫША
+
+    box(
+        g,mat.wood,
+        0,3.12,0,
+        12.4,.24,12.4
+    );
+
+    // БАЛКИ
+
+    for(const x of [-5.9,5.9]){
+
+        for(const z of [-5.9,5.9]){
+
+            box(
+                g,mat.bark,
+                x,1.5,z,
+                .24,3,.24
+            );
+
+        }
+
+    }
+
+    // ДЕРЕВЯННАЯ ДВЕРЬ
+
+    const hinge=new THREE.Group();
+
+    hinge.position.set(-1,0,6.04);
+
+    g.add(hinge);
+
+    const door=box(
+
+        hinge,mat.wood,
+
+        1,1.25,0,
+
+        1.96,2.5,.17
+
+    );
+
+    for(const y of [.35,2.15]){
+
+        box(
+
+            hinge,mat.metalRefined,
+
+            .12,y,.11,
+
+            .24,.12,.05
+
+        );
+
+    }
+
+    box(
+
+        hinge,mat.metalRefined,
+
+        1.7,1.2,.13,
+
+        .15,.12,.14
+
+    );
+
+    g.userData.hinge=hinge;
+
+    g.userData.door=door;
+
+    return g;
+
+};
+
+// СОЗДАНИЕ УВЕЛИЧЕННОГО ДОМА
+
+createHouse=function(data){
+
+    const g=objectModel('house');
+
+    const rotation=data.rotation||0;
+
+    if(data.size!==12){
+
+        data.y=foundationHeight(
+
+            data.x,data.z,rotation
+
+        );
+
+    }
+
+    data.size=12;
+
+    data.integrity??=100;
+
+    data.upkeepElapsed??=0;
+
+    const y=data.y;
+
+    g.position.set(
+
+        data.x,y,data.z
+
+    );
+
+    g.rotation.y=rotation;
+
+    scene.add(g);
+
+    const floor={
+
+        x:data.x,
+
+        z:data.z,
+
+        y,
+
+        w:12,
+
+        d:12
+
+    };
+
+    floors.push(floor);
+
+    const houseColliders=[
+
+        houseCollider(
+            data,0,-6,12,.22,'wall'
+        ),
+
+        houseCollider(
+            data,-6,0,.22,12,'wall'
+        ),
+
+        houseCollider(
+            data,6,0,.22,12,'wall'
+        ),
+
+        houseCollider(
+            data,-3.5,6,5,.22,'wall'
+        ),
+
+        houseCollider(
+            data,3.5,6,5,.22,'wall'
+        )
+
+    ];
+
+    const doorCollider=houseCollider(
+
+        data,0,6.04,2,.2,'door'
+
+    );
+
+    houseColliders.push(doorCollider);
+
+    const h={
+
+        data,
+
+        g,
+
+        floor,
+
+        colliders:houseColliders,
+
+        meshes:[],
+
+        hinge:g.userData.hinge,
+
+        doorCollider,
+
+        open:!!data.open
+
+    };
+
+    h.hinge.rotation.y=
+
+        h.open?-Math.PI/2:0;
+
+    doorCollider.active=!h.open;
+
+    h.hinge.traverse(o=>{
+
+        if(o.isMesh){
+
+            o.userData.target={
+
+                kind:'door',
+
+                house:h
+
+            };
+
+        }
+
+    });
+
+    g.traverse(o=>{
+
+        if(o.isMesh){
+
+            buildingMeshes.push(o);
+
+            h.meshes.push(o);
+
+        }
+
+    });
+
+    houses.push(h);
+
+    return h;
+
+};
+
+// ПОИСК ДОМА ПО КООРДИНАТАМ
+
+function houseAt(x,z,margin=0){
+
+    return houses.find(h=>
+
+        Math.abs(x-h.data.x)<6-margin&&
+
+        Math.abs(z-h.data.z)<6-margin
+
+    );
+
+}
+
+// СОЗДАНИЕ ШКАФА
+
+const previousCreateDevice=createDevice;
+
+createDevice=function(data){
+
+    const house=houseAt(
+
+        data.x,data.z
+
+    );
+
+    if(house){
+
+        data.y=walkingHeight(
+
+            data.x,data.z
+
+        );
+
+    }
+
+    if(data.kind==='cupboard'){
+
+        data.slots??=emptySlots(2);
+
+        data.houseId=house?.data.id||null;
+
+    }
+
+    return previousCreateDevice(data);
+
+};
+
+// ЗАПРЕТ СТРОИТЕЛЬСТВА
+
+const previousValidPlacement=validPlacement;
+
+validPlacement=function(type,x,z,y,rotation){
+
+    const [w,d]=dimensions(type,rotation);
+
+    const radius=Math.max(w,d)/2;
+
+    // ЗАПРЕТ ОКОЛО ДОРОГИ
+
+    if(
+
+        Math.abs(x-roadX(z))<15+radius
+
+    ){
+
+        return false;
+
+    }
+
+    // ЗАПРЕТ ОКОЛО ЗАПРАВКИ
+
+    if(
+
+        Math.abs(x-STATION.x)<35+radius&&
+
+        Math.abs(z-STATION.z)<30+radius
+
+    ){
+
+        return false;
+
+    }
+
+    // ШКАФ СТАВИТСЯ ВНУТРИ ДОМА
+
+    if(type==='cupboard'){
+
+        const house=houseAt(x,z,1);
+
+        if(!house)return false;
+
+        if(state.devices.some(device=>
+
+            device.kind==='cupboard'&&
+
+            device.houseId===house.data.id
+
+        ))return false;
+
+    }
+
+    return previousValidPlacement(
+
+        type,x,z,y,rotation
+
+    );
+
+};
+
+// ИНТЕРФЕЙС ШКАФА
+
+const previousOpenDevice=openDevice;
+
+openDevice=function(data){
+
+    if(data.kind!=='cupboard'){
+
+        return previousOpenDevice(data);
+
+    }
+
+    currentDevice=data;
+
+    openInventory(true);
+
+    const panel=$('devicePanel');
+
+    panel.classList.add('open');
+
+    panel.innerHTML=`
+
+        <div class="subtitle">
+            ШКАФ СОДЕРЖАНИЯ ДОМА
+        </div>
+
+        <div style="color:#b6da98;padding:8px">
+
+            Расход за 10 минут:
+
+            <p>Дерево: 10</p>
+
+            <p>Камень: 5</p>
+
+        </div>
+
+        <div style="
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            text-align:center;
+            max-width:300px;
+        ">
+
+            <div>ДЕРЕВО</div>
+
+            <div>КАМЕНЬ</div>
+
+        </div>
+
+        <div id="cupboardSlots"
+        class="slotGrid"
+        style="
+            grid-template-columns:repeat(2,1fr);
+            max-width:300px;
+        ">
+
+        </div>
+
+        <div id="upkeepInfo"
+        style="padding:12px;color:#e4ca92">
+
+        </div>
+
+    `;
+
+    changeTab('bag');
+
+    updateCupboardInfo();
+
+};
+
+// СОСТОЯНИЕ ДОМА
+
+function updateCupboardInfo(){
+
+    if(
+
+        currentDevice?.kind!=='cupboard'||
+
+        !$('upkeepInfo')
+
+    )return;
+
+    const h=houses.find(
+
+        h=>h.data.id===currentDevice.houseId
+
+    );
+
+    if(!h){
+
+        $('upkeepInfo').textContent=
+
+            'Нет связанного дома';
+
+        return;
+
+    }
+
+    const wood=currentDevice.slots[0]?.n||0;
+
+    const stone=currentDevice.slots[1]?.n||0;
+
+    const cycles=Math.min(
+
+        Math.floor(wood/10),
+
+        Math.floor(stone/5)
+
+    );
+
+    const seconds=Math.max(
+
+        0,
+
+        Math.ceil(600-h.data.upkeepElapsed)
+
+    );
+
+    $('upkeepInfo').innerHTML=`
+
+        Прочность дома: ${h.data.integrity}%
+
+        <p>
+
+        Запас содержания:
+
+        ${cycles*10} мин.
+
+        </p>
+
+        Следующая проверка:
+
+        ${Math.floor(seconds/60)} мин.
+
+        ${seconds%60} сек.
+
+        <p style="color:${cycles>0?'#9ac77a':'#e58368'}">
+
+            ${cycles>0
+
+                ?'ДОМ ЗАЩИЩЁН'
+
+                :'НЕТ РЕСУРСОВ ДЛЯ СОДЕРЖАНИЯ'
+
+            }
+
+        </p>
+
+    `;
+
+}
+
+// РАЗРУШЕНИЕ ДОМА БЕЗ СОДЕРЖАНИЯ
+
+function removeDecayedHouse(h){
+
+    scene.remove(h.g);
+
+    for(const c of h.colliders){
+
+        c.active=false;
+
+    }
+
+    const fi=floors.indexOf(h.floor);
+
+    if(fi>=0){
+
+        floors.splice(fi,1);
+
+    }
+
+    for(const m of h.meshes){
+
+        const i=buildingMeshes.indexOf(m);
+
+        if(i>=0){
+
+            buildingMeshes.splice(i,1);
+
+        }
+
+    }
+
+    const hi=houses.indexOf(h);
+
+    if(hi>=0){
+
+        houses.splice(hi,1);
+
+    }
+
+    state.houses=state.houses.filter(
+
+        data=>data.id!==h.data.id
+
+    );
+
+    for(const device of devices){
+
+        if(
+
+            Math.abs(device.data.x-h.data.x)<6&&
+
+            Math.abs(device.data.z-h.data.z)<6
+
+        ){
+
+            device.data.y=walkingHeight(
+
+                device.data.x,
+
+                device.data.z
+
+            );
+
+            device.g.position.y=device.data.y;
+
+            if(device.data.houseId===h.data.id){
+
+                device.data.houseId=null;
+
+            }
+
+        }
+
+    }
+
+    save();
+
+    notify('Дом разрушился без содержания');
+
+}
+
+// РАСХОД РЕСУРСОВ В ШКАФУ
+
+function updateHouseUpkeep(dt){
+
+    for(const h of [...houses]){
+
+        h.data.upkeepElapsed+=dt;
+
+        if(h.data.upkeepElapsed<600)continue;
+
+        h.data.upkeepElapsed-=600;
+
+        const cupboard=state.devices.find(
+
+            d=>d.kind==='cupboard'&&
+
+            d.houseId===h.data.id
+
+        );
+
+        const wood=cupboard?.slots?.[0];
+
+        const stone=cupboard?.slots?.[1];
+
+        if(
+
+            wood?.type==='wood'&&wood.n>=10&&
+
+            stone?.type==='stone'&&stone.n>=5
+
+        ){
+
+            wood.n-=10;
+
+            stone.n-=5;
+
+            if(wood.n<=0){
+
+                cupboard.slots[0]=null;
+
+            }
+
+            if(stone.n<=0){
+
+                cupboard.slots[1]=null;
+
+            }
+
+            h.data.integrity=Math.min(
+
+                100,h.data.integrity+10
+
+            );
+
+        }else{
+
+            h.data.integrity=Math.max(
+
+                0,h.data.integrity-10
+
+            );
+
+        }
+
+        if(h.data.integrity<=0){
+
+            removeDecayedHouse(h);
+
+        }
+
+        save();
+
+        if(inventoryOpen){
+
+            refreshUI();
+
+        }
+
+    }
+
+}
+
+// =============================================
+// СПАВН БОЧЕК И ЯЩИКОВ ВДОЛЬ ДОРОГИ
+// =============================================
+
+function nearRoad(x,z){
+
+    const distance=Math.abs(x-roadX(z));
+
+    return distance>=6.5&&distance<=11.5;
+
+}
+
+function roadPosition(radius=.65){
+
+    for(let i=0;i<200;i++){
+
+        const z=(Math.random()-.5)*970;
+
+        const side=Math.random()<.5?-1:1;
+
+        const offset=7+Math.random()*3.5;
+
+        const x=roadX(z)+side*offset;
+
+        if(
+
+            Math.abs(x-STATION.x)<26&&
+
+            Math.abs(z-STATION.z)<23
+
+        )continue;
+
+        if(!canMove(x,z,radius))continue;
+
+        if(houseAt(x,z))continue;
+
+        if(resources.some(r=>
+
+            Math.hypot(
+
+                r.object.position.x-x,
+
+                r.object.position.z-z
+
+            )<radius+1.4
+
+        ))continue;
+
+        return {x,z};
+
+    }
+
+    return null;
+
+}
+
+// УДАЛЕНИЕ ЛИШНИХ СТАРЫХ БОЧЕК
+
+const allowedBarrelIds=new Set(
+
+    Array.from(
+
+        {length:30},
+
+        (_,i)=>'barrel-'+i
+
+    )
+
+);
+
+state.nodes=state.nodes.filter(
+
+    node=>node.type!=='barrel'||
+
+        allowedBarrelIds.has(node.id)
+
+);
+
+// ПЕРВОНАЧАЛЬНЫЙ СПАВН 30 БОЧЕК
+
+const previousInitNodes=initNodes;
+
+initNodes=function(){
+
+    // ПЕРЕНОС РУД ИЗ ПОД НОВЫХ ДОМОВ
+
+    for(const node of state.nodes){
+
+        if(
+
+            node.type!=='barrel'&&
+
+            !node.readyAt&&
+
+            houseAt(node.x,node.z)
+
+        ){
+
+            node.readyAt=Date.now();
+
+        }
+
+    }
+
+    CONFIG.barrel.max=0;
+
+    try{
+
+        previousInitNodes();
+
+    }finally{
+
+        CONFIG.barrel.max=30;
+
+    }
+
+    for(let i=0;i<30;i++){
+
+        const id='barrel-'+i;
+
+        let node=state.nodes.find(
+
+            n=>n.id===id
+
+        );
+
+        if(!node){
+
+            node={
+
+                id,
+
+                type:'barrel',
+
+                hp:10,
+
+                x:0,
+
+                z:0,
+
+                readyAt:0
+
+            };
+
+            state.nodes.push(node);
+
+        }
+
+        if(node.readyAt>Date.now()){
+
+            continue;
+
+        }
+
+        if(
+
+            !nearRoad(node.x,node.z)||
+
+            !canMove(node.x,node.z,.65)||
+
+            node.readyAt
+
+        ){
+
+            const pos=roadPosition();
+
+            if(!pos){
+
+                node.readyAt=Date.now()+2000;
+
+                continue;
+
+            }
+
+            node.x=pos.x;
+
+            node.z=pos.z;
+
+        }
+
+        node.hp=Math.max(
+
+            1,
+
+            Math.min(10,node.hp||10)
+
+        );
+
+        node.readyAt=0;
+
+        createNode(node);
+
+    }
+
+};
+
+// ПОВТОРНЫЙ СПАВН
+
+updateNodes=function(){
+
+    const now=Date.now();
+
+    for(const node of state.nodes){
+
+        const config=CONFIG[node.type];
+
+        if(
+
+            !config||
+
+            !node.readyAt||
+
+            node.readyAt>now
+
+        )continue;
+
+        if(resources.filter(
+
+            r=>r.type===node.type
+
+        ).length>=config.max)continue;
+
+        const position=
+
+            node.type==='barrel'
+
+                ?roadPosition()
+
+                :freePosition();
+
+        if(!position){
+
+            node.readyAt=now+2000;
+
+            continue;
+
+        }
+
+        node.x=position.x;
+
+        node.z=position.z;
+
+        node.hp=config.hp;
+
+        node.readyAt=0;
+
+        createNode(node);
+
+        save();
+
+    }
+
+};
+
+// 7 ЯЩИКОВ ВДОЛЬ ДОРОГИ
+
+const roadCrates=Array.from(
+
+    {length:7},
+
+    (_,i)=>({
+
+        id:'road-crate-'+i,
+
+        object:null,
+
+        x:0,
+
+        z:0
+
+    })
+
+);
+
+function spawnRoadCrate(crate){
+
+    if(crate.object)return;
+
+    let position=
+
+        state.roadCratePositions[crate.id];
+
+    if(
+
+        !position||
+
+        !nearRoad(position.x,position.z)||
+
+        !canMove(position.x,position.z,.65)
+
+    ){
+
+        position=roadPosition();
+
+    }
+
+    if(!position)return;
+
+    crate.x=position.x;
+
+    crate.z=position.z;
+
+    crate.loot=position.loot||
+
+        5+Math.floor(Math.random()*3);
+
+    state.roadCratePositions[crate.id]={
+
+        x:crate.x,
+
+        z:crate.z,
+
+        loot:crate.loot
+
+    };
+
+    spawnStationCrate(crate);
+
+    if(crate.object){
+
+        crate.object.position.y=
+
+            height(crate.x,crate.z)+.09;
+
+        crate.object.updateMatrixWorld(true);
+
+    }
+
+    save();
+
+}
+
+const previousOpenCrate=openStationCrate;
+
+openStationCrate=function(crate){
+
+    const existed=!!crate.object;
+
+    previousOpenCrate(crate);
+
+    if(
+
+        existed&&
+
+        !crate.object&&
+
+        crate.id.startsWith('road-crate-')
+
+    ){
+
+        delete state.roadCratePositions[crate.id];
+
+        state.stationReady[crate.id]=
+
+            Date.now()+420000;
+
+        save();
+
+    }
+
+};
+
+// ОБНОВЛЕНИЕ ЯЩИКОВ
+
+const previousUpdateStation=updateStation;
+
+updateStation=function(){
+
+    previousUpdateStation();
+
+    const now=Date.now();
+
+    for(const crate of roadCrates){
+
+        const ready=
+
+            state.stationReady[crate.id]||0;
+
+        if(!crate.object&&now>=ready){
+
+            spawnRoadCrate(crate);
+
+        }
+
+    }
+
+};
+
+// НЕ СОЗДАВАТЬ ДЕРЕВЬЯ ВНУТРИ ДОМОВ
+
+const previousCreateTree=createTree;
+
+createTree=function(x,z,id){
+
+    if(houseAt(x,z))return;
+
+    return previousCreateTree(x,z,id);
+
+};
+
+// =============================================
+// ПОДКЛЮЧЕНИЕ НОВЫХ МЕХАНИК
+// =============================================
+
+const previousUpdateDevices=updateDevices;
+
+let cupboardUITimer=0;
+
+updateDevices=function(dt,time){
+
+    previousUpdateDevices(dt,time);
+
+    updateOreFragments(dt);
+
+    updateHouseUpkeep(dt);
+
+    updateRadiation(dt);
+
+    cupboardUITimer+=dt;
+
+    if(cupboardUITimer>=1){
+
+        cupboardUITimer=0;
+
+        updateCupboardInfo();
+
+    }
+
+};
+
+// КРАСИВОЕ ОТОБРАЖЕНИЕ НОВЫХ ПРЕДМЕТОВ
+
+const previousItemModel=itemModel;
+
+itemModel=function(type,g){
+
+    if(type==='cupboard'){
+
+        box(
+
+            g,mat.wood,
+
+            0,.15,0,
+
+            .2,.3,.18
+
+        );
+
+        return;
+
+    }
+
+    if(armorTypes.includes(type)){
+
+        box(
+
+            g,mat.wood,
+
+            0,.09,0,
+
+            .3,.14,.25
+
+        );
+
+        box(
+
+            g,mat.leather,
+
+            0,.16,0,
+
+            .3,.035,.24
+
+        );
+
+        for(const x of [-.1,0,.1]){
+
+            box(
+
+                g,mat.wood,
+
+                x,.19,0,
+
+                .07,.04,.2
+
+            );
+
+        }
+
+        return;
+
+    }
+
+    return previousItemModel(type,g);
+
+};
+
+$('hint').textContent=
+
+    'WASD — ходьба | Shift — бег | '+
+    'Space — прыжок | Q — инвентарь | '+
+    'M — карта | E — открыть | '+
+    'Удержание ЛКМ — добыча';
+
+}
+
+// ==================================================
+// RUST ISLAND V11 — КОНЕЦ ОБНОВЛЕНИЯ
+// ==================================================
 
 for(const data of state.houses){
 
