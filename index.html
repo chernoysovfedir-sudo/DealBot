@@ -17161,6 +17161,3888 @@ updateDevices=function(dt,time){
 };
 
 // КРАСИВОЕ ОТОБРАЖЕНИЕ НОВЫХ ПРЕДМЕТОВ
+    // ==================================================
+// RUST ISLAND V12 — НАЧАЛО ОБНОВЛЕНИЯ
+// ==================================================
+
+{
+
+document.title='RUST ISLAND V12';
+
+$('logo').textContent='RUST ISLAND V12';
+
+document.querySelector('.menuBox p').textContent=
+    'V12 — SURVIVAL UPDATE';
+
+// НОВОЕ КОЛИЧЕСТВО РЕСУРСОВ
+
+CONFIG.stone.max=200;
+CONFIG.metal.max=80;
+CONFIG.metal.hp=30;
+CONFIG.sulfur.max=80;
+
+ANIMALS.wolf.max=76;
+ANIMALS.bear.max=30;
+ANIMALS.deer.max=40;
+
+// НОВЫЕ ПРЕДМЕТЫ
+
+Object.assign(NAMES,{
+
+    starterRock:'Камень для добычи',
+    anvil:'Наковальня',
+    recycler:'Переработчик',
+
+    roadSign:'Дорожный знак',
+    pipe:'Труба',
+    propane:'Пропановый баллон',
+    pistolBody:'Корпус пистолета',
+    rifleBody:'Корпус АК',
+
+    ak:'АК-47',
+    rifleAmmo:'Патроны АК',
+
+    metalBoots:'Металлические ботинки',
+    metalPants:'Металлические штаны',
+    metalChest:'Металлический нагрудник',
+    metalHelmet:'Металлический шлем'
+
+});
+
+const v12Durability={
+
+    starterRock:100,
+
+    axe:250,
+    pick:250,
+
+    metalAxe:500,
+    metalPick:500,
+
+    bow:200,
+    nailgun:350,
+    revolver:500,
+    ak:750,
+
+    woodHelmet:500,
+    woodChest:500,
+    woodPants:500,
+    woodBoots:500,
+
+    metalHelmet:1000,
+    metalChest:1000,
+    metalPants:1000,
+    metalBoots:1000
+
+};
+
+const v12MetalArmor=[
+
+    'metalHelmet',
+    'metalChest',
+    'metalPants',
+    'metalBoots'
+
+];
+
+for(const type of Object.keys(v12Durability)){
+
+    UNIQUE.add(type);
+
+}
+
+GATHER_TOOLS.add('starterRock');
+
+PLACEABLE.add('anvil');
+
+FOOTPRINT.anvil=[1.2,.8];
+
+FOOTPRINT.recycler=[1.6,1.2];
+
+// НОВЫЕ РЕЦЕПТЫ
+
+RECIPES.find(r=>r.type==='bow').cost={
+
+    cloth:10,
+    wood:25
+
+};
+
+RECIPES.find(r=>r.type==='arrow').cost={
+
+    wood:2,
+    stone:2
+
+};
+
+RECIPES.find(r=>r.type==='arrow').n=5;
+
+RECIPES.find(r=>r.type==='revolver').cost={
+
+    pipe:2,
+    pistolBody:1,
+    hqmRefined:2,
+    cloth:15
+
+};
+
+RECIPES.push(
+
+    {
+        type:'anvil',
+        n:1,
+        research:true,
+        cost:{
+            metalRefined:100,
+            stone:50
+        }
+    },
+
+    {
+        type:'metalBoots',
+        n:1,
+        research:true,
+        cost:{
+            hqmRefined:10,
+            metalRefined:25,
+            leather:10
+        }
+    },
+
+    {
+        type:'metalPants',
+        n:1,
+        research:true,
+        cost:{
+            hqmRefined:12,
+            metalRefined:40,
+            leather:15
+        }
+    },
+
+    {
+        type:'metalChest',
+        n:1,
+        research:true,
+        cost:{
+            hqmRefined:15,
+            metalRefined:50,
+            leather:20
+        }
+    },
+
+    {
+        type:'metalHelmet',
+        n:1,
+        research:true,
+        cost:{
+            hqmRefined:10,
+            metalRefined:25,
+            leather:10
+        }
+    },
+
+    {
+        type:'ak',
+        n:1,
+        research:true,
+        cost:{
+            rifleBody:1,
+            hqmRefined:10,
+            metalRefined:50,
+            pipe:4,
+            wood:25
+        }
+    },
+
+    {
+        type:'rifleAmmo',
+        n:10,
+        research:true,
+        cost:{
+            powder:10,
+            metalRefined:20
+        }
+    }
+
+);
+
+// ПОРЯДОК ИЗУЧЕНИЯ
+
+const v12ResearchIndex=
+
+    RESEARCH.findIndex(r=>r.type==='nailgun');
+
+RESEARCH.splice(
+
+    v12ResearchIndex+1,
+
+    0,
+
+    {
+        type:'anvil',
+        cost:20
+    }
+
+);
+
+RESEARCH.push(
+
+    {type:'metalBoots',cost:50},
+    {type:'metalPants',cost:50},
+    {type:'metalChest',cost:50},
+    {type:'metalHelmet',cost:50},
+
+    {type:'ak',cost:75},
+
+    {type:'rifleAmmo',cost:25}
+
+);
+
+const v12OldCraftSeconds=craftSeconds;
+
+craftSeconds=function(type){
+
+    if(type==='ak')return 20;
+
+    if(type==='rifleAmmo')return 5;
+
+    if(type==='anvil')return 20;
+
+    if(v12MetalArmor.includes(type))return 20;
+
+    return v12OldCraftSeconds(type);
+
+};
+
+// ИКОНКИ ПРЕДМЕТОВ
+
+shapes.starterRock=detailedOre(
+
+    '#858b83',
+    '#d0d4cb',
+    '#50574e',
+    '#a5aaa1'
+
+);
+
+shapes.anvil=`
+
+<path d="M4 13H60L49 29H38V44L51 51V59H12V51L25 44V29H14Z"
+fill="#858f94" stroke="#384148" stroke-width="3"/>
+
+<path d="M4 13H60L51 19H11Z"
+fill="#d3dadd"/>
+
+<path d="M25 29H38V44H25Z"
+fill="#555f66"/>
+
+`;
+
+shapes.recycler=`
+
+<rect x="7" y="17" width="50" height="40"
+rx="4" fill="#667b4c" stroke="#343c2e" stroke-width="3"/>
+
+<path d="M13 5H51L45 22H19Z"
+fill="#a5ab98" stroke="#50584c" stroke-width="3"/>
+
+<rect x="16" y="29" width="25" height="18"
+fill="#303930"/>
+
+<circle cx="48" cy="35" r="4"
+fill="#9bd45d"/>
+
+<circle cx="48" cy="46" r="4"
+fill="#a56545"/>
+
+`;
+
+shapes.roadSign=`
+
+<rect x="28" y="26" width="8" height="34"
+fill="#8c9694"/>
+
+<path d="M32 3L57 27L32 51L7 27Z"
+fill="#a8aaa0" stroke="#51584c" stroke-width="3"/>
+
+<path d="M32 9L50 27L32 45L14 27Z"
+fill="#ceb351"/>
+
+<path d="M23 30H41L32 17Z"
+fill="#4e5042"/>
+
+`;
+
+shapes.pipe=`
+
+<path d="M7 39L45 8L59 23L22 55Z"
+fill="#929e9f" stroke="#4b5557" stroke-width="3"/>
+
+<ellipse cx="14" cy="47"
+rx="10" ry="8"
+transform="rotate(45 14 47)"
+fill="#c8d1ce" stroke="#626d6e" stroke-width="2"/>
+
+<ellipse cx="14" cy="47"
+rx="5" ry="4"
+fill="#303638"/>
+
+<path d="M15 33L49 9M21 38L54 15"
+stroke="#ccd3cf" stroke-width="2"/>
+
+`;
+
+shapes.propane=`
+
+<rect x="15" y="12" width="34" height="46"
+rx="12" fill="#a75d42" stroke="#613d2d" stroke-width="3"/>
+
+<rect x="23" y="3" width="18" height="13"
+rx="3" fill="#888e82"/>
+
+<rect x="29" y="6" width="6" height="10"
+fill="#b7bcb1"/>
+
+<path d="M16 28H48M16 44H48"
+stroke="#c78665" stroke-width="3"/>
+
+`;
+
+shapes.pistolBody=`
+
+<path d="M7 12H55V31H37L29 55H13L19 30H7Z"
+fill="#818d92" stroke="#40484d" stroke-width="3"/>
+
+<rect x="14" y="17" width="32" height="7"
+fill="#b7c0c3"/>
+
+<path d="M29 33L25 48"
+stroke="#414b50" stroke-width="5"/>
+
+`;
+
+shapes.rifleBody=`
+
+<path d="M5 14H59V38H38L29 54H19L23 38H5Z"
+fill="#78848a" stroke="#39444a" stroke-width="3"/>
+
+<rect x="12" y="20" width="38" height="8"
+fill="#b1bdc1"/>
+
+<rect x="10" y="30" width="16" height="5"
+fill="#4c585e"/>
+
+`;
+
+shapes.ak=`
+
+<path d="M3 21H14L22 16H47L55 21H62V29H44L39 45H30L34 30H22L18 49H9L13 30H3Z"
+fill="#69767b" stroke="#354149" stroke-width="3"/>
+
+<path d="M3 21H14V30H3Z"
+fill="#a67a45"/>
+
+<rect x="38" y="19" width="13" height="10"
+fill="#b18b59"/>
+
+`;
+
+shapes.rifleAmmo=`
+
+<rect x="7" y="16" width="50" height="39"
+rx="4" fill="#777f4e" stroke="#414832" stroke-width="3"/>
+
+<path d="M10 24H54M10 46H54"
+stroke="#b4bb88" stroke-width="3"/>
+
+<rect x="19" y="28" width="26" height="14"
+fill="#d2c797"/>
+
+<text x="32" y="39" font-size="10"
+text-anchor="middle" fill="#4d4938">АК</text>
+
+`;
+
+for(let i=0;i<4;i++){
+
+    shapes[v12MetalArmor[i]]=
+
+        shapes[armorTypes[i]]
+
+        .replaceAll('#9b7549','#89969c')
+        .replaceAll('#9a7044','#89969c')
+        .replaceAll('#9d754c','#89969c')
+        .replaceAll('#a77b48','#89969c')
+        .replaceAll('#d1a675','#cbd4d8')
+        .replaceAll('#d2a16b','#cbd4d8')
+        .replaceAll('#d1a46c','#cbd4d8')
+        .replaceAll('#d0a36a','#cbd4d8');
+
+}
+
+// СОХРАНЕНИЕ ПРОЧНОСТИ
+
+function v12Normalize(item){
+
+    if(!item)return item;
+
+    const max=v12Durability[item.type];
+
+    if(max){
+
+        item.durability=Number.isFinite(item.durability)
+
+            ?Math.max(
+                0,
+                Math.min(max,item.durability)
+            )
+
+            :max;
+
+    }
+
+    if(['nailgun','revolver','ak'].includes(item.type)){
+
+        item.loaded=Math.max(
+
+            0,
+
+            Number(item.loaded)||0
+
+        );
+
+    }
+
+    return item;
+
+}
+
+// ВОССТАНОВЛЕНИЕ МЕТАЛЛИЧЕСКОЙ БРОНИ
+
+try{
+
+    const stored=JSON.parse(
+
+        localStorage.getItem(SAVE_KEY)||'{}'
+
+    );
+
+    if(Array.isArray(stored.armor)){
+
+        for(let i=0;i<4;i++){
+
+            const item=stored.armor[i];
+
+            if(item?.type===v12MetalArmor[i]){
+
+                state.armor[i]=item;
+
+            }
+
+        }
+
+    }
+
+}catch(e){
+
+    console.warn(e);
+
+}
+
+for(const array of [
+
+    state.bag,
+    state.hot,
+    state.armor
+
+]){
+
+    array.forEach(v12Normalize);
+
+}
+
+for(const device of state.devices){
+
+    device.slots?.forEach(v12Normalize);
+
+}
+
+state.drops.forEach(v12Normalize);
+
+// ПЕРЕНОС СТАРЫХ ДАННЫХ
+
+if(!state.v12Initialized){
+
+    for(const node of state.nodes){
+
+        if(node.type==='metal'&&!node.readyAt){
+
+            node.hp=Math.min(
+
+                30,
+
+                node.hp+10
+
+            );
+
+        }
+
+    }
+
+    for(const type of ['nailgun','revolver']){
+
+        const item=[
+
+            ...state.hot,
+
+            ...state.bag
+
+        ].find(i=>i?.type===type);
+
+        if(item){
+
+            item.loaded=
+
+                Number(state.ammoLoaded?.[type])||0;
+
+        }
+
+    }
+
+    state.v12Initialized=true;
+
+}
+
+state.v12BotReady??={};
+
+state.v12StarterGiven??=false;
+
+// ДОБАВЛЕНИЕ ПРЕДМЕТОВ С ПРОЧНОСТЬЮ
+
+const v12OldAddItem=addItem;
+
+addItem=function(type,n=1){
+
+    const result=v12OldAddItem(type,n);
+
+    if(result&&v12Durability[type]){
+
+        state.bag.forEach(v12Normalize);
+
+        state.hot.forEach(v12Normalize);
+
+    }
+
+    return result;
+
+};
+
+function v12PutItem(item){
+
+    if(UNIQUE.has(item.type)){
+
+        for(const array of [state.bag,state.hot]){
+
+            const index=array.findIndex(i=>!i);
+
+            if(index>=0){
+
+                array[index]=v12Normalize({
+
+                    ...item
+
+                });
+
+                return true;
+
+            }
+
+        }
+
+        return false;
+
+    }
+
+    return addItem(item.type,item.n);
+
+}
+
+// СТАРТОВЫЙ КАМЕНЬ
+
+function v12GiveStarter(){
+
+    if(state.v12StarterGiven)return;
+
+    const item={
+
+        type:'starterRock',
+
+        n:1,
+
+        durability:100
+
+    };
+
+    if(!state.hot[0]){
+
+        state.hot[0]=item;
+
+    }else if(!v12PutItem(item)){
+
+        return;
+
+    }
+
+    state.v12StarterGiven=true;
+
+    save();
+
+    refreshUI();
+
+}
+
+function v12Broken(item){
+
+    return !!item&&
+
+        !!v12Durability[item.type]&&
+
+        item.durability<=0;
+
+}
+
+function v12Wear(item,amount=1){
+
+    if(!item||!v12Durability[item.type])return;
+
+    v12Normalize(item);
+
+    item.durability=Math.max(
+
+        0,
+
+        item.durability-amount
+
+    );
+
+    if(item.durability===0){
+
+        notify(
+
+            NAMES[item.type]+
+
+            ' сломан. Нужен ремонт.'
+
+        );
+
+    }
+
+}
+
+// ПОЛОСКИ ПРОЧНОСТИ
+
+const v12Style=document.createElement('style');
+
+v12Style.textContent=`
+
+.v12Durability{
+
+    position:absolute;
+    left:4px;
+    right:4px;
+    top:3px;
+    height:4px;
+    background:#382c28;
+    pointer-events:none;
+
+}
+
+.v12Durability div{
+
+    height:100%;
+
+}
+
+.v12Broken{
+
+    border-color:#b45344!important;
+    opacity:.7;
+
+}
+
+#v12SplitCount{
+
+    width:90px;
+    padding:9px;
+    background:#1b241b;
+    color:white;
+    border:1px solid #788768;
+
+}
+
+#v12SplitPanel{
+
+    margin-top:8px;
+    padding:8px;
+    background:#1c251b;
+    font-size:12px;
+
+}
+
+`;
+
+document.head.append(v12Style);
+
+const v12OldSlotElement=slotElement;
+
+slotElement=function(zone,i,world=false){
+
+    const el=v12OldSlotElement(zone,i,world);
+
+    const item=arrayFor(zone)?.[i];
+
+    if(item&&v12Durability[item.type]){
+
+        v12Normalize(item);
+
+        const percent=
+
+            item.durability/
+
+            v12Durability[item.type]*100;
+
+        const track=document.createElement('div');
+
+        track.className='v12Durability';
+
+        track.innerHTML=`
+
+            <div style="
+
+                width:${percent}%;
+
+                background:${
+
+                    percent>50?'#83b95a':
+
+                    percent>20?'#d6b54e':'#c45342'
+
+                };
+
+            "></div>
+
+        `;
+
+        el.append(track);
+
+        el.title=
+
+            NAMES[item.type]+
+
+            ' — прочность '+item.durability+
+
+            '/'+v12Durability[item.type];
+
+        if(v12Broken(item)){
+
+            el.classList.add('v12Broken');
+
+        }
+
+    }
+
+    return el;
+
+};
+
+// РАЗДЕЛЕНИЕ СТАКОВ ПО КОЛИЧЕСТВУ
+
+const v12SplitPanel=document.createElement('div');
+
+v12SplitPanel.id='v12SplitPanel';
+
+v12SplitPanel.style.display='none';
+
+v12SplitPanel.innerHTML=`
+
+    Количество:
+
+    <input id="v12SplitCount"
+    type="number" min="1" value="1">
+
+    <button id="v12SplitConfirm">
+        РАЗДЕЛИТЬ
+    </button>
+
+    <button id="v12SplitCancel">
+        ОТМЕНА
+    </button>
+
+`;
+
+$('split').after(v12SplitPanel);
+
+$('split').onclick=()=>{
+
+    if(!moving){
+
+        notify('Выбери стак предметов');
+
+        return;
+
+    }
+
+    const item=
+
+        arrayFor(moving.zone)?.[moving.i];
+
+    if(!item||item.n<2){
+
+        notify('Этот предмет нельзя разделить');
+
+        return;
+
+    }
+
+    $('v12SplitCount').max=item.n-1;
+
+    $('v12SplitCount').value=
+
+        Math.floor(item.n/2);
+
+    v12SplitPanel.style.display='block';
+
+};
+
+$('v12SplitConfirm').onclick=()=>{
+
+    if(!moving)return;
+
+    const item=
+
+        arrayFor(moving.zone)?.[moving.i];
+
+    const amount=Math.floor(
+
+        Number($('v12SplitCount').value)
+
+    );
+
+    if(
+
+        !item||
+
+        !Number.isFinite(amount)||
+
+        amount<1||
+
+        amount>=item.n
+
+    ){
+
+        notify('Неправильное количество');
+
+        return;
+
+    }
+
+    moving.split=true;
+
+    moving.amount=amount;
+
+    v12SplitPanel.style.display='none';
+
+    notify('Выбери слот для '+amount+' предметов');
+
+};
+
+$('v12SplitCancel').onclick=()=>{
+
+    v12SplitPanel.style.display='none';
+
+};
+
+transfer=function(from,to,split=false){
+
+    if(sameRef(from,to)){
+
+        moving=null;
+
+        refreshUI();
+
+        return;
+
+    }
+
+    const a=arrayFor(from.zone);
+
+    const b=arrayFor(to.zone);
+
+    if(!a||!b)return;
+
+    if(
+
+        from.i<0||from.i>=a.length||
+
+        to.i<0||to.i>=b.length
+
+    )return;
+
+    const item=a[from.i];
+
+    const dest=b[to.i];
+
+    if(!item)return;
+
+    if(!allowed(to,item)){
+
+        notify('Предмет не подходит в слот');
+
+        return;
+
+    }
+
+    let amount=split
+
+        ?Math.min(
+
+            item.n,
+
+            moving?.amount||
+
+            Math.ceil(item.n/2)
+
+        )
+
+        :item.n;
+
+    if(dest?.type===item.type&&!UNIQUE.has(item.type)){
+
+        amount=Math.min(
+
+            amount,
+
+            limit(item.type)-dest.n
+
+        );
+
+        if(amount<=0){
+
+            notify('Стак заполнен');
+
+            return;
+
+        }
+
+        dest.n+=amount;
+
+        item.n-=amount;
+
+        if(item.n<=0)a[from.i]=null;
+
+    }else if(!dest){
+
+        b[to.i]={
+
+            ...item,
+
+            n:amount
+
+        };
+
+        item.n-=amount;
+
+        if(item.n<=0)a[from.i]=null;
+
+    }else{
+
+        if(split||!allowed(from,dest)){
+
+            notify('Выбери пустой слот');
+
+            return;
+
+        }
+
+        a[from.i]=dest;
+
+        b[to.i]=item;
+
+    }
+
+    moving=null;
+
+    reloadTask=null;
+
+    v12SplitPanel.style.display='none';
+
+    save();
+
+    refreshUI();
+
+};
+
+// ВЫБРАСЫВАНИЕ С СОХРАНЕНИЕМ ПРОЧНОСТИ
+
+const v12OldDropItem=dropItem;
+
+dropItem=function(x,z,type,n,metadata=null){
+
+    if(!metadata){
+
+        return v12OldDropItem(x,z,type,n);
+
+    }
+
+    const data={
+
+        ...metadata,
+
+        id:uid(),
+
+        x,z,type,n,
+
+        expires:Date.now()+300000
+
+    };
+
+    state.drops.push(data);
+
+    createPickup(data,true);
+
+};
+
+const v12OldPickup=pickupItem;
+
+pickupItem=function(r){
+
+    if(!UNIQUE.has(r.type)){
+
+        return v12OldPickup(r);
+
+    }
+
+    if(!v12PutItem({
+
+        type:r.type,
+
+        n:1,
+
+        durability:r.durability,
+
+        loaded:r.loaded
+
+    })){
+
+        notify('Инвентарь заполнен');
+
+        return;
+
+    }
+
+    state.drops=state.drops.filter(
+
+        d=>d.id!==r.id
+
+    );
+
+    removeWorld(r.object);
+
+    const index=pickups.indexOf(r);
+
+    if(index>=0)pickups.splice(index,1);
+
+    save();
+
+    refreshUI();
+
+    notify(NAMES[r.type]+' подобран');
+
+};
+
+dropInventoryItem=function(){
+
+    if(!moving||!['bag','hot'].includes(moving.zone)){
+
+        notify('Выбери предмет в инвентаре');
+
+        return;
+
+    }
+
+    const array=arrayFor(moving.zone);
+
+    const item=array?.[moving.i];
+
+    if(!item)return;
+
+    const amount=moving.split
+
+        ?Math.min(
+
+            item.n,
+
+            moving.amount||Math.ceil(item.n/2)
+
+        )
+
+        :item.n;
+
+    let x=camera.position.x-Math.sin(yaw)*1.2;
+
+    let z=camera.position.z-Math.cos(yaw)*1.2;
+
+    if(!canMove(x,z,.12)){
+
+        x=camera.position.x;
+
+        z=camera.position.z;
+
+    }
+
+    dropItem(
+
+        x,z,item.type,amount,
+
+        UNIQUE.has(item.type)?item:null
+
+    );
+
+    item.n-=amount;
+
+    if(item.n<=0){
+
+        array[moving.i]=null;
+
+    }
+
+    moving=null;
+
+    reloadTask=null;
+
+    heldAction=false;
+
+    v12SplitPanel.style.display='none';
+
+    save();
+
+    refreshUI();
+
+    notify('Предмет выброшен');
+
+};
+
+$('dropButton').onclick=dropInventoryItem;
+
+// УДАЛЕНИЕ ВАЛЯЮЩИХСЯ РЕСУРСОВ
+
+initLooseItems=function(){
+
+    state.drops=state.drops.filter(
+
+        d=>!d.expires||
+
+        d.expires>Date.now()
+
+    );
+
+    for(const data of state.drops){
+
+        createPickup(data,true);
+
+    }
+
+};
+
+// КУСТЫ ИГРОВОЙ КОНОПЛИ ДЛЯ ТКАНИ
+
+clothBushModel=function(g){
+
+    for(let i=0;i<7;i++){
+
+        const a=i*2.399;
+
+        const x=Math.cos(a)*.28;
+
+        const z=Math.sin(a)*.28;
+
+        rod(
+
+            g,
+
+            [0,0,0],
+
+            [x,.65,z],
+
+            .018,.009,
+
+            mat.leaf
+
+        );
+
+        for(let level=0;level<3;level++){
+
+            for(let k=0;k<3;k++){
+
+                const leafAngle=
+
+                    a+k*2.094+level*.7;
+
+                const leaf=sphere(
+
+                    g,
+
+                    mat.leaf,
+
+                    x+Math.cos(leafAngle)*.16,
+
+                    .28+level*.17,
+
+                    z+Math.sin(leafAngle)*.16,
+
+                    .055,.022,.21
+
+                );
+
+                leaf.rotation.y=
+
+                    -leafAngle+Math.PI/2;
+
+            }
+
+        }
+
+    }
+
+};
+
+const v12OldTargetName=targetName;
+
+targetName=function(t){
+
+    if(t?.type==='clothBush'){
+
+        return 'Конопля — ткань';
+
+    }
+
+    if(t?.crate?.id==='military-crate'){
+
+        return 'Военный ящик';
+
+    }
+
+    return v12OldTargetName(t);
+
+};
+
+// КОМПОНЕНТЫ ИЗ БОЧЕК
+
+const v12Components=[
+
+    'roadSign',
+
+    'pipe',
+
+    'propane',
+
+    'pistolBody'
+
+];
+
+function v12BarrelComponent(){
+
+    const roll=Math.random()*100;
+
+    if(roll<15)return 'roadSign';
+
+    if(roll<30)return 'pipe';
+
+    if(roll<40)return 'propane';
+
+    if(roll<45)return 'pistolBody';
+
+    return null;
+
+}
+
+// НОВАЯ СКОРОСТЬ ДОБЫЧИ
+
+const v12OldCollect=collectResource;
+
+collectResource=function(r){
+
+    if(!resources.includes(r)||r.hp<=0)return;
+
+    const item=state.hot[selected];
+
+    const tool=item?.type;
+
+    if(r.type==='clothBush'){
+
+        return v12OldCollect(r);
+
+    }
+
+    if(v12Broken(item)){
+
+        notify('Инструмент сломан');
+
+        return;
+
+    }
+
+    if(r.type==='barrel'){
+
+        if(
+
+            !GATHER_TOOLS.has(tool)||
+
+            tool==='starterRock'
+
+        ){
+
+            notify('Нужен топор или кирка');
+
+            return;
+
+        }
+
+        const oldHP=r.hp;
+
+        v12OldCollect(r);
+
+        if(oldHP!==r.hp){
+
+            v12Wear(item);
+
+        }
+
+        if(oldHP>0&&r.hp<=0){
+
+            const component=v12BarrelComponent();
+
+            if(component){
+
+                dropItem(
+
+                    r.object.position.x+.7,
+
+                    r.object.position.z,
+
+                    component,1
+
+                );
+
+                notify(
+
+                    'Выпал компонент: '+
+
+                    NAMES[component]
+
+                );
+
+            }
+
+        }
+
+        save();
+
+        refreshUI();
+
+        return;
+
+    }
+
+    const axe=
+
+        ['axe','metalAxe'].includes(tool);
+
+    const pick=
+
+        ['pick','metalPick'].includes(tool);
+
+    const starter=tool==='starterRock';
+
+    const allowedTool=
+
+        r.type==='wood'
+
+            ?axe||starter
+
+            :r.type==='stone'
+
+                ?pick||starter
+
+                :pick;
+
+    if(!allowedTool){
+
+        notify(
+
+            r.type==='wood'
+
+                ?'Нужен топор или стартовый камень'
+
+                :'Нужна кирка'
+
+        );
+
+        return;
+
+    }
+
+    const strength=starter
+
+        ?1
+
+        :['metalAxe','metalPick'].includes(tool)
+
+            ?5
+
+            :2;
+
+    const amount=Math.min(strength,r.hp);
+
+    const oldHP=r.hp;
+
+    const bonus=
+
+        r.type==='metal'&&r.hp<=amount;
+
+    const success=inventoryTransaction(()=>{
+
+        if(!addItem(r.type,amount))return false;
+
+        if(bonus&&!addItem('hqm',1))return false;
+
+        return true;
+
+    });
+
+    if(!success){
+
+        notify('Инвентарь заполнен');
+
+        return;
+
+    }
+
+    r.hp-=amount;
+
+    v12Wear(item);
+
+    swing=1;
+
+    sound('hit');
+
+    if(r.type==='wood'){
+
+        state.treeDamage[r.id]=r.hp;
+
+    }else{
+
+        r.node.hp=r.hp;
+
+    }
+
+    if(r.hp<=0){
+
+        if(r.type==='wood'){
+
+            fallTree(r);
+
+        }else{
+
+            createOreFragments(r,12);
+
+            destroyNode(r);
+
+        }
+
+    }else if(
+
+        oreTypes.has(r.type)&&
+
+        oldHP>r.maxHP/2&&
+
+        r.hp<=r.maxHP/2
+
+    ){
+
+        createOreFragments(r,8);
+
+        updateOreShape(r);
+
+    }
+
+    save();
+
+    refreshUI();
+
+    notify(
+
+        NAMES[r.type]+' +'+amount+
+
+        (bonus?'\nВК руда +1':'')
+
+    );
+
+};
+
+// МЕТАЛЛИЧЕСКАЯ БРОНЯ
+
+Object.assign(armorProtection,{
+
+    metalHelmet:2,
+
+    metalChest:6,
+
+    metalPants:4,
+
+    metalBoots:2
+
+});
+
+const v12OldAllowed=allowed;
+
+allowed=function(ref,item){
+
+    if(!item)return true;
+
+    if(ref.zone==='armor'){
+
+        return [
+
+            armorTypes[ref.i],
+
+            v12MetalArmor[ref.i]
+
+        ].includes(item.type)&&item.n===1;
+
+    }
+
+    if(ref.zone==='device'){
+
+        if(currentDevice?.kind==='anvil'){
+
+            return ref.i===0&&
+
+                !!v12Durability[item.type];
+
+        }
+
+        if(currentDevice?.kind==='recycler'){
+
+            return ref.i===0&&
+
+                v12Components.includes(item.type);
+
+        }
+
+    }
+
+    return v12OldAllowed(ref,item);
+
+};
+
+totalProtection=function(){
+
+    return state.armor.reduce(
+
+        (sum,item)=>sum+(
+
+            item&&!v12Broken(item)
+
+                ?armorProtection[item.type]||0
+
+                :0
+
+        ),
+
+        0
+
+    );
+
+};
+
+radiationProtection=function(){
+
+    return state.armor.filter(
+
+        item=>item&&!v12Broken(item)
+
+    ).length*25;
+
+};
+
+// ПРОЧНОСТЬ БРОНИ ПРИ ИГРОВОМ УРОНЕ
+
+const v12OldDamagePlayer=damagePlayer;
+
+damagePlayer=function(amount,source='normal'){
+
+    if(performance.now()<invulnerableUntil)return;
+
+    const equipped=state.armor;
+
+    v12OldDamagePlayer(amount,source);
+
+    if(
+
+        source!=='radiation'&&
+
+        !hungerDamage&&
+
+        equipped===state.armor
+
+    ){
+
+        for(const item of state.armor){
+
+            if(item&&!v12Broken(item)){
+
+                v12Wear(item);
+
+            }
+
+        }
+
+    }
+
+    save();
+
+    refreshUI();
+
+};
+
+// НОВЫЙ ВИД ПЕРСОНАЖА В ИНВЕНТАРЕ
+
+renderCharacter=function(){
+
+    const armor=state.armor;
+
+    function part(index,x,y,w,h){
+
+        const item=armor[index];
+
+        if(!item)return '';
+
+        return `
+
+            <svg x="${x}" y="${y}"
+            width="${w}" height="${h}"
+            viewBox="0 0 64 64"
+            opacity="${v12Broken(item)?.45:1}">
+
+                ${shapes[item.type]||''}
+
+            </svg>
+
+        `;
+
+    }
+
+    $('characterPreview').innerHTML=`
+
+        <svg viewBox="0 0 180 330">
+
+            <ellipse cx="90" cy="316"
+            rx="52" ry="7" fill="#131b12"/>
+
+            <rect x="66" y="17"
+            width="48" height="57"
+            rx="20" fill="#b6a184"/>
+
+            <rect x="79" y="68"
+            width="22" height="20"
+            fill="#ad9778"/>
+
+            <path d="M55 85H125L132 166L116 190H64L48 166Z"
+            fill="#727866"/>
+
+            <path d="M55 88L32 98L18 175L37 181L63 110Z
+            M125 88L148 98L162 175L143 181L117 110Z"
+            fill="#858b76"/>
+
+            <path d="M64 185H116L112 294H92L90 235L88 294H68Z"
+            fill="#646957"/>
+
+            <path d="M68 292H88V312H55V302Z
+            M92 292H112L125 302V312H92Z"
+            fill="#454940"/>
+
+            ${part(0,55,2,70,82)}
+
+            ${part(1,38,72,104,114)}
+
+            ${part(2,53,176,74,102)}
+
+            ${part(3,50,266,80,55)}
+
+        </svg>
+
+    `;
+
+};
+
+// РЕМОНТ ПРЕДМЕТОВ
+
+function v12RepairCost(type){
+
+    if(type==='starterRock'){
+
+        return {stone:2};
+
+    }
+
+    const recipe=RECIPES.find(
+
+        r=>r.type===type
+
+    );
+
+    if(!recipe)return null;
+
+    return Object.fromEntries(
+
+        Object.entries(recipe.cost).map(
+
+            ([key,value])=>[
+
+                key,
+
+                Math.ceil(value/2)
+
+            ]
+
+        )
+
+    );
+
+}
+
+function v12Repair(){
+
+    const item=currentDevice?.slots?.[0];
+
+    if(!item||!v12Durability[item.type]){
+
+        notify('Положи предмет в наковальню');
+
+        return;
+
+    }
+
+    v12Normalize(item);
+
+    if(item.durability>=v12Durability[item.type]){
+
+        notify('Прочность уже полная');
+
+        return;
+
+    }
+
+    const cost=v12RepairCost(item.type);
+
+    if(!cost)return;
+
+    for(const [type,n] of Object.entries(cost)){
+
+        if(count(type)<n){
+
+            notify('Недостаточно: '+NAMES[type]);
+
+            return;
+
+        }
+
+    }
+
+    for(const [type,n] of Object.entries(cost)){
+
+        take(type,n);
+
+    }
+
+    item.durability=v12Durability[item.type];
+
+    sound('hit');
+
+    save();
+
+    refreshUI();
+
+    notify('Предмет полностью отремонтирован');
+
+}
+
+// РЕЦЕПТЫ ПЕРЕРАБОТЧИКА
+
+const v12RecycleOutput={
+
+    roadSign:{
+
+        metalRefined:2,
+
+        scrap:2
+
+    },
+
+    pipe:{
+
+        metalRefined:2,
+
+        scrap:2
+
+    },
+
+    propane:{
+
+        metalRefined:10,
+
+        scrap:5
+
+    },
+
+    pistolBody:{
+
+        metalRefined:10,
+
+        scrap:5,
+
+        hqmRefined:1
+
+    }
+
+};
+
+function v12Recycle(){
+
+    const item=currentDevice?.slots?.[0];
+
+    const recipe=v12RecycleOutput[item?.type];
+
+    if(!recipe){
+
+        notify('Положи компонент');
+
+        return;
+
+    }
+
+    const success=inventoryTransaction(()=>{
+
+        for(const [type,n] of Object.entries(recipe)){
+
+            if(!addItem(type,n))return false;
+
+        }
+
+        return true;
+
+    });
+
+    if(!success){
+
+        notify('Инвентарь заполнен');
+
+        return;
+
+    }
+
+    item.n--;
+
+    if(item.n<=0){
+
+        currentDevice.slots[0]=null;
+
+    }
+
+    sound('hit');
+
+    save();
+
+    refreshUI();
+
+    notify(
+
+        'Переработано:\n'+
+
+        Object.entries(recipe).map(
+
+            ([type,n])=>NAMES[type]+' +'+n
+
+        ).join('\n')
+
+    );
+
+}
+
+// МОДЕЛИ НАКОВАЛЬНИ И ПЕРЕРАБОТЧИКА
+
+const v12OldObjectModel=objectModel;
+
+objectModel=function(type){
+
+    if(type==='anvil'){
+
+        const g=new THREE.Group();
+
+        box(
+
+            g,mat.wood,
+
+            0,.32,0,
+
+            .85,.64,.65
+
+        );
+
+        box(
+
+            g,mat.metalRefined,
+
+            0,.72,0,
+
+            .65,.16,.45
+
+        );
+
+        box(
+
+            g,mat.metalRefined,
+
+            0,.91,0,
+
+            .36,.3,.32
+
+        );
+
+        box(
+
+            g,mat.metalRefined,
+
+            0,1.12,0,
+
+            1.05,.19,.45
+
+        );
+
+        return g;
+
+    }
+
+    if(type==='recycler'){
+
+        const g=new THREE.Group();
+
+        const green=material(0x62774c,.2);
+
+        box(
+
+            g,green,
+
+            0,.65,0,
+
+            1.4,1.3,1
+
+        );
+
+        box(
+
+            g,mat.metalRefined,
+
+            0,1.43,0,
+
+            1.2,.25,.85
+
+        );
+
+        box(
+
+            g,mat.black,
+
+            0,1.57,0,
+
+            .85,.04,.55
+
+        );
+
+        box(
+
+            g,mat.black,
+
+            -.17,.8,.51,
+
+            .7,.4,.05
+
+        );
+
+        sphere(
+
+            g,material(0x98c652),
+
+            .48,.85,.53,
+
+            .07,.07,.025
+
+        );
+
+        return g;
+
+    }
+
+    return v12OldObjectModel(type);
+
+};
+
+const v12OldCreateDevice=createDevice;
+
+createDevice=function(data){
+
+    if(
+
+        data.kind==='anvil'||
+
+        data.kind==='recycler'
+
+    ){
+
+        data.slots??=emptySlots(1);
+
+    }
+
+    return v12OldCreateDevice(data);
+
+};
+
+// МЕНЮ НАКОВАЛЬНИ И ПЕРЕРАБОТЧИКА
+
+const v12OldOpenDevice=openDevice;
+
+openDevice=function(data){
+
+    if(!['anvil','recycler'].includes(data.kind)){
+
+        v12OldOpenDevice(data);
+
+        // ПЕРЕНОС ВЕЩЕЙ ИЗ СУНДУКОВ
+        // С СОХРАНЕНИЕМ ПРОЧНОСТИ
+
+        const takeAll=$('takeAll');
+
+        if(takeAll&&data.slots){
+
+            takeAll.onclick=()=>{
+
+                for(let i=0;i<data.slots.length;i++){
+
+                    const item=data.slots[i];
+
+                    if(!item)continue;
+
+                    if(UNIQUE.has(item.type)){
+
+                        if(v12PutItem(item)){
+
+                            data.slots[i]=null;
+
+                        }
+
+                    }else{
+
+                        const n=Math.min(
+
+                            item.n,
+
+                            room(item.type)
+
+                        );
+
+                        if(n<=0)continue;
+
+                        addItem(item.type,n);
+
+                        item.n-=n;
+
+                        if(item.n<=0){
+
+                            data.slots[i]=null;
+
+                        }
+
+                    }
+
+                }
+
+                save();
+
+                refreshUI();
+
+            };
+
+        }
+
+        return;
+
+    }
+
+    currentDevice=data;
+
+    openInventory(true);
+
+    const panel=$('devicePanel');
+
+    panel.classList.add('open');
+
+    panel.innerHTML=`
+
+        <div class="subtitle">
+
+            ${NAMES[data.kind]}
+
+        </div>
+
+        <div id="v12DeviceSlot"
+
+        class="slotGrid"
+
+        style="grid-template-columns:90px">
+
+        </div>
+
+        <div id="v12DeviceInfo"
+
+        style="padding:10px;color:#d9cfad">
+
+        </div>
+
+        <button id="v12DeviceAction">
+
+            ${data.kind==='anvil'
+
+                ?'ОТРЕМОНТИРОВАТЬ'
+
+                :'ПЕРЕРАБОТАТЬ'}
+
+        </button>
+
+    `;
+
+    $('v12DeviceAction').onclick=
+
+        data.kind==='anvil'
+
+            ?v12Repair
+
+            :v12Recycle;
+
+    changeTab('bag');
+
+};
+
+const v12OldRefreshUI=refreshUI;
+
+refreshUI=function(){
+
+    v12OldRefreshUI();
+
+    if(!inventoryOpen)return;
+
+    if(
+
+        !currentDevice||
+
+        !['anvil','recycler'].includes(
+
+            currentDevice.kind
+
+        )
+
+    )return;
+
+    if(!$('v12DeviceSlot'))return;
+
+    drawSlots('v12DeviceSlot','device',1);
+
+    const item=currentDevice.slots[0];
+
+    const info=$('v12DeviceInfo');
+
+    if(!item){
+
+        info.textContent='Перенеси предмет в слот';
+
+        return;
+
+    }
+
+    if(currentDevice.kind==='anvil'){
+
+        const cost=v12RepairCost(item.type);
+
+        info.textContent=
+
+            'Прочность: '+item.durability+
+
+            '/'+v12Durability[item.type]+
+
+            ' | Ремонт: '+
+
+            Object.entries(cost||{}).map(
+
+                ([t,n])=>NAMES[t]+' '+n
+
+            ).join(', ');
+
+    }else{
+
+        info.textContent=
+
+            'Получишь: '+
+
+            Object.entries(
+
+                v12RecycleOutput[item.type]||{}
+
+            ).map(
+
+                ([t,n])=>NAMES[t]+' '+n
+
+            ).join(', ');
+
+    }
+
+};
+
+// ИГРОВОЙ БОЕЗАПАС ХРАНИТСЯ
+// В КАЖДОМ ПРЕДМЕТЕ ОТДЕЛЬНО
+
+GAME_WEAPONS.ak={
+
+    capacity:30,
+
+    ammo:'rifleAmmo',
+
+    reloadTime:3
+
+};
+
+loadedAmmo=function(type){
+
+    const item=state.hot[selected];
+
+    if(item?.type!==type)return 0;
+
+    return Math.min(
+
+        GAME_WEAPONS[type]?.capacity||0,
+
+        Math.max(0,item.loaded||0)
+
+    );
+
+};
+
+spendGameCharge=function(type){
+
+    const item=state.hot[selected];
+
+    if(reloadTask||item?.type!==type)return false;
+
+    if(v12Broken(item)){
+
+        notify('Предмет сломан');
+
+        return false;
+
+    }
+
+    if(loadedAmmo(type)<=0){
+
+        sound('empty');
+
+        notify('Нажми R для перезарядки');
+
+        return false;
+
+    }
+
+    item.loaded--;
+
+    v12Wear(item);
+
+    sound('shot');
+
+    save();
+
+    return true;
+
+};
+
+const v12OldStartReload=startReload;
+
+startReload=function(){
+
+    if(v12Broken(state.hot[selected])){
+
+        notify('Предмет нужно отремонтировать');
+
+        return;
+
+    }
+
+    return v12OldStartReload();
+
+};
+
+reloadButton.onclick=startReload;
+
+updateReload=function(dt){
+
+    if(!reloadTask)return;
+
+    const task=reloadTask;
+
+    const item=state.hot[selected];
+
+    if(
+
+        selected!==task.slot||
+
+        item?.type!==task.type||
+
+        v12Broken(item)
+
+    ){
+
+        reloadTask=null;
+
+        return;
+
+    }
+
+    task.left-=dt;
+
+    if(task.left>0)return;
+
+    const config=GAME_WEAPONS[task.type];
+
+    const n=Math.min(
+
+        config.capacity-loadedAmmo(task.type),
+
+        count(config.ammo)
+
+    );
+
+    if(n>0&&take(config.ammo,n)){
+
+        item.loaded=loadedAmmo(task.type)+n;
+
+        sound('reload');
+
+        save();
+
+        refreshUI();
+
+    }
+
+    reloadTask=null;
+
+};
+
+// СТИЛИЗОВАННАЯ ИГРОВАЯ МОДЕЛЬ АК
+
+function v12AKModel(){
+
+    const g=new THREE.Group();
+
+    box(
+
+        g,toolMetalMat,
+
+        0,.14,-.15,
+
+        .15,.19,.65
+
+    );
+
+    box(
+
+        g,toolWoodMat,
+
+        0,.13,.28,
+
+        .17,.18,.29
+
+    );
+
+    box(
+
+        g,toolWoodMat,
+
+        0,.13,-.48,
+
+        .18,.19,.24
+
+    );
+
+    box(
+
+        g,mat.black,
+
+        0,-.07,-.17,
+
+        .12,.29,.18
+
+    );
+
+    hand(
+
+        g,0,-.11,.03,-.12
+
+    );
+
+    return g;
+
+}
+
+const v12OldHeldItemModel=heldItemModel;
+
+heldItemModel=function(type){
+
+    if(type==='ak'){
+
+        return v12AKModel();
+
+    }
+
+    if(type==='starterRock'){
+
+        const g=new THREE.Group();
+
+        const rock=mesh(
+
+            rockGeo,mat.stone,
+
+            0,.13,-.02,g
+
+        );
+
+        rock.scale.set(.16,.12,.15);
+
+        hand(g,0,-.07,.08,-.2);
+
+        return g;
+
+    }
+
+    return v12OldHeldItemModel(type);
+
+};
+
+// НОВАЯ ВЫШКА
+
+const v12Tower={
+
+    x:-300,
+
+    z:260,
+
+    y:0,
+
+    top:0
+
+};
+
+v12Tower.y=height(
+
+    v12Tower.x,
+
+    v12Tower.z
+
+);
+
+v12Tower.top=v12Tower.y+7;
+
+const v12RampStart=height(
+
+    v12Tower.x-22,
+
+    v12Tower.z
+
+);
+
+const v12OldReservedLand=reservedLand;
+
+reservedLand=function(x,z,r=0){
+
+    if(
+
+        Math.abs(x-v12Tower.x)<26+r&&
+
+        Math.abs(z-v12Tower.z)<20+r
+
+    ){
+
+        return true;
+
+    }
+
+    return v12OldReservedLand(x,z,r);
+
+};
+
+const v12OldWalkingHeight=walkingHeight;
+
+walkingHeight=function(x,z){
+
+    let y=v12OldWalkingHeight(x,z);
+
+    const lx=x-v12Tower.x;
+
+    const lz=z-v12Tower.z;
+
+    // ПЛОЩАДКА ВЫШКИ
+
+    if(
+
+        Math.abs(lx)<=4&&
+
+        Math.abs(lz)<=4
+
+    ){
+
+        // ВЕРХНЯЯ ПЛОЩАДКА
+        // ДОСТУПНА ПРИ ПОДЪЁМЕ
+
+        if(feetY>v12Tower.top-1){
+
+            y=Math.max(y,v12Tower.top);
+
+        }
+
+    }
+
+    // ИГРОВОЙ ПАНДУС
+
+    if(
+
+        lx>=-22&&lx<=-4&&
+
+        Math.abs(lz)<=1.35
+
+    ){
+
+        const p=(lx+22)/18;
+
+        y=Math.max(
+
+            y,
+
+            v12RampStart+
+
+            (v12Tower.top-v12RampStart)*p
+
+        );
+
+    }
+
+    return y;
+
+};
+
+function v12CreateTower(){
+
+    const g=new THREE.Group();
+
+    g.position.set(
+
+        v12Tower.x,
+
+        v12Tower.y,
+
+        v12Tower.z
+
+    );
+
+    scene.add(g);
+
+    // ОПОРЫ
+
+    for(const x of [-3.6,3.6]){
+
+        for(const z of [-3.6,3.6]){
+
+            box(
+
+                g,mat.metalRefined,
+
+                x,3.5,z,
+
+                .25,7,.25
+
+            );
+
+            collider(
+
+                v12Tower.x+x,
+
+                v12Tower.z+z,
+
+                .35,.35
+
+            );
+
+        }
+
+    }
+
+    // ВЕРХНЯЯ ПЛОЩАДКА
+
+    box(
+
+        g,mat.metalRefined,
+
+        0,6.85,0,
+
+        8,.3,8
+
+    );
+
+    // КРЫША
+
+    box(
+
+        g,stationRoofMat,
+
+        0,10,0,
+
+        8.3,.2,8.3
+
+    );
+
+    for(const x of [-3.8,3.8]){
+
+        for(const z of [-3.8,3.8]){
+
+            box(
+
+                g,mat.metalRefined,
+
+                x,8.5,z,
+
+                .16,3,.16
+
+            );
+
+        }
+
+    }
+
+    // ПОДЪЁМ НА ВЫШКУ
+
+    const rise=
+
+        v12Tower.top-v12RampStart;
+
+    const length=Math.hypot(18,rise);
+
+    const ramp=box(
+
+        g,mat.metalRefined,
+
+        -13,
+
+        (v12RampStart+v12Tower.top)/2-
+
+        v12Tower.y-.12,
+
+        0,
+
+        length,.24,2.7
+
+    );
+
+    ramp.rotation.z=Math.atan2(rise,18);
+
+    worldObjects.push(g);
+
+    g.traverse(o=>{
+
+        if(o.isMesh){
+
+            buildingMeshes.push(o);
+
+        }
+
+    });
+
+}
+
+// РАДИАЦИЯ ВОЗЛЕ ВЫШКИ
+
+const v12OldRadiationZone=inRadiationZone;
+
+inRadiationZone=function(){
+
+    return v12OldRadiationZone()||
+
+        Math.hypot(
+
+            camera.position.x-v12Tower.x,
+
+            camera.position.z-v12Tower.z
+
+        )<25;
+
+};
+
+// ВОЕННЫЙ ЯЩИК
+
+const v12MilitaryCrate={
+
+    id:'military-crate',
+
+    x:v12Tower.x+1.5,
+
+    z:v12Tower.z+1.5,
+
+    object:null,
+
+    loot:15
+
+};
+
+function v12SpawnMilitaryCrate(){
+
+    if(v12MilitaryCrate.object)return;
+
+    if(
+
+        Date.now()<
+
+        (state.stationReady['military-crate']||0)
+
+    )return;
+
+    if(state.v12MilitaryBonus==null){
+
+        state.v12MilitaryBonus=
+
+            Math.random()<.08;
+
+    }
+
+    v12MilitaryCrate.loot=15;
+
+    spawnStationCrate(v12MilitaryCrate);
+
+    if(v12MilitaryCrate.object){
+
+        v12MilitaryCrate.object.position.y=
+
+            v12Tower.top+.08;
+
+        if(v12MilitaryCrate.col){
+
+            v12MilitaryCrate.col.active=false;
+
+        }
+
+        v12MilitaryCrate.object.updateMatrixWorld(true);
+
+    }
+
+    save();
+
+}
+
+// КОМПОНЕНТЫ В ОБЫЧНЫХ ЯЩИКАХ
+
+const v12OldOpenCrate=openStationCrate;
+
+openStationCrate=function(crate){
+
+    if(crate.id==='military-crate'){
+
+        if(!crate.object)return;
+
+        const success=inventoryTransaction(()=>{
+
+            if(!addItem('scrap',15))return false;
+
+            if(
+
+                state.v12MilitaryBonus&&
+
+                !addItem('rifleBody',1)
+
+            )return false;
+
+            return true;
+
+        });
+
+        if(!success){
+
+            notify('Инвентарь заполнен');
+
+            return;
+
+        }
+
+        removeWorld(crate.object);
+
+        crate.object=null;
+
+        const bonus=state.v12MilitaryBonus;
+
+        state.v12MilitaryBonus=null;
+
+        state.stationReady[crate.id]=
+
+            Date.now()+1200000;
+
+        save();
+
+        refreshUI();
+
+        notify(
+
+            'Скрап +15'+
+
+            (bonus?'\nКорпус АК +1':'')
+
+        );
+
+        return;
+
+    }
+
+    const existed=!!crate.object;
+
+    v12OldOpenCrate(crate);
+
+    if(
+
+        existed&&
+
+        !crate.object&&
+
+        Math.random()<.02
+
+    ){
+
+        const type=v12Components[
+
+            Math.floor(
+
+                Math.random()*v12Components.length
+
+            )
+
+        ];
+
+        if(!addItem(type,1)){
+
+            dropItem(crate.x,crate.z,type,1);
+
+        }
+
+        save();
+
+        refreshUI();
+
+        notify('Дополнительный компонент: '+NAMES[type]);
+
+    }
+
+};
+
+const v12OldUpdateStation=updateStation;
+
+updateStation=function(){
+
+    v12OldUpdateStation();
+
+    v12SpawnMilitaryCrate();
+
+};
+
+// ==================================================
+// ИГРОВЫЕ NPC
+// ==================================================
+
+const v12Bots=[];
+
+const v12BotDefinitions=[];
+
+for(let i=0;i<8;i++){
+
+    v12BotDefinitions.push({
+
+        id:'road-bot-'+i,
+
+        zone:'road',
+
+        armored:false,
+
+        respawn:600000
+
+    });
+
+}
+
+for(let i=0;i<2;i++){
+
+    v12BotDefinitions.push({
+
+        id:'station-bot-'+i,
+
+        zone:'station',
+
+        armored:false,
+
+        respawn:600000
+
+    });
+
+}
+
+for(let i=0;i<4;i++){
+
+    v12BotDefinitions.push({
+
+        id:'tower-bot-'+i,
+
+        zone:'tower',
+
+        armored:true,
+
+        respawn:900000
+
+    });
+
+}
+
+// СТИЛИЗОВАННАЯ МОДЕЛЬ NPC
+
+function v12BotModel(armored){
+
+    const g=new THREE.Group();
+
+    const bodyMat=material(0x656e58);
+
+    const armorMat=armored
+
+        ?mat.wood
+
+        :bodyMat;
+
+    sphere(
+
+        g,mat.skin,
+
+        0,1.66,0,
+
+        .15,.18,.14
+
+    );
+
+    box(
+
+        g,armorMat,
+
+        0,1.2,0,
+
+        .43,.58,.25
+
+    );
+
+    if(armored){
+
+        box(
+
+            g,mat.wood,
+
+            0,1.81,0,
+
+            .34,.16,.3
+
+        );
+
+        for(const x of [-.14,0,.14]){
+
+            box(
+
+                g,mat.bark,
+
+                x,1.2,-.14,
+
+                .07,.53,.07
+
+            );
+
+        }
+
+    }
+
+    const legs=[];
+
+    for(const x of [-.13,.13]){
+
+        const leg=new THREE.Group();
+
+        leg.position.set(x,.9,0);
+
+        g.add(leg);
+
+        box(
+
+            leg,armorMat,
+
+            0,-.36,0,
+
+            .18,.72,.19
+
+        );
+
+        box(
+
+            leg,mat.black,
+
+            0,-.79,-.05,
+
+            .2,.14,.27
+
+        );
+
+        legs.push(leg);
+
+        box(
+
+            g,armorMat,
+
+            x*2,1.17,-.07,
+
+            .14,.46,.16
+
+        );
+
+    }
+
+    // УСЛОВНОЕ ОТОБРАЖЕНИЕ ИГРОВОГО ПРЕДМЕТА
+
+    box(
+
+        g,mat.metalRefined,
+
+        .19,1.2,-.3,
+
+        .12,.13,armored?.5:.25
+
+    );
+
+    return {g,legs};
+
+}
+
+function v12SpawnBot(def){
+
+    if(v12Bots.some(b=>b.id===def.id))return;
+
+    const model=v12BotModel(def.armored);
+
+    const angle=Math.random()*Math.PI*2;
+
+    const z=(Math.random()-.5)*900;
+
+    const bot={
+
+        ...def,
+
+        kind:'animal',
+
+        npc:true,
+
+        object:model.g,
+
+        legs:model.legs,
+
+        hp:100,
+
+        maxHP:100,
+
+        config:{
+
+            name:def.armored
+
+                ?'Бронированный NPC'
+
+                :'NPC-охранник'
+
+        },
+
+        angle,
+
+        roadZ:z,
+
+        direction:Math.random()<.5?-1:1,
+
+        phase:0,
+
+        cooldown:4,
+
+        burstLeft:0
+
+    };
+
+    let x;
+
+    let pz;
+
+    if(def.zone==='road'){
+
+        pz=z;
+
+        x=roadX(z)+2;
+
+    }else{
+
+        const center=def.zone==='tower'
+
+            ?v12Tower
+
+            :STATION;
+
+        const radius=def.zone==='tower'?13:23;
+
+        x=center.x+Math.cos(angle)*radius;
+
+        pz=center.z+Math.sin(angle)*radius;
+
+    }
+
+    model.g.position.set(
+
+        x,height(x,pz),pz
+
+    );
+
+    scene.add(model.g);
+
+    bindTarget(model.g,bot);
+
+    worldObjects.push(model.g);
+
+    v12Bots.push(bot);
+
+}
+
+// ВЫПАДЕНИЕ ЛУТА NPC
+
+function v12DamageBot(bot,amount){
+
+    if(!v12Bots.includes(bot))return;
+
+    bot.hp=Math.max(0,bot.hp-amount);
+
+    if(bot.hp>0){
+
+        notify(
+
+            bot.config.name+
+
+            ' '+bot.hp+'/100 HP'
+
+        );
+
+        return;
+
+    }
+
+    const p=bot.object.position;
+
+    const scrap=bot.armored
+
+        ?12
+
+        :10+Math.floor(Math.random()*6);
+
+    const ammo=bot.armored
+
+        ?5+Math.floor(Math.random()*3)
+
+        :1+Math.floor(Math.random()*3);
+
+    dropItem(
+
+        p.x,p.z,
+
+        'scrap',scrap
+
+    );
+
+    dropItem(
+
+        p.x+.5,p.z,
+
+        bot.armored?'rifleAmmo':'ammo',
+
+        ammo
+
+    );
+
+    state.v12BotReady[bot.id]=
+
+        Date.now()+bot.respawn;
+
+    removeWorld(bot.object);
+
+    v12Bots.splice(
+
+        v12Bots.indexOf(bot),1
+
+    );
+
+    save();
+
+    notify('Скрап +'+scrap+'\nБоезапас +'+ammo);
+
+}
+
+const v12OldDamageAnimal=damageAnimal;
+
+damageAnimal=function(target,amount){
+
+    if(target?.npc){
+
+        return v12DamageBot(target,amount);
+
+    }
+
+    return v12OldDamageAnimal(target,amount);
+
+};
+
+// ПАТРУЛЬ И УСЛОВНЫЕ ИГРОВЫЕ АТАКИ NPC
+
+function v12UpdateBots(dt){
+
+    const now=Date.now();
+
+    for(const def of v12BotDefinitions){
+
+        if(
+
+            now>=(state.v12BotReady[def.id]||0)&&
+
+            !v12Bots.some(b=>b.id===def.id)
+
+        ){
+
+            v12SpawnBot(def);
+
+        }
+
+    }
+
+    for(const bot of [...v12Bots]){
+
+        const p=bot.object.position;
+
+        const oldX=p.x;
+
+        const oldZ=p.z;
+
+        const distance=Math.hypot(
+
+            p.x-camera.position.x,
+
+            p.z-camera.position.z
+
+        );
+
+        const detected=
+
+            distance<35&&
+
+            !wallBlocks(
+
+                p.x,p.z,
+
+                camera.position.x,
+
+                camera.position.z
+
+            );
+
+        if(!detected){
+
+            bot.burstLeft=0;
+
+            bot.cooldown=Math.max(1,bot.cooldown);
+
+            if(bot.zone==='road'){
+
+                bot.roadZ+=bot.direction*1.7*dt;
+
+                if(Math.abs(bot.roadZ)>490){
+
+                    bot.roadZ=
+
+                        Math.sign(bot.roadZ)*490;
+
+                    bot.direction*=-1;
+
+                }
+
+                p.z=bot.roadZ;
+
+                p.x=roadX(p.z)+2;
+
+            }else{
+
+                bot.angle+=dt*.065;
+
+                const c=bot.zone==='tower'
+
+                    ?v12Tower
+
+                    :STATION;
+
+                const radius=bot.zone==='tower'
+
+                    ?13
+
+                    :23;
+
+                p.x=c.x+Math.cos(bot.angle)*radius;
+
+                p.z=c.z+Math.sin(bot.angle)*radius;
+
+            }
+
+            bot.object.rotation.y=Math.atan2(
+
+                oldX-p.x,
+
+                oldZ-p.z
+
+            );
+
+        }else{
+
+            // УРОН ПРИ ОБНАРУЖЕНИИ В ИГРЕ
+
+            bot.object.rotation.y=Math.atan2(
+
+                p.x-camera.position.x,
+
+                p.z-camera.position.z
+
+            );
+
+            bot.cooldown-=dt;
+
+            if(bot.cooldown<=0){
+
+                if(bot.armored){
+
+                    if(bot.burstLeft<=0){
+
+                        bot.burstLeft=5;
+
+                    }
+
+                    damagePlayer(8);
+
+                    sound('shot');
+
+                    bot.burstLeft--;
+
+                    bot.cooldown=
+
+                        bot.burstLeft>0?.5:7;
+
+                }else{
+
+                    damagePlayer(15);
+
+                    sound('shot');
+
+                    bot.cooldown=4;
+
+                }
+
+            }
+
+        }
+
+        p.y=height(p.x,p.z);
+
+        const movingBot=
+
+            Math.hypot(
+
+                p.x-oldX,
+
+                p.z-oldZ
+
+            )>.001;
+
+        bot.phase+=dt*7;
+
+        bot.legs.forEach((leg,i)=>{
+
+            leg.rotation.x=movingBot
+
+                ?Math.sin(
+
+                    bot.phase+i*Math.PI
+
+                )*.45
+
+                :0;
+
+        });
+
+    }
+
+}
+
+// ИГРОВЫЕ ОЧКИ УРОНА
+
+let v12LastAK=0;
+
+gameShot=function(type){
+
+    if(!canControl())return;
+
+    const item=state.hot[selected];
+
+    if(!item||v12Broken(item)){
+
+        notify('Предмет сломан');
+
+        return;
+
+    }
+
+    if(type==='ak'){
+
+        if(performance.now()-v12LastAK<180){
+
+            return;
+
+        }
+
+        v12LastAK=performance.now();
+
+    }
+
+    if(type==='bow'){
+
+        if(!take('arrow',1)){
+
+            notify('Нет стрел');
+
+            return;
+
+        }
+
+        v12Wear(item);
+
+        sound('bow');
+
+    }else{
+
+        if(!spendGameCharge(type))return;
+
+    }
+
+    swing=1;
+
+    const target=getTarget(45);
+
+    if(target?.npc){
+
+        const damageTable=target.armored
+
+            ?{
+
+                bow:3,
+
+                nailgun:4,
+
+                revolver:7,
+
+                ak:10
+
+            }
+
+            :{
+
+                bow:6,
+
+                nailgun:13,
+
+                revolver:22,
+
+                ak:24
+
+            };
+
+        damageAnimal(
+
+            target,
+
+            damageTable[type]||0
+
+        );
+
+    }else if(target?.kind==='animal'){
+
+        const damage=
+
+            type==='bow'
+
+                ?target.config.bowDamage
+
+                :type==='nailgun'
+
+                    ?target.config.nailDamage
+
+                    :type==='revolver'
+
+                        ?18
+
+                        :15;
+
+        damageAnimal(target,damage);
+
+    }
+
+    save();
+
+    refreshUI();
+
+};
+
+// УДЕРЖАНИЕ ИГРОВОЙ КНОПКИ
+
+const v12OldActionDown=actionDown;
+
+actionDown=function(){
+
+    if(v12Broken(state.hot[selected])){
+
+        notify('Предмет нужно отремонтировать');
+
+        return;
+
+    }
+
+    v12OldActionDown();
+
+    if(selectedItem()==='ak'&&canControl()){
+
+        heldAction=true;
+
+        actionItem='ak';
+
+        actionSlot=selected;
+
+    }
+
+};
+
+const v12OldUpdateHeldAction=updateHeldAction;
+
+updateHeldAction=function(){
+
+    if(
+
+        heldAction&&
+
+        actionItem==='ak'
+
+    ){
+
+        if(
+
+            !canControl()||
+
+            selectedItem()!=='ak'||
+
+            selected!==actionSlot||
+
+            reloadTask||
+
+            v12Broken(state.hot[selected])||
+
+            loadedAmmo('ak')<=0
+
+        ){
+
+            heldAction=false;
+
+            return;
+
+        }
+
+        gameShot('ak');
+
+        return;
+
+    }
+
+    if(v12Broken(state.hot[selected])){
+
+        heldAction=false;
+
+        return;
+
+    }
+
+    v12OldUpdateHeldAction();
+
+};
+
+// ИЗНОС ПРИ ИГРОВОМ ДЕЙСТВИИ
+
+const v12OldPerformAction=performAction;
+
+performAction=function(repeated=false){
+
+    const item=state.hot[selected];
+
+    if(v12Broken(item)){
+
+        heldAction=false;
+
+        notify('Предмет сломан');
+
+        return;
+
+    }
+
+    const tool=item?.type;
+
+    const hit=
+
+        !repeated&&
+
+        GATHER_TOOLS.has(tool)&&
+
+        performance.now()-lastAction>=450
+
+            ?getTarget(4.5)
+
+            :null;
+
+    v12OldPerformAction(repeated);
+
+    if(hit?.kind==='animal'){
+
+        v12Wear(item);
+
+        save();
+
+        refreshUI();
+
+    }
+
+};
+
+// СТАРТОВЫЙ КАМЕНЬ ПОСЛЕ ВОЗРОЖДЕНИЯ
+
+const v12OldRespawn=respawn;
+
+respawn=function(){
+
+    v12OldRespawn();
+
+    state.v12StarterGiven=false;
+
+    v12GiveStarter();
+
+};
+
+// НОВАЯ ТОЧКА НА КАРТЕ
+
+const v12OldDrawMap=drawMap;
+
+drawMap=function(){
+
+    v12OldDrawMap();
+
+    const c=mapCtx;
+
+    const scale=
+
+        Math.min(
+
+            mapCanvas.width,
+
+            mapCanvas.height
+
+        )/MAP_SIZE*mapZoom;
+
+    const focusX=
+
+        mapZoom===1?0:camera.position.x;
+
+    const focusZ=
+
+        mapZoom===1?0:camera.position.z;
+
+    const x=mapCanvas.width/2+
+
+        (v12Tower.x-focusX)*scale;
+
+    const y=mapCanvas.height/2+
+
+        (v12Tower.z-focusZ)*scale;
+
+    c.fillStyle='#c9a9e1';
+
+    c.fillRect(x-5,y-5,10,10);
+
+    c.font='bold 13px Arial';
+
+    c.fillText('ВЫШКА',x+8,y);
+
+};
+
+// ЗАПУСК НОВЫХ ОБЪЕКТОВ
+
+const v12OldInitLandscape=initLandscape;
+
+initLandscape=function(){
+
+    v12CreateTower();
+
+    v12OldInitLandscape();
+
+    state.v12Recycler??={
+
+        id:'station-recycler',
+
+        kind:'recycler',
+
+        x:STATION.x-17,
+
+        z:STATION.z-4,
+
+        rotation:0,
+
+        slots:emptySlots(1)
+
+    };
+
+    createDevice(state.v12Recycler);
+
+    v12GiveStarter();
+
+    v12UpdateBots(0);
+
+};
+
+// ОБНОВЛЕНИЕ НОВЫХ МЕХАНИК
+
+const v12OldUpdateDevices=updateDevices;
+
+updateDevices=function(dt,time){
+
+    v12OldUpdateDevices(dt,time);
+
+    v12UpdateBots(dt);
+
+    v12GiveStarter();
+
+};
+
+// МОДЕЛИ НОВЫХ ПРЕДМЕТОВ НА ЗЕМЛЕ
+
+const v12OldItemModel=itemModel;
+
+itemModel=function(type,g){
+
+    if(type==='starterRock'){
+
+        const o=mesh(
+
+            rockGeo,mat.stone,
+
+            0,.12,0,g
+
+        );
+
+        o.scale.set(.19,.14,.17);
+
+        return;
+
+    }
+
+    if(
+
+        v12Components.includes(type)||
+
+        type==='rifleBody'
+
+    ){
+
+        box(
+
+            g,
+
+            type==='propane'
+
+                ?mat.rust
+
+                :mat.metalRefined,
+
+            0,.12,0,
+
+            .3,.24,.2
+
+        );
+
+        return;
+
+    }
+
+    if(v12MetalArmor.includes(type)){
+
+        box(
+
+            g,mat.metalRefined,
+
+            0,.12,0,
+
+            .3,.18,.25
+
+        );
+
+        return;
+
+    }
+
+    return v12OldItemModel(type,g);
+
+};
+
+}
+
+// ==================================================
+// RUST ISLAND V12 — КОНЕЦ ОБНОВЛЕНИЯ
+// ==================================================
 
 const previousItemModel=itemModel;
 
