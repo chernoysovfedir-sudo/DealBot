@@ -4,433 +4,527 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>RUST ISLAND V7</title>
+<title>RUST ISLAND V8</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
-* {
-    box-sizing: border-box;
-    user-select: none;
+*{
+    box-sizing:border-box;
+    user-select:none;
 }
 
-body {
-    margin: 0;
-    overflow: hidden;
-    background: #111810;
-    color: #eee;
-    font-family: Arial, sans-serif;
-    touch-action: none;
+body{
+    margin:0;
+    overflow:hidden;
+    background:#141a13;
+    color:#eee;
+    font-family:Arial,sans-serif;
 }
 
-canvas.game {
-    position: fixed;
-    inset: 0;
-    display: block;
+canvas.game{
+    position:fixed;
+    inset:0;
+    display:block;
+    touch-action:none;
 }
 
-button {
-    padding: 10px;
-    color: white;
-    background: #373e32;
-    border: 1px solid #77816c;
-    cursor: pointer;
-    font-weight: bold;
+button{
+    padding:11px;
+    background:#394333;
+    color:#fff;
+    border:1px solid #748266;
+    cursor:pointer;
+    font-weight:bold;
+    touch-action:manipulation;
 }
 
-button:hover {
-    background: #505b45;
+button:hover{
+    background:#536346;
 }
 
-button:active {
-    background: #a76640;
+button:active{
+    background:#a66c40;
 }
 
-#logo {
-    position: fixed;
-    top: 15px;
-    left: 15px;
-    font-size: 21px;
-    font-weight: 900;
-    letter-spacing: 2px;
-    color: #e97c51;
-    text-shadow: 2px 2px black;
-    pointer-events: none;
+#mainMenu{
+    position:fixed;
+    inset:0;
+    z-index:300;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(
+        90deg,#10160fd9,#17201655
+    );
 }
 
-#worldTime {
-    position: fixed;
-    top: 45px;
-    left: 15px;
-    font-size: 14px;
-    text-shadow: 1px 2px black;
-    pointer-events: none;
+.menuBox{
+    width:min(90%,370px);
+    padding:28px;
+    background:#141b13ed;
+    border:1px solid #64725a;
+    box-shadow:0 15px 70px #0008;
 }
 
-#inventoryButton {
-    position: fixed;
-    top: 15px;
-    right: 15px;
+.menuBox h1{
+    font-size:36px;
+    margin:0;
+    color:#e67c4e;
+    letter-spacing:3px;
 }
 
-#crosshair {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%,-50%);
-    font-size: 24px;
-    text-shadow: 1px 2px black;
-    pointer-events: none;
+.menuBox p{
+    color:#b7c5aa;
+    font-size:13px;
+    letter-spacing:2px;
+    margin-bottom:30px;
 }
 
-#target {
-    position: fixed;
-    top: 55%;
-    width: 100%;
-    text-align: center;
-    font-size: 14px;
-    font-weight: bold;
-    text-shadow: 1px 2px black;
-    pointer-events: none;
+.menuBox button{
+    width:100%;
+    margin:5px 0;
+    min-height:50px;
 }
 
-#message {
-    position: fixed;
-    right: 15px;
-    top: 20%;
-    background: #19251be8;
-    border-left: 3px solid #8db86a;
-    color: #b8ef96;
-    padding: 12px;
-    z-index: 150;
-    white-space: pre-line;
-    pointer-events: none;
-    transition: opacity .3s;
+#play{
+    background:#61794b;
 }
 
-#health {
-    position: fixed;
-    bottom: 35px;
-    left: 15px;
-    width: 175px;
-    padding: 10px;
-    background: #171e17df;
+#logo{
+    position:fixed;
+    left:15px;
+    top:15px;
+    font-weight:900;
+    font-size:21px;
+    letter-spacing:2px;
+    color:#e67b4e;
+    text-shadow:2px 2px black;
+    pointer-events:none;
 }
 
-#healthTrack {
-    height: 13px;
-    margin-top: 6px;
-    background: #472c25;
+#worldTime{
+    position:fixed;
+    left:15px;
+    top:45px;
+    font-size:13px;
+    text-shadow:1px 2px black;
+    pointer-events:none;
 }
 
-#healthFill {
-    height: 100%;
-    width: 100%;
-    background: #7cb957;
-    transition: width .2s;
+#inventoryButton{
+    position:fixed;
+    right:15px;
+    top:15px;
 }
 
-#damageFlash {
-    position: fixed;
-    inset: 0;
-    box-shadow: inset 0 0 90px 15px #ae3535;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .35s;
+#crosshair{
+    position:fixed;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    font-size:24px;
+    text-shadow:1px 2px black;
+    pointer-events:none;
 }
 
-#hotbar {
-    position: fixed;
-    bottom: 32px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 4px;
+#target{
+    position:fixed;
+    top:54%;
+    width:100%;
+    text-align:center;
+    font-size:14px;
+    font-weight:bold;
+    text-shadow:1px 2px black;
+    pointer-events:none;
 }
 
-#hint {
-    position: fixed;
-    bottom: 7px;
-    width: 100%;
-    font-size: 12px;
-    text-align: center;
-    text-shadow: 1px 2px black;
-    pointer-events: none;
+#message{
+    position:fixed;
+    top:19%;
+    right:12px;
+    padding:12px;
+    background:#1d2a1dee;
+    border-left:3px solid #97bc76;
+    color:#c3eda4;
+    z-index:350;
+    white-space:pre-line;
+    pointer-events:none;
+    transition:opacity .25s;
 }
 
-#inventory {
-    position: fixed;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: #080c08d9;
-    backdrop-filter: blur(5px);
-    z-index: 100;
+#damageFlash{
+    position:fixed;
+    inset:0;
+    box-shadow:inset 0 0 100px 15px #9f3939;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .35s;
 }
 
-#inventory.open {
-    display: flex;
+#health{
+    position:fixed;
+    bottom:35px;
+    left:15px;
+    background:#192219df;
+    width:175px;
+    padding:10px;
 }
 
-.panel {
-    width: min(95%,850px);
-    max-height: 95vh;
-    overflow: auto;
-    background: #252c23;
-    border: 1px solid #717b65;
-    padding: 17px;
-    touch-action: pan-y;
+#healthTrack{
+    height:13px;
+    background:#482c25;
+    margin-top:6px;
 }
 
-.header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #59634e;
+#healthFill{
+    height:100%;
+    width:100%;
+    background:#79b653;
+    transition:width .2s;
 }
 
-.header h2 {
-    margin: 0;
-    font-size: 20px;
-    letter-spacing: 3px;
+#hotbar{
+    position:fixed;
+    bottom:32px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:4px;
 }
 
-.subtitle {
-    margin: 13px 0 7px;
-    font-size: 12px;
-    color: #aab69e;
-    letter-spacing: 1px;
+#hint{
+    position:fixed;
+    bottom:7px;
+    width:100%;
+    text-align:center;
+    font-size:12px;
+    text-shadow:1px 2px black;
+    pointer-events:none;
 }
 
-#bag,#bagHot {
-    display: grid;
-    grid-template-columns: repeat(6,1fr);
-    gap: 5px;
+#inventory{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    background:#080b08dc;
+    backdrop-filter:blur(4px);
+    z-index:200;
 }
 
-.slot {
-    height: 70px;
-    background: #363e31;
-    border: 1px solid #647156;
-    position: relative;
-    text-align: center;
-    cursor: pointer;
-    min-width: 0;
-    padding: 4px;
+#inventory.open{
+    display:flex;
 }
 
-.slot.empty {
-    background: #1b211a;
-    border-color: #3c4737;
+.panel{
+    width:min(95%,900px);
+    max-height:94vh;
+    overflow:auto;
+    background:#252c23;
+    border:1px solid #78836a;
+    padding:16px;
+    touch-action:pan-y;
 }
 
-.slot.active {
-    border: 2px solid #e4b875;
-    background: #555d43;
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding-bottom:10px;
+    border-bottom:1px solid #58644d;
 }
 
-.slot.selected {
-    border: 2px solid #f7c16e;
-    box-shadow: inset 0 0 12px #dca65c66;
+.header h2{
+    margin:0;
+    font-size:20px;
+    letter-spacing:2px;
 }
 
-.slot svg {
-    width: 48px;
-    height: 48px;
-    max-width: 100%;
-    filter: drop-shadow(2px 3px 2px #0008);
-    pointer-events: none;
+.tabs{
+    display:flex;
+    gap:5px;
+    margin:12px 0;
 }
 
-.slot .amount {
-    position: absolute;
-    right: 4px;
-    bottom: 4px;
-    font-size: 14px;
-    font-weight: bold;
-    text-shadow: 1px 1px black;
-    pointer-events: none;
+.tabs button{
+    flex:1;
 }
 
-.slot .number {
-    position: absolute;
-    top: 3px;
-    left: 4px;
-    font-size: 11px;
-    color: #ccc;
+.tabs button.active{
+    background:#64794d;
+    border-color:#a9bc8a;
 }
 
-.slot .name {
-    position: absolute;
-    bottom: 3px;
-    left: 3px;
-    font-size: 9px;
-    color: #c4cebb;
-    max-width: 75%;
-    overflow: hidden;
-    white-space: nowrap;
-    pointer-events: none;
+.subtitle{
+    margin:12px 0 6px;
+    font-size:11px;
+    letter-spacing:1px;
+    color:#b5c0a8;
 }
 
-#hotbar .slot {
-    width: 64px;
-    height: 64px;
+#bag,#bagHot{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:5px;
 }
 
-#recipes {
-    display: grid;
-    grid-template-columns: repeat(5,1fr);
-    gap: 5px;
+.slot{
+    height:66px;
+    position:relative;
+    padding:4px;
+    min-width:0;
+    background:#363e31;
+    border:1px solid #68765b;
+    cursor:pointer;
+    text-align:center;
 }
 
-.recipe {
-    min-height: 92px;
-    font-size: 11px;
+.slot.empty{
+    background:#191f18;
+    border-color:#3d4836;
 }
 
-.recipe svg {
-    display: block;
-    margin: auto;
-    width: 42px;
-    height: 42px;
+.slot.active{
+    background:#535e42;
+    border:2px solid #e5b56a;
 }
 
-.recipe small {
-    display: block;
-    margin-top: 5px;
-    color: #bec7b1;
+.slot.selected{
+    border:2px solid #f5cb74;
+    box-shadow:inset 0 0 10px #e6ac5266;
 }
 
-#campPanel {
-    display: none;
-    padding: 12px;
-    margin-top: 15px;
-    background: #1b221a;
-    border: 1px solid #647057;
+.slot svg{
+    width:46px;
+    height:46px;
+    max-width:100%;
+    pointer-events:none;
+    filter:drop-shadow(2px 3px 2px #0008);
 }
 
-#campPanel.open {
-    display: block;
+.amount{
+    position:absolute;
+    right:4px;
+    bottom:4px;
+    font-weight:bold;
+    font-size:14px;
+    text-shadow:1px 1px black;
+    pointer-events:none;
 }
 
-.campGrid {
-    display: grid;
-    grid-template-columns: 1fr 1.4fr 1fr;
-    gap: 12px;
-    align-items: center;
+.number{
+    position:absolute;
+    left:4px;
+    top:3px;
+    font-size:11px;
+    color:#ccc;
 }
 
-.campCenter {
-    text-align: center;
+.itemName{
+    position:absolute;
+    bottom:3px;
+    left:3px;
+    max-width:78%;
+    font-size:9px;
+    overflow:hidden;
+    white-space:nowrap;
+    color:#d0dac7;
+    pointer-events:none;
 }
 
-.fireIcon {
-    font-size: 44px;
+#hotbar .slot{
+    width:64px;
+    height:64px;
 }
 
-#cookTrack {
-    height: 12px;
-    margin: 10px 0;
-    background: #111810;
+#recipes{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:6px;
 }
 
-#cookFill {
-    height: 100%;
-    width: 0;
-    background: #e9993c;
+.recipe{
+    min-height:115px;
+    font-size:13px;
 }
 
-#cookText {
-    font-size: 12px;
-    color: #e9c28a;
-    margin-bottom: 8px;
+.recipe svg{
+    width:48px;
+    height:48px;
+    display:block;
+    margin:auto;
 }
 
-#joystick {
-    position: fixed;
-    left: 15px;
-    bottom: 85px;
-    width: 112px;
-    height: 112px;
-    background: #1116;
-    border: 2px solid #ffffff55;
-    border-radius: 50%;
+.recipe small{
+    display:block;
+    margin-top:6px;
+    color:#c6d0ba;
+    font-size:11px;
 }
 
-#stick {
-    position: absolute;
-    width: 44px;
-    height: 44px;
-    top: 32px;
-    left: 32px;
-    background: #ffffff77;
-    border-radius: 50%;
-    pointer-events: none;
+#devicePanel{
+    display:none;
+    background:#1b221a;
+    border:1px solid #626e55;
+    padding:12px;
+    margin-top:12px;
 }
 
-#actions {
-    position: fixed;
-    right: 12px;
-    bottom: 82px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+#devicePanel.open{
+    display:block;
 }
 
-@media(pointer:fine) {
-    #joystick,#actions {
-        display: none;
+.deviceSlot{
+    width:90px;
+    max-width:100%;
+    margin:auto;
+}
+
+.deviceSlot .subtitle{
+    text-align:center;
+}
+
+.fireIcon{
+    font-size:44px;
+    text-align:center;
+}
+
+#processTrack{
+    height:12px;
+    width:100%;
+    max-width:220px;
+    margin:10px auto;
+    background:#10160f;
+}
+
+#processFill{
+    height:100%;
+    width:0;
+    background:#e7993f;
+}
+
+#processText{
+    font-size:12px;
+    color:#e6c08b;
+    text-align:center;
+    margin:8px 0;
+}
+
+.processCenter{
+    text-align:center;
+}
+
+.campLayout{
+    display:grid;
+    grid-template-columns:1fr 1.4fr 1fr;
+    gap:10px;
+    align-items:center;
+}
+
+.furnaceLayout{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+}
+
+.furnaceLayout .processCenter{
+    width:100%;
+    max-width:250px;
+}
+
+.outputRow{
+    display:flex;
+    justify-content:center;
+    gap:18px;
+}
+
+#joystick{
+    position:fixed;
+    left:15px;
+    bottom:90px;
+    width:112px;
+    height:112px;
+    border-radius:50%;
+    background:#1117;
+    border:2px solid #ffffff55;
+    touch-action:none;
+}
+
+#stick{
+    position:absolute;
+    left:32px;
+    top:32px;
+    width:44px;
+    height:44px;
+    background:#ffffff88;
+    border-radius:50%;
+    pointer-events:none;
+}
+
+#actions{
+    position:fixed;
+    bottom:85px;
+    right:12px;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+}
+
+#actions button{
+    touch-action:none;
+}
+
+@media(pointer:fine){
+    #joystick,#actions{
+        display:none;
     }
 }
 
-@media(pointer:coarse) {
-    #logo {
-        font-size: 15px;
+@media(pointer:coarse){
+    #logo{
+        font-size:15px;
     }
 
-    #worldTime {
-        top: 35px;
-        font-size: 11px;
+    #worldTime{
+        top:35px;
+        font-size:11px;
     }
 
-    #health {
-        bottom: 62px;
-        left: 8px;
-        width: 110px;
-        padding: 5px;
+    #health{
+        bottom:65px;
+        left:8px;
+        width:110px;
+        padding:5px;
     }
 
-    #hotbar {
-        bottom: 5px;
-        gap: 3px;
+    #hotbar{
+        bottom:4px;
+        gap:3px;
     }
 
-    #hotbar .slot {
-        width: clamp(40px,14vw,60px);
-        height: 55px;
+    #hotbar .slot{
+        width:clamp(40px,14vw,60px);
+        height:55px;
     }
 
-    #hint {
-        display: none;
+    .panel{
+        padding:9px;
     }
 
-    .panel {
-        padding: 10px;
+    .slot{
+        height:55px;
     }
 
-    .slot {
-        height: 57px;
+    .slot svg{
+        width:36px;
+        height:36px;
     }
 
-    .slot svg {
-        width: 36px;
-        height: 36px;
-    }
-
-    #recipes {
-        grid-template-columns: repeat(3,1fr);
+    #hint{
+        display:none;
     }
 }
 </style>
@@ -438,11 +532,20 @@ button:active {
 
 <body>
 
-<div id="logo">RUST ISLAND V7</div>
+<div id="mainMenu">
+    <div class="menuBox">
+        <h1>RUST ISLAND</h1>
+        <p>V8 — FURNACE UPDATE</p>
+        <button id="play">ИГРАТЬ</button>
+        <button id="reload">ПЕРЕЗАГРУЗИТЬ СТРАНИЦУ</button>
+    </div>
+</div>
+
+<div id="logo">RUST ISLAND V8</div>
 <div id="worldTime">День</div>
 <div id="crosshair">+</div>
 <div id="target"></div>
-<div id="message">Генерация мира...</div>
+<div id="message">Загрузка мира...</div>
 <div id="damageFlash"></div>
 
 <button id="inventoryButton">ИНВЕНТАРЬ [Q]</button>
@@ -457,81 +560,48 @@ button:active {
 <div id="hotbar"></div>
 
 <div id="inventory">
-<div class="panel">
+    <div class="panel">
 
-    <div class="header">
-        <h2 id="panelTitle">ИНВЕНТАРЬ</h2>
-        <button id="closeInventory">X</button>
-    </div>
+        <div class="header">
+            <h2 id="panelTitle">ИНВЕНТАРЬ</h2>
+            <button id="closeInventory">X</button>
+        </div>
 
-    <div class="subtitle">
-        ПРЕДМЕТЫ
-    </div>
+        <div class="tabs">
+            <button id="bagTab" class="active">
+                ИНВЕНТАРЬ
+            </button>
+            <button id="craftTab">КРАФТ</button>
+        </div>
 
-    <div id="bag"></div>
+        <div id="bagPage">
+            <div class="subtitle">ПРЕДМЕТЫ</div>
+            <div id="bag"></div>
 
-    <div class="subtitle">
-        БЫСТРЫЕ СЛОТЫ
-    </div>
+            <div class="subtitle">БЫСТРЫЕ СЛОТЫ</div>
+            <div id="bagHot"></div>
 
-    <div id="bagHot"></div>
+            <div id="devicePanel"></div>
 
-    <div id="campPanel">
-
-        <div class="subtitle">КОСТЁР</div>
-
-        <div class="campGrid">
-
-            <div>
-                <div class="subtitle">Сырое мясо</div>
-                <div id="campRaw"></div>
-
-                <div class="subtitle">Дерево</div>
-                <div id="campWood"></div>
-            </div>
-
-            <div class="campCenter">
-                <div class="fireIcon">🔥</div>
-
-                <div id="cookTrack">
-                    <div id="cookFill"></div>
-                </div>
-
-                <div id="cookText">Не горит</div>
-
-                <button id="fireToggle">
-                    РАЗЖЕЧЬ
+            <div class="subtitle">
+                <button id="eatButton">
+                    СЪЕСТЬ МЯСО
                 </button>
             </div>
-
-            <div>
-                <div class="subtitle">Жареное мясо</div>
-                <div id="campCooked"></div>
-
-                <div class="subtitle">Уголь</div>
-                <div id="campCoal"></div>
-            </div>
-
         </div>
-    </div>
 
-    <div class="subtitle">КРАФТ</div>
+        <div id="craftPage" style="display:none">
+            <div class="subtitle">ДОСТУПНЫЙ КРАФТ</div>
+            <div id="recipes"></div>
 
-    <div id="recipes"></div>
-
-    <div class="subtitle">
-
-        <button id="eatButton">
-            СЪЕСТЬ МЯСО
-        </button>
-
-        <button id="buildInventory">
-            ПОСТРОИТЬ ДОМ
-        </button>
+            <div class="subtitle">
+                <button id="buildInventory">
+                    ПОСТРОИТЬ ДОМ
+                </button>
+            </div>
+        </div>
 
     </div>
-
-</div>
 </div>
 
 <div id="joystick">
@@ -548,7 +618,8 @@ button:active {
 
 <div id="hint">
     WASD — ходьба | Shift — бег | ЛКМ — действие |
-    Q — инвентарь | E — костёр | 1–6 — предметы | B — дом
+    Q — инвентарь | E — открыть |
+    1–6 — предметы | B — дом
 </div>
 
 <script type="module">
@@ -567,36 +638,223 @@ tg?.ready();
 tg?.expand();
 tg?.disableVerticalSwipes?.();
 
-// НАСТРОЙКИ
-
 const mobile=matchMedia('(pointer:coarse)').matches;
+
+// НАСТРОЙКИ ИГРЫ
 
 const MAP_SIZE=520;
 const MAP_LIMIT=250;
 
 const DAY_TIME=600;
 const NIGHT_TIME=180;
-const FULL_DAY=DAY_TIME+NIGHT_TIME;
-
-const MAX_WOLVES=25;
-const MAX_BEARS=10;
-
-const MAX_STONE=50;
-const MAX_METAL=20;
 
 const ORE_RESPAWN=120;
 const ANIMAL_RESPAWN=60;
 
-const COOK_TIME=8;
+const SAVE_KEY='rust_island_v8';
 
-const SAVE_KEY='rust_island_v7';
+const ORES={
+    stone:{max:50,hp:50},
+    metal:{max:20,hp:20},
+    sulfur:{max:20,hp:20}
+};
+
+const ANIMALS={
+    wolf:{
+        name:'Волк',
+        max:25,
+        hp:100,
+        damage:5,
+        arrowDamage:9,
+        speed:4.8,
+        aggro:3,
+        range:1.8,
+        meat:5,
+        fuel:1
+    },
+
+    bear:{
+        name:'Медведь',
+        max:10,
+        hp:100,
+        damage:18,
+        arrowDamage:6,
+        speed:4.4,
+        aggro:3,
+        range:2.1,
+        meat:25,
+        fuel:2
+    }
+};
+
+const SMELTING={
+    sulfur:{
+        output:'sulfurRefined',
+        time:8
+    },
+
+    metal:{
+        output:'metalRefined',
+        time:12
+    },
+
+    hqm:{
+        output:'hqmRefined',
+        time:20
+    }
+};
+
+const NAMES={
+    wood:'Дерево',
+    stone:'Камень',
+    metal:'Металлическая руда',
+    hqm:'ВК руда',
+    sulfur:'Серная руда',
+    sulfurRefined:'Сера',
+    metalRefined:'Металл',
+    hqmRefined:'ВК металл',
+    fuel:'Топливо',
+    axe:'Топор',
+    pick:'Кирка',
+    bow:'Лук',
+    arrow:'Стрелы',
+    raw:'Сырое мясо',
+    cooked:'Жареное мясо',
+    camp:'Костёр',
+    furnace:'Печь',
+    coal:'Уголь'
+};
+
+let playing=false;
+let inventoryOpen=false;
+let selected=0;
+let moving=null;
+let currentDevice=null;
+let activeTab='bag';
+
+let yaw=0;
+let pitch=0;
+let verticalSpeed=0;
+let grounded=true;
+
+let swing=0;
+let drawingBow=false;
+let bowPull=0;
+
+const keys={};
+
+let joyX=0;
+let joyY=0;
+let sprintMobile=false;
+
+const emptySlots=n=>Array(n).fill(null);
+
+// СОХРАНЕНИЕ
+
+let state={
+    hp:100,
+    bag:emptySlots(24),
+    hot:emptySlots(6),
+    treesRemoved:[],
+    treeDamage:{},
+    oreNodes:[],
+    picked:[],
+    drops:[],
+    camps:[],
+    furnaces:[],
+    bases:[],
+    worldSeconds:80
+};
+
+try{
+    const old=JSON.parse(
+        localStorage.getItem(SAVE_KEY)
+    );
+
+    if(old){
+
+        state={...state,...old};
+
+    }else{
+
+        const v7=JSON.parse(
+            localStorage.getItem('rust_island_v7')
+        );
+
+        if(v7){
+
+            state.hp=v7.hp??100;
+            state.bag=v7.bag??emptySlots(24);
+            state.hot=v7.hot??emptySlots(6);
+            state.camps=v7.camps??[];
+            state.bases=v7.bases??[];
+            state.picked=v7.picked??[];
+            state.treesRemoved=v7.treesRemoved??[];
+            state.worldSeconds=v7.worldSeconds??80;
+
+            for(const [id,hp] of Object.entries(
+                v7.treeDamage??{}
+            )){
+                state.treeDamage[id]=
+                    Math.min(50,Math.ceil(hp*5));
+            }
+
+            for(const node of v7.oreNodes??[]){
+
+                if(!ORES[node.type])continue;
+
+                state.oreNodes.push({
+                    ...node,
+                    hp:node.readyAt
+                        ?0
+                        :Math.min(
+                            ORES[node.type].hp,
+                            Math.ceil(
+                                node.hp*
+                                ORES[node.type].hp/10
+                            )
+                        )
+                });
+            }
+        }
+    }
+
+}catch(e){
+    console.warn('Ошибка сохранения',e);
+}
+
+function save(){
+    try{
+        localStorage.setItem(
+            SAVE_KEY,
+            JSON.stringify(state)
+        );
+    }catch{}
+}
+
+let messageTimer;
+
+function notify(text){
+
+    $('message').textContent=text;
+    $('message').style.opacity=1;
+
+    clearTimeout(messageTimer);
+
+    messageTimer=setTimeout(()=>{
+        $('message').style.opacity=0;
+    },2400);
+}
 
 // СЦЕНА
 
 const scene=new THREE.Scene();
 
 scene.background=new THREE.Color(0xa9c5df);
-scene.fog=new THREE.FogExp2(0xa9c5df,.006);
+
+scene.fog=new THREE.FogExp2(
+    0xa9c5df,.006
+);
 
 const camera=new THREE.PerspectiveCamera(
     75,innerWidth/innerHeight,.05,650
@@ -615,24 +873,28 @@ renderer.setPixelRatio(
 
 renderer.setSize(innerWidth,innerHeight);
 
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1;
+
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
 renderer.domElement.className='game';
 
 document.body.prepend(renderer.domElement);
 
+const canvas=renderer.domElement;
+
 const ambient=new THREE.HemisphereLight(
-    0xdcecff,0x58543f,1.5
+    0xe0edff,0x514e3a,1.5
 );
 
 scene.add(ambient);
 
 const sunLight=new THREE.DirectionalLight(
-    0xffe8bc,3
+    0xffe8be,3
 );
 
 sunLight.castShadow=true;
@@ -648,25 +910,25 @@ Object.assign(sunLight.shadow.camera,{
     far:180
 });
 
-sunLight.shadow.bias=-.0003;
 sunLight.shadow.normalBias=.04;
+sunLight.shadow.bias=-.0003;
 
-scene.add(sunLight);
-scene.add(sunLight.target);
+scene.add(sunLight,sunLight.target);
 
 const moonLight=new THREE.DirectionalLight(
-    0x8da9ec,.2
+    0x8aa6ed,.2
 );
 
 scene.add(moonLight);
 
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 
-function material(color){
+function material(color,metalness=0){
 
     return new THREE.MeshStandardMaterial({
         color,
-        roughness:.9
+        roughness:metalness?.35:.9,
+        metalness
     });
 }
 
@@ -675,7 +937,6 @@ function mesh(g,m,x=0,y=0,z=0,parent=scene){
     const o=new THREE.Mesh(g,m);
 
     o.position.set(x,y,z);
-
     o.castShadow=true;
     o.receiveShadow=true;
 
@@ -684,7 +945,9 @@ function mesh(g,m,x=0,y=0,z=0,parent=scene){
     return o;
 }
 
-const sphereGeo=new THREE.SphereGeometry(1,12,8);
+const sphereGeo=new THREE.SphereGeometry(
+    1,12,8
+);
 
 function sphere(parent,m,x,y,z,sx,sy,sz){
 
@@ -701,7 +964,6 @@ function rod(parent,a,b,r1,r2,m){
 
     const start=new THREE.Vector3(...a);
     const end=new THREE.Vector3(...b);
-
     const direction=end.clone().sub(start);
 
     const o=mesh(
@@ -738,61 +1000,54 @@ function texture(type){
 
     const c=document.createElement('canvas');
 
-    const size=512;
-
-    c.width=c.height=size;
+    c.width=c.height=256;
 
     const ctx=c.getContext('2d');
 
     const colors={
-        grass:[83,99,53],
-        bark:[91,65,45],
-        leaf:[39,70,34],
-        stone:[122,126,121],
-        metal:[111,86,62],
-        hqm:[156,168,178],
-        wood:[145,108,70]
+        grass:[82,101,52],
+        bark:[91,64,43],
+        leaf:[38,72,34],
+        stone:[120,125,116],
+        metal:[124,91,65],
+        sulfur:[165,151,51],
+        hqm:[154,168,178],
+        wood:[148,110,70]
     };
 
     const base=colors[type];
 
-    const img=ctx.createImageData(size,size);
+    const img=ctx.createImageData(256,256);
 
-    for(let y=0;y<size;y++){
+    for(let y=0;y<256;y++){
 
-        for(let x=0;x<size;x++){
+        for(let x=0;x<256;x++){
 
-            const i=(y*size+x)*4;
+            const i=(y*256+x)*4;
 
-            let n=
-                (Math.random()-.5)*38+
-                Math.sin(x*.09+y*.05)*9+
-                Math.cos(y*.12-x*.03)*8;
+            let n=(Math.random()-.5)*44+
+                Math.sin(x*.16+y*.05)*10;
 
             if(type==='bark'){
 
                 n+=Math.sin(
-                    x*.2+
-                    Math.sin(y*.025)*3
-                )*27;
+                    x*.32+Math.sin(y*.04)*3
+                )*26;
             }
 
             if(type==='wood'){
 
                 n+=Math.sin(
-                    y*.25+
-                    Math.sin(x*.035)
+                    y*.28+Math.sin(x*.04)
                 )*18;
             }
 
-            if(type==='metal'){
+            if(type==='metal'||type==='sulfur'){
 
-                const vein=Math.sin(
-                    x*.026+y*.018+
-                    Math.sin(y*.018)*2
-                );
-
-                n+=vein>0.7?45:-7;
+                n+=Math.sin(
+                    x*.05+y*.035+
+                    Math.sin(y*.04)*2
+                )*30;
             }
 
             img.data[i]=base[0]+n;
@@ -804,72 +1059,51 @@ function texture(type){
 
     ctx.putImageData(img,0,0);
 
-    if(type==='stone'||type==='metal'){
+    if(['stone','metal','sulfur'].includes(type)){
 
-        for(let i=0;i<230;i++){
+        const spots={
+            stone:['#c0c7bb','#4c554b'],
+            metal:['#d6a06d','#5a4331'],
+            sulfur:['#f5e66b','#766a25']
+        };
 
-            ctx.globalAlpha=.25;
+        for(let i=0;i<500;i++){
 
-            ctx.fillStyle=type==='metal'
+            ctx.globalAlpha=.25+Math.random()*.3;
 
-                ?(i%2?'#d8a06a':'#594332')
-
-                :(i%2?'#c8ccc1':'#50584e');
+            ctx.fillStyle=spots[type][i%2];
 
             ctx.beginPath();
 
             ctx.ellipse(
-                Math.random()*size,
-                Math.random()*size,
-                3+Math.random()*25,
+                Math.random()*256,
+                Math.random()*256,
                 2+Math.random()*12,
-                Math.random()*6,
+                1+Math.random()*6,
+                Math.random()*6.28,
                 0,Math.PI*2
             );
 
             ctx.fill();
         }
-
-        ctx.globalAlpha=.5;
-        ctx.strokeStyle='#4b4c43';
-        ctx.lineWidth=1.4;
-
-        for(let i=0;i<32;i++){
-
-            let x=Math.random()*size;
-            let y=Math.random()*size;
-
-            ctx.beginPath();
-            ctx.moveTo(x,y);
-
-            for(let k=0;k<4;k++){
-
-                x+=(Math.random()-.5)*45;
-                y+=(Math.random()-.5)*45;
-
-                ctx.lineTo(x,y);
-            }
-
-            ctx.stroke();
-        }
     }
 
     if(type==='leaf'||type==='grass'){
 
-        for(let i=0;i<5000;i++){
+        for(let i=0;i<2500;i++){
 
-            ctx.globalAlpha=.3;
+            ctx.globalAlpha=.4;
 
             ctx.strokeStyle=i%2
-                ?'#273e20'
-                :'#91a35d';
+                ?'#889f53'
+                :'#304a24';
 
-            const x=Math.random()*size;
-            const y=Math.random()*size;
+            const x=Math.random()*256;
+            const y=Math.random()*256;
 
             ctx.beginPath();
             ctx.moveTo(x,y);
-            ctx.lineTo(x+3,y+7);
+            ctx.lineTo(x+3,y+6);
             ctx.stroke();
         }
     }
@@ -878,10 +1112,10 @@ function texture(type){
 
         ctx.globalAlpha=1;
 
-        for(let y=0;y<size;y+=64){
+        for(let y=0;y<256;y+=32){
 
-            ctx.fillStyle='#493722';
-            ctx.fillRect(0,y,size,3);
+            ctx.fillStyle='#493520';
+            ctx.fillRect(0,y,256,2);
         }
     }
 
@@ -893,55 +1127,66 @@ function texture(type){
     t.wrapS=t.wrapT=THREE.RepeatWrapping;
 
     t.anisotropy=Math.min(
-        4,renderer.capabilities.getMaxAnisotropy()
+        4,
+        renderer.capabilities.getMaxAnisotropy()
     );
 
     return t;
 }
 
-function textured(type,bump=.05,metalness=0){
+function textured(type,bump=.06,metalness=0){
 
-    const map=texture(type);
+    const t=texture(type);
 
     return new THREE.MeshStandardMaterial({
-        map,
-        bumpMap:map,
+        map:t,
+        bumpMap:t,
         bumpScale:bump,
-        roughness:.88,
+        roughness:.9,
         metalness
     });
 }
 
 const mat={
-
     grass:textured('grass',.09),
     bark:textured('bark',.12),
-    leaf:textured('leaf',.04),
-
-    stone:textured('stone',.14),
-    metal:textured('metal',.16,.3),
-    hqm:textured('hqm',.07,.5),
-
+    leaf:textured('leaf'),
+    stone:textured('stone',.15),
+    metal:textured('metal',.16,.2),
+    sulfur:textured('sulfur',.15),
+    hqm:textured('hqm',.08,.3),
     wood:textured('wood'),
 
-    skin:material(0xb99171),
-    sleeve:material(0x535d43),
-    rope:material(0xb09a73),
+    sulfurRefined:material(0xe4cb38),
+    metalRefined:material(0x9eacb1,.65),
+    hqmRefined:material(0xc5d6e0,.8),
 
-    wolf:material(0x898d83),
-    wolfDark:material(0x4e554b),
-    wolfLight:material(0xb7b8ae),
+    fuel:material(0xb38642),
+    skin:material(0xbc9576),
+    sleeve:material(0x535e45),
+    rope:material(0xad9470),
 
-    bear:material(0x624632),
-    bearDark:material(0x3d2b20),
-    bearLight:material(0x957356),
+    wolf:material(0x898d84),
+    wolfDark:material(0x50554c),
+    wolfLight:material(0xb4b7ac),
 
-    black:material(0x20251f),
-    meat:material(0xb47260),
-    cooked:material(0x925b36),
-    coal:material(0x30332d)
+    bear:material(0x674a32),
+    bearDark:material(0x3c2a1e),
+    bearLight:material(0x9b7856),
 
+    raw:material(0xae7260),
+    cooked:material(0x925d36),
+    coal:material(0x292d28),
+    black:material(0x252720)
 };
+
+const fireMat=new THREE.MeshBasicMaterial({
+    color:0xf47e25
+});
+
+const fireCore=new THREE.MeshBasicMaterial({
+    color:0xffd46a
+});
 
 // РЕЛЬЕФ
 
@@ -962,42 +1207,29 @@ function height(x,z){
     const edge=Math.max(0,d-225);
 
     return hills*fade+
-        edge*.18*(1.4+
-        Math.sin(x*.04)*Math.cos(z*.05));
+        edge*.18*(
+            1.4+
+            Math.sin(x*.04)*Math.cos(z*.05)
+        );
 }
 
 const terrainGeo=new THREE.PlaneGeometry(
-    MAP_SIZE,MAP_SIZE,260,260
+    MAP_SIZE,MAP_SIZE,200,200
 );
 
 terrainGeo.rotateX(-Math.PI/2);
 
-const tp=terrainGeo.attributes.position;
-const tn=terrainGeo.attributes.normal;
+const terrainP=terrainGeo.attributes.position;
 
-const normal=new THREE.Vector3();
+for(let i=0;i<terrainP.count;i++){
 
-for(let i=0;i<tp.count;i++){
-
-    const x=tp.getX(i);
-    const z=tp.getZ(i);
-
-    tp.setY(i,height(x,z));
-
-    const e=.1;
-
-    normal.set(
-        height(x-e,z)-height(x+e,z),
-        2*e,
-        height(x,z-e)-height(x,z+e)
-    ).normalize();
-
-    tn.setXYZ(i,normal.x,normal.y,normal.z);
+    terrainP.setY(
+        i,
+        height(terrainP.getX(i),terrainP.getZ(i))
+    );
 }
 
-tp.needsUpdate=true;
-tn.needsUpdate=true;
-
+terrainGeo.computeVertexNormals();
 terrainGeo.computeBoundingSphere();
 
 mat.grass.map.repeat.set(130,130);
@@ -1006,34 +1238,26 @@ const ground=mesh(terrainGeo,mat.grass);
 
 ground.castShadow=false;
 
-// НЕБО
+// НЕБО, СОЛНЦЕ, ЛУНА
 
 const skyUniforms={
-
-    top:{
-        value:new THREE.Color(0x5599d1)
-    },
-
-    bottom:{
-        value:new THREE.Color(0xd5e1e7)
-    }
+    top:{value:new THREE.Color(0x5599d1)},
+    bottom:{value:new THREE.Color(0xd5e1e7)}
 };
 
 const sky=new THREE.Mesh(
-    new THREE.SphereGeometry(440,40,24),
+
+    new THREE.SphereGeometry(440,32,20),
 
     new THREE.ShaderMaterial({
-
         side:THREE.BackSide,
         depthWrite:false,
-
         uniforms:skyUniforms,
 
         vertexShader:`
             varying vec3 vP;
 
             void main(){
-
                 vP=position;
 
                 gl_Position=projectionMatrix*
@@ -1042,44 +1266,37 @@ const sky=new THREE.Mesh(
         `,
 
         fragmentShader:`
-
             uniform vec3 top;
             uniform vec3 bottom;
-
             varying vec3 vP;
 
             void main(){
-
                 float h=max(normalize(vP).y,0.);
 
                 gl_FragColor=vec4(
-
                     mix(bottom,top,pow(h,.55)),1.
-
                 );
             }
         `
     })
 );
 
-scene.add(sky);
+sky.renderOrder=-1000;
 
-// СОЛНЦЕ И ЛУНА
+scene.add(sky);
 
 const sunDisc=new THREE.Mesh(
     new THREE.SphereGeometry(8,24,16),
-
     new THREE.MeshBasicMaterial({
-        color:0xffebac,
+        color:0xffecac,
         fog:false
     })
 );
 
 const moonDisc=new THREE.Mesh(
     new THREE.SphereGeometry(5,24,16),
-
     new THREE.MeshBasicMaterial({
-        color:0xdfe9ff,
+        color:0xdde8ff,
         fog:false
     })
 );
@@ -1093,8 +1310,7 @@ const starPositions=[];
 for(let i=0;i<1800;i++){
 
     const a=Math.random()*Math.PI*2;
-    const y=.06+Math.random()*.94;
-
+    const y=.05+Math.random()*.95;
     const r=Math.sqrt(1-y*y);
 
     starPositions.push(
@@ -1115,7 +1331,7 @@ starGeo.setAttribute(
 
 const starMat=new THREE.PointsMaterial({
     color:0xffffff,
-    size:1.15,
+    size:1.1,
     transparent:true,
     opacity:0,
     depthWrite:false,
@@ -1130,6 +1346,8 @@ scene.add(stars);
 
 // ОБЛАКА
 
+const clouds=[];
+
 const cloudMat=new THREE.MeshBasicMaterial({
     color:0xffffff,
     transparent:true,
@@ -1138,14 +1356,9 @@ const cloudMat=new THREE.MeshBasicMaterial({
     fog:false
 });
 
-const clouds=[];
-
-for(let i=0;i<22;i++){
+for(let i=0;i<24;i++){
 
     const g=new THREE.Group();
-
-    const x=(Math.random()-.5)*650;
-    const z=(Math.random()-.5)*650;
 
     for(let k=0;k<6;k++){
 
@@ -1154,156 +1367,67 @@ for(let i=0;i<22;i++){
             (k-2.5)*8,
             Math.sin(k*2)*2,
             Math.cos(k*2)*5,
-            12+Math.random()*9,
+            12+Math.random()*8,
             2+Math.random()*3,
             8+Math.random()*5
         );
 
         o.castShadow=false;
-        o.receiveShadow=false;
     }
 
     scene.add(g);
 
     clouds.push({
         object:g,
-        x,z,
+        x:(Math.random()-.5)*650,
+        z:(Math.random()-.5)*650,
         y:75+Math.random()*35
     });
 }
 
-// СОХРАНЕНИЕ
-
-const emptySlots=n=>Array(n).fill(null);
-
-let state={
-
-    hp:100,
-
-    bag:emptySlots(24),
-    hot:emptySlots(6),
-
-    treesRemoved:[],
-    treeDamage:{},
-
-    oreNodes:[],
-    oresReady:false,
-
-    picked:[],
-
-    camps:[],
-    bases:[],
-
-    worldSeconds:80
-};
-
-try{
-
-    const old=JSON.parse(
-        localStorage.getItem(SAVE_KEY)
-    );
-
-    if(old){
-
-        state={...state,...old};
-
-    }else{
-
-        const v6=JSON.parse(
-            localStorage.getItem('rust_island_v6')
-        );
-
-        if(v6){
-
-            state.hp=v6.hp??100;
-            state.bag=v6.bag??emptySlots(24);
-            state.hot=v6.hot??emptySlots(6);
-
-            state.camps=v6.camps??[];
-            state.bases=v6.bases??[];
-        }
-    }
-
-}catch{}
-
-function save(){
-
-    try{
-
-        localStorage.setItem(
-            SAVE_KEY,JSON.stringify(state)
-        );
-
-    }catch{}
-}
-
-let messageTimer;
-
-function notify(text){
-
-    $('message').textContent=text;
-    $('message').style.opacity=1;
-
-    clearTimeout(messageTimer);
-
-    messageTimer=setTimeout(()=>{
-
-        $('message').style.opacity=0;
-
-    },2300);
-}
-
-// ДЕНЬ И НОЧЬ
-
 const dayTop=new THREE.Color(0x569bd5);
 const dayBottom=new THREE.Color(0xdce8ee);
-
 const nightTop=new THREE.Color(0x060d24);
 const nightBottom=new THREE.Color(0x222d48);
-
 const sunsetColor=new THREE.Color(0xe6a06d);
 
 function updateSky(dt){
 
     state.worldSeconds=
-        (state.worldSeconds+dt)%FULL_DAY;
+        (state.worldSeconds+dt)%
+        (DAY_TIME+NIGHT_TIME);
 
-    const time=state.worldSeconds;
+    const t=state.worldSeconds;
 
-    const day=time<DAY_TIME;
+    const day=t<DAY_TIME;
 
     const local=day
-
-        ?time/DAY_TIME
-
-        :(time-DAY_TIME)/NIGHT_TIME;
+        ?t/DAY_TIME
+        :(t-DAY_TIME)/NIGHT_TIME;
 
     const angle=day
-
         ?local*Math.PI
-
         :Math.PI+local*Math.PI;
 
     const elevation=Math.sin(angle);
 
-    const daylight=THREE.MathUtils.smoothstep(
+    const light=THREE.MathUtils.smoothstep(
         elevation,-.12,.22
     );
 
     const twilight=
-
         Math.exp(
             -Math.pow(elevation/.16,2)
         )*.7;
 
-    skyUniforms.top.value.copy(
-        nightTop
-    ).lerp(dayTop,daylight);
+    skyUniforms.top.value
+        .copy(nightTop)
+        .lerp(dayTop,light);
 
-    skyUniforms.bottom.value.copy(
-        nightBottom
-    ).lerp(dayBottom,daylight)
-     .lerp(sunsetColor,twilight);
+    skyUniforms.bottom.value
+        .copy(nightBottom)
+        .lerp(dayBottom,light)
+        .lerp(sunsetColor,twilight);
 
     scene.background.copy(
         skyUniforms.bottom.value
@@ -1313,35 +1437,32 @@ function updateSky(dt){
         skyUniforms.bottom.value
     );
 
-    ambient.intensity=.17+daylight*1.35;
+    ambient.intensity=.17+light*1.35;
 
     sunLight.intensity=
         Math.max(0,elevation)*2.6;
 
     sunLight.color.setRGB(
         1,
-        .72+daylight*.23,
-        .48+daylight*.4
+        .72+light*.23,
+        .48+light*.4
     );
 
-    moonLight.intensity=(1-daylight)*.25;
+    moonLight.intensity=(1-light)*.25;
 
     const sx=Math.cos(angle);
-
     const sy=Math.sin(angle);
-
-    const sz=.22;
 
     sunDisc.position.set(
         camera.position.x+sx*370,
         camera.position.y+sy*370,
-        camera.position.z+sz*370
+        camera.position.z+80
     );
 
     moonDisc.position.set(
         camera.position.x-sx*370,
         camera.position.y-sy*370,
-        camera.position.z-sz*370
+        camera.position.z-80
     );
 
     sunDisc.visible=elevation>-.05;
@@ -1350,7 +1471,7 @@ function updateSky(dt){
     sunLight.position.set(
         camera.position.x+sx*75,
         camera.position.y+Math.max(9,sy*75),
-        camera.position.z+sz*75
+        camera.position.z+25
     );
 
     sunLight.target.position.copy(
@@ -1360,97 +1481,286 @@ function updateSky(dt){
     moonLight.position.set(
         camera.position.x-sx*70,
         camera.position.y+40,
-        camera.position.z-sz*70
+        camera.position.z-25
     );
 
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
 
-    starMat.opacity=Math.pow(1-daylight,1.7);
+    starMat.opacity=Math.pow(1-light,1.7);
 
     stars.visible=starMat.opacity>.01;
 
     cloudMat.color.setRGB(
-        .22+daylight*.78,
-        .25+daylight*.75,
-        .38+daylight*.62
+        .22+light*.78,
+        .25+light*.75,
+        .38+light*.62
     );
 
-    cloudMat.opacity=.3+daylight*.35;
+    cloudMat.opacity=.3+light*.35;
 
-    for(const cloud of clouds){
+    for(const c of clouds){
 
-        cloud.x+=dt*.65;
+        c.x+=dt*.65;
 
-        if(cloud.x>350)cloud.x=-350;
+        if(c.x>350)c.x=-350;
 
-        cloud.object.position.set(
-            camera.position.x+cloud.x,
-            cloud.y,
-            camera.position.z+cloud.z
+        c.object.position.set(
+            camera.position.x+c.x,
+            c.y,
+            camera.position.z+c.z
         );
     }
 
-    let hours;
-
-    if(day){
-
-        hours=6+local*12;
-
-    }else{
-
-        hours=(18+local*12)%24;
-    }
+    const hours=day
+        ?6+local*12
+        :(18+local*12)%24;
 
     const hh=String(
         Math.floor(hours)
     ).padStart(2,'0');
 
     const mm=String(
-        Math.floor((hours%1)*60)
+        Math.floor(hours%1*60)
     ).padStart(2,'0');
 
-    const period=
-
-        day
-
-        ?(local<.08?'Рассвет':
-
-          local>.92?'Закат':'День')
-
+    const period=day
+        ?local<.08
+            ?'Рассвет'
+            :local>.92
+                ?'Закат'
+                :'День'
         :'Ночь';
 
     $('worldTime').textContent=
         period+' • '+hh+':'+mm;
 }
 
-// ПРЕДМЕТЫ
+// ИКОНКИ ПРЕДМЕТОВ
 
-const names={
+const shapes={
 
-    wood:'Дерево',
-    stone:'Камень',
-    metal:'Металл',
-    hqm:'Высококач. металл',
+wood:`
+<path d="M5 39L34 6 58 20 29 55Z"
+fill="#89623e" stroke="#49321e" stroke-width="3"/>
+<path d="M12 39L37 10M18 44L44 15M25 48L51 21"
+stroke="#bd915b" stroke-width="3"/>
+<ellipse cx="17" cy="47" rx="13" ry="9"
+transform="rotate(35 17 47)"
+fill="#cba675" stroke="#79532e" stroke-width="3"/>
+<ellipse cx="17" cy="47" rx="7" ry="4"
+transform="rotate(35 17 47)"
+fill="none" stroke="#927044"/>
+`,
 
-    axe:'Топор',
-    pick:'Кирка',
-    bow:'Лук',
-    arrow:'Стрелы',
+stone:`
+<path d="M4 39L14 17 35 7 55 22 61 41
+46 57 21 59Z"
+fill="#92978d" stroke="#454b43" stroke-width="3"/>
+<path d="M14 17L35 7 39 28 21 35Z"
+fill="#c4c9be"/>
+<path d="M39 28L55 22 61 41 46 57Z"
+fill="#60695f"/>
+<path d="M4 39L21 35 39 28 34 51 21 59Z"
+fill="#a3aa9e"/>
+`,
 
-    raw:'Сырое мясо',
-    cooked:'Жареное мясо',
+metal:`
+<path d="M4 41L15 14 37 6 58 24 60 43
+45 57 19 58Z"
+fill="#8b6e51" stroke="#483a2d" stroke-width="3"/>
+<path d="M15 14L37 6 39 26 24 33Z"
+fill="#cba77b"/>
+<path d="M8 38L22 29 30 35 45 21 56 30"
+fill="none" stroke="#d1a16a" stroke-width="7"/>
+<path d="M11 43L22 40 28 50 44 45 52 50"
+fill="none" stroke="#b1b6b0" stroke-width="4"/>
+`,
 
-    camp:'Костёр',
-    coal:'Уголь'
+hqm:`
+<path d="M7 39L19 13 43 7 59 28 49 54 23 59Z"
+fill="#9baab6" stroke="#4c5964" stroke-width="3"/>
+<path d="M19 13L43 7 36 30 15 35Z"
+fill="#e4edf1"/>
+<path d="M36 30L59 28 49 54 23 59Z"
+fill="#667984"/>
+<path d="M19 13L36 30 23 59"
+stroke="#becbd1" stroke-width="3" fill="none"/>
+`,
+
+sulfur:`
+<path d="M4 40L12 18 34 5 55 19
+61 42 44 59 19 56Z"
+fill="#8c843c" stroke="#514a25" stroke-width="3"/>
+<path d="M12 18L34 5 41 26 22 34Z"
+fill="#e5d650"/>
+<path d="M41 26L55 19 61 42 44 59Z"
+fill="#a39832"/>
+<path d="M8 39L22 34 31 45 19 56Z"
+fill="#c3b33f"/>
+<path d="M34 5L41 26 31 45 44 59"
+fill="none" stroke="#77652c" stroke-width="2"/>
+<path d="M17 19L25 13 29 23 20 27Z"
+fill="#fff09a"/>
+<path d="M36 36L46 30 53 43 42 49Z"
+fill="#f2d950"/>
+`,
+
+sulfurRefined:`
+<path d="M3 49L12 33 24 26 32 12
+43 27 54 35 62 49 48 57 15 57Z"
+fill="#d9bd30" stroke="#8f741c" stroke-width="2"/>
+<path d="M12 33L32 12 43 27 28 37Z"
+fill="#f9e67a"/>
+<path d="M28 37L43 27 54 35 62 49
+40 46Z" fill="#eacb43"/>
+<g fill="#fff2a0">
+<circle cx="24" cy="39" r="2"/>
+<circle cx="38" cy="33" r="2"/>
+<circle cx="43" cy="46" r="2"/>
+<circle cx="17" cy="48" r="2"/>
+</g>
+`,
+
+metalRefined:`
+<path d="M5 40L19 12 31 17 24 48Z"
+fill="#929d9f" stroke="#41494b" stroke-width="3"/>
+<path d="M22 52L35 8 48 15 40 57Z"
+fill="#b9c3c5" stroke="#535e60" stroke-width="3"/>
+<path d="M39 44L49 24 61 33 54 55Z"
+fill="#78868b" stroke="#41494b" stroke-width="3"/>
+<path d="M35 8L48 15 33 23Z" fill="#e5eeee"/>
+`,
+
+hqmRefined:`
+<path d="M5 36L17 17 49 9 60 27
+50 47 17 57Z"
+fill="#a7b7c2" stroke="#4b5962" stroke-width="3"/>
+<path d="M17 17L49 9 60 27 27 36Z"
+fill="#e1ebf1"/>
+<path d="M27 36L60 27 50 47 17 57Z"
+fill="#687d8c"/>
+<path d="M21 21L45 15"
+stroke="#fff" stroke-width="3"/>
+`,
+
+fuel:`
+<rect x="19" y="5" width="26" height="12"
+rx="3" fill="#45483f"/>
+<path d="M20 17L44 17 51 29 51 53
+43 59 20 59 13 52 13 29Z"
+fill="#b18742" stroke="#654924" stroke-width="3"/>
+<rect x="17" y="30" width="30" height="20"
+rx="3" fill="#e0cfa3"/>
+<path d="M32 33Q19 46 32 48Q45 46 32 33Z"
+fill="#895b2c"/>
+<path d="M18 23L18 28"
+stroke="#f4d69b" stroke-width="4"/>
+`,
+
+furnace:`
+<path d="M7 57L8 29 17 12 26 7
+26 2 39 2 39 8 49 15 57 31 58 57Z"
+fill="#8a8274" stroke="#49463e" stroke-width="3"/>
+<path d="M19 57V40Q32 20 45 40V57Z"
+fill="#29231d"/>
+<path d="M24 55Q18 45 30 39L30 46
+36 34Q47 49 39 55Z" fill="#e57b32"/>
+<path d="M28 55Q25 49 34 44L38 55Z"
+fill="#ffd56b"/>
+<path d="M9 29L23 32M42 31L56 29
+M15 16L27 20M38 17L49 15
+M10 44L19 45M45 45L57 43"
+stroke="#5c564b" stroke-width="3"/>
+`,
+
+axe:`
+<path d="M17 59L37 12"
+stroke="#49321e" stroke-width="12"/>
+<path d="M17 59L37 12"
+stroke="#aa7947" stroke-width="8"/>
+<path d="M27 10L50 4 60 22 39 31 27 23Z"
+fill="#969b91" stroke="#474c45" stroke-width="3"/>
+<path d="M50 4L60 22 48 26Z" fill="#c5c7be"/>
+<path d="M30 17L43 24M32 12L45 19"
+stroke="#c1a67b" stroke-width="3"/>
+`,
+
+pick:`
+<path d="M17 59L37 15"
+stroke="#49321e" stroke-width="12"/>
+<path d="M17 59L37 15"
+stroke="#aa7947" stroke-width="8"/>
+<path d="M4 19Q29 -6 60 23L48 19 34 13 20 16Z"
+fill="#9da299" stroke="#454941" stroke-width="3"/>
+<path d="M30 12L42 18"
+stroke="#c1a67b" stroke-width="5"/>
+`,
+
+bow:`
+<path d="M12 6Q63 32 12 58"
+fill="none" stroke="#51351d" stroke-width="8"/>
+<path d="M12 6Q63 32 12 58"
+fill="none" stroke="#b6854e" stroke-width="4"/>
+<path d="M12 6L12 58"
+stroke="#e0d6ba" stroke-width="2"/>
+`,
+
+arrow:`
+<path d="M8 56L49 14M16 59L57 17"
+stroke="#ac8658" stroke-width="4"/>
+<path d="M42 13L59 4 50 22Z"
+fill="#a2a8a0"/>
+<path d="M4 45L17 46 16 59 8 58Z"
+fill="#d5cdb6"/>
+`,
+
+raw:`
+<path d="M8 26Q4 12 22 9Q48 3 57 24
+Q64 47 39 56Q13 61 8 26Z"
+fill="#ad6256" stroke="#ce9a83" stroke-width="4"/>
+<path d="M17 22Q37 12 48 28Q41 43 23 39Z"
+fill="#d99580"/>
+`,
+
+cooked:`
+<path d="M8 26Q4 12 22 9Q48 3 57 24
+Q64 47 39 56Q13 61 8 26Z"
+fill="#99613b" stroke="#d0a06c" stroke-width="4"/>
+<path d="M19 17L13 39M32 13L24 48M46 16L36 51"
+stroke="#503023" stroke-width="5"/>
+`,
+
+camp:`
+<ellipse cx="32" cy="47" rx="27" ry="12"
+fill="#777a72"/>
+<path d="M12 43L49 52M15 52L50 42"
+stroke="#94663a" stroke-width="9"/>
+<path d="M21 43Q7 31 27 17L27 30Q38 23 37 5
+Q58 30 44 43Z" fill="#e78334"/>
+<path d="M26 42Q20 33 33 25Q44 39 35 45Z"
+fill="#f7ce68"/>
+`,
+
+coal:`
+<path d="M5 40L14 16 35 12 43 37 26 55Z"
+fill="#363a36" stroke="#60675e" stroke-width="3"/>
+<path d="M29 40L44 20 60 33 54 53 39 58Z"
+fill="#232723" stroke="#4a5048" stroke-width="3"/>
+`
+
 };
 
-const uniqueItems=['axe','pick','bow'];
+function icon(type){
 
-let selected=0;
-let moving=null;
-let inventoryOpen=false;
-let currentCamp=null;
+    return `<svg viewBox="0 0 64 64"
+        xmlns="http://www.w3.org/2000/svg">
+        ${shapes[type]||''}</svg>`;
+}
+
+// ИНВЕНТАРЬ
+
+const uniqueItems=['axe','pick','bow'];
 
 function selectedItem(){
 
@@ -1461,23 +1771,8 @@ function count(type){
 
     return [...state.bag,...state.hot]
         .reduce((sum,item)=>
-
             sum+(item?.type===type?item.n:0),0
         );
-}
-
-function hasSpace(type){
-
-    if(!uniqueItems.includes(type)&&
-
-        [...state.bag,...state.hot].some(
-            item=>item?.type===type
-        )
-
-    )return true;
-
-    return state.bag.includes(null)||
-        state.hot.includes(null);
 }
 
 function addItem(type,n=1){
@@ -1485,12 +1780,10 @@ function addItem(type,n=1){
     if(!uniqueItems.includes(type)){
 
         const stack=[...state.bag,...state.hot]
-            .find(i=>i?.type===type);
+            .find(item=>item?.type===type);
 
         if(stack){
-
             stack.n+=n;
-
             return true;
         }
     }
@@ -1544,147 +1837,17 @@ function useSelected(){
 
     item.n--;
 
-    if(item.n<=0)state.hot[selected]=null;
+    if(item.n<=0){
+
+        state.hot[selected]=null;
+    }
 }
-
-// ИКОНКИ РЕСУРСОВ
-
-const shapes={
-
-wood:`
-<path d="M5 39L34 6 58 20 29 55Z"
-fill="#88613c" stroke="#45301e" stroke-width="3"/>
-<path d="M12 39L37 10M18 44L44 15M25 48L51 21"
-stroke="#bd915b" stroke-width="3"/>
-<path d="M17 32L28 22M35 34L44 26"
-stroke="#4d3624" stroke-width="2"/>
-<ellipse cx="17" cy="47" rx="13" ry="9"
-transform="rotate(35 17 47)"
-fill="#caa575" stroke="#78532e" stroke-width="3"/>
-<ellipse cx="17" cy="47" rx="8" ry="5"
-transform="rotate(35 17 47)"
-fill="none" stroke="#957144" stroke-width="1.5"/>
-`,
-
-stone:`
-<path d="M4 39L14 17 35 7 55 22 61 41
-46 57 21 59Z" fill="#8e9289"
-stroke="#454b43" stroke-width="3"/>
-<path d="M14 17L35 7 39 28 21 35Z" fill="#bfc4b9"/>
-<path d="M39 28L55 22 61 41 46 57Z" fill="#61685f"/>
-<path d="M4 39L21 35 39 28 34 51 21 59Z"
-fill="#9fa69b"/>
-<path d="M35 8L39 28 34 51M5 39L21 35"
-fill="none" stroke="#6f766c" stroke-width="1.5"/>
-`,
-
-metal:`
-<path d="M4 41L15 14 37 6 58 24 60 43
-45 57 19 58Z" fill="#8a6b4d"
-stroke="#483a2d" stroke-width="3"/>
-<path d="M15 14L37 6 39 26 24 33Z"
-fill="#c5a071"/>
-<path d="M39 26L58 24 60 43 45 57Z"
-fill="#66584a"/>
-<path d="M8 38L22 29 30 35 45 21 56 30"
-fill="none" stroke="#d0a16b" stroke-width="7"/>
-<path d="M11 43L22 40 28 50 44 45 52 50"
-fill="none" stroke="#acb1ab" stroke-width="4"/>
-`,
-
-hqm:`
-<path d="M7 39L19 13 43 7 59 28 49 54 23 59Z"
-fill="#a0abb6" stroke="#4f5b64" stroke-width="3"/>
-<path d="M19 13L43 7 36 30 15 35Z" fill="#e0e8ed"/>
-<path d="M36 30L59 28 49 54 23 59Z" fill="#657681"/>
-<path d="M19 13L36 30 23 59"
-fill="none" stroke="#b9c8ce" stroke-width="3"/>
-<path d="M35 7L41 17 52 20 41 23 36 34
-32 23 21 19 32 16Z" fill="#f2f5f4"/>
-`,
-
-axe:`
-<path d="M17 59L37 12" stroke="#49321e" stroke-width="12"/>
-<path d="M17 59L37 12" stroke="#aa7947" stroke-width="8"/>
-<path d="M27 10L50 4 60 22 39 31 27 23Z"
-fill="#969b91" stroke="#474c45" stroke-width="3"/>
-<path d="M50 4L60 22 48 26Z" fill="#c5c7be"/>
-<path d="M30 17L43 24M32 12L45 19"
-stroke="#c1a67b" stroke-width="3"/>
-`,
-
-pick:`
-<path d="M17 59L37 15" stroke="#49321e" stroke-width="12"/>
-<path d="M17 59L37 15" stroke="#aa7947" stroke-width="8"/>
-<path d="M4 19Q29 -6 60 23L48 19 34 13 20 16Z"
-fill="#9da299" stroke="#454941" stroke-width="3"/>
-<path d="M30 12L42 18" stroke="#c1a67b" stroke-width="5"/>
-`,
-
-bow:`
-<path d="M12 6Q63 32 12 58"
-fill="none" stroke="#51351d" stroke-width="8"/>
-<path d="M12 6Q63 32 12 58"
-fill="none" stroke="#b6854e" stroke-width="4"/>
-<path d="M12 6L12 58" stroke="#e0d6ba" stroke-width="2"/>
-`,
-
-arrow:`
-<path d="M8 56L49 14M16 59L57 17"
-stroke="#ac8658" stroke-width="4"/>
-<path d="M42 13L59 4 50 22Z" fill="#a2a8a0"/>
-<path d="M4 45L17 46 16 59 8 58Z" fill="#d5cdb6"/>
-`,
-
-raw:`
-<path d="M8 26Q4 12 22 9Q48 3 57 24
-Q64 47 39 56Q13 61 8 26Z"
-fill="#ad6256" stroke="#ce9a83" stroke-width="4"/>
-<path d="M17 22Q37 12 48 28Q41 43 23 39Z"
-fill="#d99580"/>
-`,
-
-cooked:`
-<path d="M8 26Q4 12 22 9Q48 3 57 24
-Q64 47 39 56Q13 61 8 26Z"
-fill="#99613b" stroke="#d0a06c" stroke-width="4"/>
-<path d="M19 17L13 39M32 13L24 48M46 16L36 51"
-stroke="#503023" stroke-width="5"/>
-`,
-
-camp:`
-<ellipse cx="32" cy="47" rx="27" ry="12" fill="#777a72"/>
-<path d="M12 43L49 52M15 52L50 42"
-stroke="#94663a" stroke-width="9"/>
-<path d="M21 43Q7 31 27 17L27 30Q38 23 37 5
-Q58 30 44 43Z" fill="#e78334"/>
-<path d="M26 42Q20 33 33 25Q44 39 35 45Z"
-fill="#f7ce68"/>
-`,
-
-coal:`
-<path d="M5 40L14 16 35 12 43 37 26 55Z"
-fill="#363a36" stroke="#60675e" stroke-width="3"/>
-<path d="M29 40L44 20 60 33 54 53 39 58Z"
-fill="#232723" stroke="#4a5048" stroke-width="3"/>
-`
-
-};
-
-function icon(type){
-
-    return `<svg viewBox="0 0 64 64"
-    xmlns="http://www.w3.org/2000/svg">
-    ${shapes[type]||''}</svg>`;
-}
-
-// ИНВЕНТАРЬ
 
 function arrayFor(zone){
 
     if(zone==='bag')return state.bag;
     if(zone==='hot')return state.hot;
-    if(zone==='camp')return currentCamp?.slots;
+    if(zone==='device')return currentDevice?.slots;
 
     return null;
 }
@@ -1697,10 +1860,22 @@ function sameRef(a,b){
 function allowed(ref,item){
 
     if(!item)return true;
-    if(ref.zone!=='camp')return true;
 
-    if(ref.i===0)return item.type==='raw';
+    if(ref.zone!=='device')return true;
+
+    if(!currentDevice)return false;
+
     if(ref.i===1)return item.type==='wood';
+
+    if(ref.i===0){
+
+        if(currentDevice.kind==='camp'){
+
+            return item.type==='raw';
+        }
+
+        return !!SMELTING[item.type];
+    }
 
     return false;
 }
@@ -1727,7 +1902,7 @@ function transfer(from,to){
 
     if(!allowed(to,item)){
 
-        notify('Предмет не подходит');
+        notify('Предмет не подходит в этот слот');
 
         return;
     }
@@ -1736,6 +1911,7 @@ function transfer(from,to){
        !uniqueItems.includes(item.type)){
 
         dest.n+=item.n;
+
         a[from.i]=null;
 
     }else{
@@ -1766,11 +1942,8 @@ function slotElement(zone,i,world=false){
     const el=document.createElement('div');
 
     el.className='slot'+
-
         (!item?' empty':'')+
-
         (zone==='hot'&&selected===i?' active':'')+
-
         (sameRef(moving,ref)&&!world?' selected':'');
 
     if(zone==='hot'){
@@ -1782,19 +1955,22 @@ function slotElement(zone,i,world=false){
     if(item){
 
         el.innerHTML+=icon(item.type)+
+            `<span class="itemName">
+                ${NAMES[item.type]||item.type}
+            </span>`+
+            `<span class="amount">
+                ${item.n>1?item.n:''}
+            </span>`;
 
-            `<span class="name">${names[item.type]}</span>`+
-
-            `<span class="amount">${item.n>1?item.n:''}</span>`;
-
-        el.title=names[item.type];
+        el.title=NAMES[item.type];
 
         el.draggable=!world;
 
         el.ondragstart=e=>{
 
             e.dataTransfer.setData(
-                'text/plain',JSON.stringify(ref)
+                'text/plain',
+                JSON.stringify(ref)
             );
         };
     }
@@ -1818,6 +1994,7 @@ function slotElement(zone,i,world=false){
         }else if(item){
 
             moving=ref;
+
             refreshUI();
         }
     };
@@ -1833,11 +2010,11 @@ function slotElement(zone,i,world=false){
             try{
 
                 transfer(
-
                     JSON.parse(
-                        e.dataTransfer.getData('text/plain')
+                        e.dataTransfer.getData(
+                            'text/plain'
+                        )
                     ),
-
                     ref
                 );
 
@@ -1866,69 +2043,141 @@ function refreshUI(){
 
     drawSlots('hotbar','hot',6,true);
 
-    if(inventoryOpen){
-
-        drawSlots('bag','bag',24);
-        drawSlots('bagHot','hot',6);
-
-        if(currentCamp){
-
-            const ids=[
-                'campRaw',
-                'campWood',
-                'campCooked',
-                'campCoal'
-            ];
-
-            ids.forEach((id,i)=>{
-
-                $(id).innerHTML='';
-
-                $(id).append(
-                    slotElement('camp',i)
-                );
-            });
-
-            $('fireToggle').textContent=
-
-                currentCamp.lit
-
-                ?'ПОТУШИТЬ'
-
-                :'РАЗЖЕЧЬ';
-        }
-    }
-
     $('healthText').textContent=
         Math.round(state.hp)+' HP';
 
     $('healthFill').style.width=
         state.hp+'%';
+
+    if(!inventoryOpen)return;
+
+    drawSlots('bag','bag',24);
+    drawSlots('bagHot','hot',6);
+
+    if(currentDevice){
+
+        const ids=[
+            'deviceInput',
+            'deviceWood',
+            'deviceOutput',
+            'deviceCoal'
+        ];
+
+        ids.forEach((id,i)=>{
+
+            const el=$(id);
+
+            if(!el)return;
+
+            el.innerHTML='';
+
+            el.append(
+                slotElement('device',i)
+            );
+        });
+
+        if($('fireToggle')){
+
+            $('fireToggle').textContent=
+                currentDevice.lit
+                    ?'ПОТУШИТЬ'
+                    :'РАЗЖЕЧЬ';
+        }
+    }
 }
+
+// ВКЛАДКИ
+
+function changeTab(tab){
+
+    if(currentDevice&&tab==='craft'){
+
+        notify('Сначала закрой печь или костёр');
+
+        return;
+    }
+
+    activeTab=tab;
+
+    moving=null;
+
+    $('bagPage').style.display=
+        tab==='bag'?'':'none';
+
+    $('craftPage').style.display=
+        tab==='craft'?'':'none';
+
+    $('bagTab').classList.toggle(
+        'active',tab==='bag'
+    );
+
+    $('craftTab').classList.toggle(
+        'active',tab==='craft'
+    );
+
+    refreshUI();
+}
+
+$('bagTab').onclick=()=>changeTab('bag');
+$('craftTab').onclick=()=>changeTab('craft');
 
 // КРАФТ
 
 const recipes=[
 
-    {type:'axe',n:1,cost:{wood:5,stone:3}},
+    {
+        type:'axe',
+        n:1,
+        cost:{wood:5,stone:3}
+    },
 
-    {type:'pick',n:1,cost:{wood:3,stone:5}},
+    {
+        type:'pick',
+        n:1,
+        cost:{wood:3,stone:5}
+    },
 
-    {type:'bow',n:1,cost:{wood:15}},
+    {
+        type:'bow',
+        n:1,
+        cost:{wood:15}
+    },
 
-    {type:'arrow',n:5,cost:{wood:5,stone:2}},
+    {
+        type:'arrow',
+        n:5,
+        cost:{wood:5,stone:2}
+    },
 
-    {type:'camp',n:1,cost:{wood:10,stone:5}}
+    {
+        type:'camp',
+        n:1,
+        cost:{wood:10,stone:5}
+    },
+
+    {
+        type:'furnace',
+        n:1,
+        cost:{
+            fuel:10,
+            stone:100,
+            wood:100
+        }
+    }
 
 ];
 
 function craft(recipe){
 
-    for(const [type,n] of Object.entries(recipe.cost)){
+    for(const [type,n] of Object.entries(
+        recipe.cost
+    )){
 
         if(count(type)<n){
 
-            notify('Недостаточно ресурсов');
+            notify(
+                'Недостаточно: '+NAMES[type]
+            );
 
             return;
         }
@@ -1937,7 +2186,9 @@ function craft(recipe){
     const oldBag=JSON.stringify(state.bag);
     const oldHot=JSON.stringify(state.hot);
 
-    for(const [type,n] of Object.entries(recipe.cost)){
+    for(const [type,n] of Object.entries(
+        recipe.cost
+    )){
 
         take(type,n);
     }
@@ -1955,7 +2206,7 @@ function craft(recipe){
     save();
     refreshUI();
 
-    notify('Создано: '+names[recipe.type]);
+    notify('Создано: '+NAMES[recipe.type]);
 }
 
 for(const recipe of recipes){
@@ -1964,14 +2215,14 @@ for(const recipe of recipes){
 
     b.className='recipe';
 
-    const price=Object.entries(recipe.cost)
-        .map(([type,n])=>names[type]+' '+n)
-        .join(' / ');
-
-    b.innerHTML=
-        icon(recipe.type)+
-        names[recipe.type]+' ×'+recipe.n+
-        `<small>${price}</small>`;
+    b.innerHTML=icon(recipe.type)+
+        NAMES[recipe.type]+' ×'+recipe.n+
+        '<small>'+
+        Object.entries(recipe.cost)
+            .map(([type,n])=>
+                NAMES[type]+' '+n
+            ).join(' / ')+
+        '</small>';
 
     b.onclick=()=>craft(recipe);
 
@@ -1983,11 +2234,14 @@ for(const recipe of recipes){
 const colliders=[];
 const resources=[];
 const loose=[];
+const animals=[];
+const animalQueue=[];
+const devices=[];
 const floors=[];
 const buildingMeshes=[];
 const worldObjects=[];
-const campObjects=[];
 const fallingTrees=[];
+const flyingArrows=[];
 
 function collider(x,z,w,d){
 
@@ -2001,7 +2255,10 @@ function collider(x,z,w,d){
 function canMove(x,z,r=.27){
 
     if(Math.abs(x)>MAP_LIMIT||
-       Math.abs(z)>MAP_LIMIT)return false;
+       Math.abs(z)>MAP_LIMIT){
+
+        return false;
+    }
 
     for(const c of colliders){
 
@@ -2026,7 +2283,35 @@ function removeWorld(object){
     if(i>=0)worldObjects.splice(i,1);
 }
 
-// ВЫСОКИЕ СОСНЫ
+function freePosition(radius=1.6){
+
+    for(let i=0;i<100;i++){
+
+        const x=(Math.random()-.5)*470;
+        const z=(Math.random()-.5)*470;
+
+        if(Math.hypot(x,z)<5)continue;
+
+        if(!canMove(x,z,radius))continue;
+
+        if(state.bases.some(b=>
+            Math.abs(b.x-x)<4&&
+            Math.abs(b.z-z)<4
+        ))continue;
+
+        if([...state.camps,...state.furnaces]
+            .some(d=>
+                Math.hypot(d.x-x,d.z-z)<2
+            )
+        )continue;
+
+        return {x,z};
+    }
+
+    return null;
+}
+
+// ВЫСОКИЕ ДЕРЕВЬЯ
 
 const trunkGeo=new THREE.CylinderGeometry(
     .11,.38,12,12
@@ -2037,12 +2322,9 @@ const crownGeos=[];
 for(let i=0;i<8;i++){
 
     const g=new THREE.ConeGeometry(
-
         2.3-i*.245,
-
         3.2-i*.12,
-
-        15,3
+        13,2
     );
 
     const p=g.attributes.position;
@@ -2054,16 +2336,26 @@ for(let i=0;i<8;i++){
 
         const a=Math.atan2(z,x);
 
-        const scale=1+
-            Math.sin(a*7+i)*.12;
+        const s=1+Math.sin(a*7+i)*.12;
 
-        p.setX(k,x*scale);
-        p.setZ(k,z*scale);
+        p.setX(k,x*s);
+        p.setZ(k,z*s);
     }
 
     g.computeVertexNormals();
 
     crownGeos.push(g);
+}
+
+function bindTarget(group,target){
+
+    group.traverse(o=>{
+
+        if(o.isMesh){
+
+            o.userData.target=target;
+        }
+    });
 }
 
 function createTree(x,z,id){
@@ -2086,14 +2378,8 @@ function createTree(x,z,id){
     for(let i=0;i<8;i++){
 
         const crown=mesh(
-
-            crownGeos[i],
-
-            mat.leaf,
-
-            0,4.9+i*1.02,0,
-
-            group
+            crownGeos[i],mat.leaf,
+            0,4.9+i*1.02,0,group
         );
 
         crown.rotation.y=i*.73+id;
@@ -2102,45 +2388,22 @@ function createTree(x,z,id){
     scene.add(group);
 
     const r={
-
         kind:'resource',
-
-        id,
-
         type:'wood',
-
-        hp:state.treeDamage[id]??10,
-
+        id,
+        hp:state.treeDamage[id]??50,
+        maxHP:50,
         object:group,
-
         col:collider(
             x,z,.8*scale,.8*scale
         )
     };
 
-    group.traverse(o=>{
-
-        if(o.isMesh)o.userData.target=r;
-    });
+    bindTarget(group,r);
 
     resources.push(r);
     worldObjects.push(group);
 }
-
-for(let i=0;i<420;i++){
-
-    const x=(random()-.5)*480;
-    const z=(random()-.5)*480;
-
-    if(Math.hypot(x,z)<6)continue;
-
-    createTree(x,z,i+1000);
-}
-
-createTree(3,-5,200);
-createTree(-4,-6,201);
-
-// ПАДЕНИЕ ДЕРЕВЬЕВ
 
 function fallTree(r){
 
@@ -2156,20 +2419,14 @@ function fallTree(r){
 
     r.object.traverse(o=>{
 
-        if(o.isMesh){
-
-            delete o.userData.target;
-        }
+        delete o.userData.target;
     });
 
     const a=Math.random()*Math.PI*2;
 
     fallingTrees.push({
-
         object:r.object,
-
         time:0,
-
         axis:new THREE.Vector3(
             Math.cos(a),0,Math.sin(a)
         )
@@ -2184,15 +2441,11 @@ function updateFallingTrees(dt){
 
         t.time+=dt;
 
-        const progress=Math.min(
-            1,t.time/2.2
-        );
+        const p=Math.min(1,t.time/2.2);
 
         t.object.quaternion.setFromAxisAngle(
-
             t.axis,
-
-            progress*progress*Math.PI/2
+            p*p*Math.PI/2
         );
 
         if(t.time>=8){
@@ -2204,7 +2457,7 @@ function updateFallingTrees(dt){
     }
 }
 
-// КАМЕННЫЕ И МЕТАЛЛИЧЕСКИЕ РУДЫ
+// РУДЫ
 
 const oreGeo=new THREE.IcosahedronGeometry(
     1,2
@@ -2219,9 +2472,7 @@ for(let i=0;i<oreP.count;i++){
     const z=oreP.getZ(i);
 
     const n=1+
-
         Math.sin(x*8+z*4)*
-
         Math.cos(y*7)*.19;
 
     oreP.setXYZ(i,x*n,y*n,z*n);
@@ -2230,176 +2481,112 @@ for(let i=0;i<oreP.count;i++){
 oreGeo.computeVertexNormals();
 oreGeo.computeBoundingSphere();
 
-function freePosition(radius=1.6){
-
-    for(let i=0;i<100;i++){
-
-        const x=(Math.random()-.5)*470;
-        const z=(Math.random()-.5)*470;
-
-        if(Math.hypot(x,z)<5)continue;
-
-        if(!canMove(x,z,radius))continue;
-
-        if(state.bases.some(b=>
-
-            Math.abs(b.x-x)<4&&
-            Math.abs(b.z-z)<4
-
-        ))continue;
-
-        if(state.camps.some(c=>
-
-            Math.hypot(c.x-x,c.z-z)<2
-
-        ))continue;
-
-        return {x,z};
-    }
-
-    return null;
-}
-
 function createOre(node){
 
     const group=new THREE.Group();
 
     group.position.set(
-
         node.x,
-
         height(node.x,node.z),
-
         node.z
     );
 
-    const m=node.type==='metal'
-
-        ?mat.metal
-
-        :mat.stone;
-
     const rock=mesh(
-        oreGeo,m,0,.7,0,group
+        oreGeo,mat[node.type],
+        0,.7,0,group
     );
 
     rock.scale.set(1.5,1.1,1.25);
 
     rock.rotation.y=node.id*.79;
 
-    if(node.type==='metal'){
+    if(node.type==='metal'||
+       node.type==='sulfur'){
+
+        const m=node.type==='sulfur'
+            ?mat.sulfurRefined
+            :mat.hqm;
 
         for(let i=0;i<8;i++){
 
             const a=i*2.4;
 
-            const piece=mesh(
-
-                oreGeo,mat.hqm,
-
+            const crystal=mesh(
+                oreGeo,m,
                 Math.cos(a)*.9,
-
-                .35+(i%4)*.25,
-
+                .4+(i%4)*.24,
                 Math.sin(a)*.85,
-
                 group
             );
 
-            piece.scale.set(.27,.19,.24);
+            crystal.scale.set(.24,.26,.2);
 
-            piece.rotation.set(i*.7,i*1.3,i*.4);
+            crystal.rotation.set(
+                i*.7,i*1.3,i*.4
+            );
         }
     }
 
     scene.add(group);
 
     const r={
-
         kind:'resource',
-
-        id:node.id,
-
         type:node.type,
-
+        id:node.id,
         hp:node.hp,
-
-        object:group,
-
+        maxHP:ORES[node.type].hp,
         node,
-
+        object:group,
         col:collider(
             node.x,node.z,2.6,2.2
         )
     };
 
-    group.traverse(o=>{
-
-        if(o.isMesh)o.userData.target=r;
-    });
+    bindTarget(group,r);
 
     resources.push(r);
     worldObjects.push(group);
 }
 
-if(!state.oresReady){
+function initOres(){
 
-    state.oreNodes=[];
+    const offsets={
+        stone:10000,
+        metal:20000,
+        sulfur:30000
+    };
 
-    for(const type of ['stone','metal']){
+    for(const [type,config] of Object.entries(ORES)){
 
-        const max=type==='stone'
+        for(let i=0;i<config.max;i++){
 
-            ?MAX_STONE
+            const id=offsets[type]+i;
 
-            :MAX_METAL;
+            let node=state.oreNodes.find(
+                n=>n.id===id
+            );
 
-        for(let i=0;i<max;i++){
+            if(!node){
 
-            const pos=freePosition();
+                const pos=type==='stone'&&i===0
+                    ?{x:-3,z:-3}
+                    :freePosition();
 
-            const node={
+                node={
+                    id,type,
+                    x:pos?.x??0,
+                    z:pos?.z??0,
+                    hp:config.hp,
+                    readyAt:pos?0:Date.now()+2000
+                };
 
-                id:(type==='stone'?10000:20000)+i,
-
-                type,
-
-                x:pos?.x??0,
-
-                z:pos?.z??0,
-
-                hp:10,
-
-                readyAt:pos?0:Date.now()+2000
-            };
-
-            if(type==='stone'&&i===0){
-
-                node.x=-3;
-                node.z=-3;
-                node.readyAt=0;
+                state.oreNodes.push(node);
             }
 
-            state.oreNodes.push(node);
-
-            if(node.readyAt===0){
+            if(!node.readyAt){
 
                 createOre(node);
             }
-        }
-    }
-
-    state.oresReady=true;
-
-    save();
-
-}else{
-
-    for(const node of state.oreNodes){
-
-        if(node.readyAt===0){
-
-            createOre(node);
         }
     }
 }
@@ -2411,7 +2598,6 @@ function destroyOre(r){
     r.node.hp=0;
 
     r.node.readyAt=
-
         Date.now()+ORE_RESPAWN*1000;
 
     resources.splice(
@@ -2427,23 +2613,16 @@ function updateOreRespawn(){
 
     for(const node of state.oreNodes){
 
-        if(node.readyAt===0||
+        if(!ORES[node.type])continue;
 
+        if(!node.readyAt||
            node.readyAt>now)continue;
 
-        const max=node.type==='stone'
-
-            ?MAX_STONE
-
-            :MAX_METAL;
-
         const active=resources.filter(
-
             r=>r.type===node.type
-
         ).length;
 
-        if(active>=max)continue;
+        if(active>=ORES[node.type].max)continue;
 
         const pos=freePosition();
 
@@ -2456,7 +2635,8 @@ function updateOreRespawn(){
 
         node.x=pos.x;
         node.z=pos.z;
-        node.hp=10;
+
+        node.hp=ORES[node.type].hp;
         node.readyAt=0;
 
         createOre(node);
@@ -2465,7 +2645,77 @@ function updateOreRespawn(){
     }
 }
 
-// МАЛЕНЬКИЕ РЕСУРСЫ
+// ДОБЫЧА
+
+function collectResource(r){
+
+    const required=r.type==='wood'
+        ?'axe':'pick';
+
+    if(selectedItem()!==required){
+
+        notify('Требуется: '+NAMES[required]);
+
+        return;
+    }
+
+    const oldBag=JSON.stringify(state.bag);
+    const oldHot=JSON.stringify(state.hot);
+
+    if(!addItem(r.type,1)){
+
+        notify('Инвентарь заполнен');
+
+        return;
+    }
+
+    const extra=r.type==='metal'&&r.hp===1;
+
+    if(extra&&!addItem('hqm',1)){
+
+        state.bag=JSON.parse(oldBag);
+        state.hot=JSON.parse(oldHot);
+
+        notify('Освободи слот для ВК руды');
+
+        return;
+    }
+
+    swing=1;
+
+    r.hp--;
+
+    if(r.type==='wood'){
+
+        state.treeDamage[r.id]=r.hp;
+
+    }else{
+
+        r.node.hp=r.hp;
+    }
+
+    notify(
+        NAMES[r.type]+' +1'+
+        (extra?'\nВК руда +1':'')
+    );
+
+    if(r.hp<=0){
+
+        if(r.type==='wood'){
+
+            fallTree(r);
+
+        }else{
+
+            destroyOre(r);
+        }
+    }
+
+    save();
+    refreshUI();
+}
+
+// ПРЕДМЕТЫ НА ЗЕМЛЕ
 
 const stickGeo=new THREE.CylinderGeometry(
     .04,.06,.72,7
@@ -2475,94 +2725,120 @@ const pebbleGeo=new THREE.IcosahedronGeometry(
     .2,1
 );
 
-let dropID=Date.now();
+function makeFuelModel(parent){
 
-function createPickup(x,z,id,type,n=1){
+    mesh(
+        new THREE.CylinderGeometry(
+            .09,.11,.28,10
+        ),
+        mat.fuel,0,.13,0,parent
+    );
+
+    mesh(
+        new THREE.CylinderGeometry(
+            .06,.06,.06,10
+        ),
+        mat.black,0,.3,0,parent
+    );
+}
+
+function createPickup(x,z,id,type,n=1,persistent=false){
 
     if(state.picked.includes(id))return;
 
-    const group=new THREE.Group();
+    const g=new THREE.Group();
 
-    group.position.set(
+    g.position.set(
         x,height(x,z)+.13,z
     );
-
-    scene.add(group);
 
     if(type==='wood'){
 
         const o=mesh(
-            stickGeo,mat.bark,0,0,0,group
+            stickGeo,mat.bark,
+            0,0,0,g
         );
 
         o.rotation.z=Math.PI/2;
-        o.rotation.y=id*.7;
 
     }else if(type==='stone'){
 
         mesh(
-            pebbleGeo,mat.stone,0,0,0,group
+            pebbleGeo,mat.stone,
+            0,0,0,g
         );
+
+    }else if(type==='fuel'){
+
+        makeFuelModel(g);
 
     }else{
 
         sphere(
-            group,mat.meat,
-            0,.07,0,.26,.11,.22
+            g,mat.raw,
+            0,.08,0,
+            .26,.11,.22
         );
     }
 
+    scene.add(g);
+
     const r={
-
         kind:'pickup',
-
-        object:group,
-
-        id,type,n
+        type,n,id,
+        persistent,
+        object:g
     };
 
-    group.traverse(o=>{
-
-        if(o.isMesh){
-
-            o.userData.target=r;
-            o.castShadow=false;
-        }
-    });
+    bindTarget(g,r);
 
     loose.push(r);
-    worldObjects.push(group);
+    worldObjects.push(g);
 }
 
-for(let i=0;i<650;i++){
+function dropItem(x,z,type,n){
 
-    createPickup(
+    const id='drop-'+
+        Date.now()+'-'+
+        Math.random().toString(36).slice(2);
 
-        (random()-.5)*480,
+    state.drops.push({
+        x,z,id,type,n
+    });
 
-        (random()-.5)*480,
-
-        i,
-
-        i%2?'wood':'stone'
-    );
+    createPickup(x,z,id,type,n,true);
 }
 
-for(let i=0;i<40;i++){
+function pickupItem(r){
 
-    const a=i*2.4;
-    const d=2+i*.3;
+    if(!addItem(r.type,r.n)){
 
-    createPickup(
+        notify('Инвентарь заполнен');
 
-        Math.cos(a)*d,
+        return;
+    }
 
-        Math.sin(a)*d,
+    if(r.persistent){
 
-        2000+i,
+        state.drops=state.drops.filter(
+            d=>d.id!==r.id
+        );
 
-        i%2?'wood':'stone'
-    );
+    }else{
+
+        state.picked.push(r.id);
+    }
+
+    removeWorld(r.object);
+
+    loose.splice(loose.indexOf(r),1);
+
+    swing=1;
+
+    save();
+    refreshUI();
+
+    notify(NAMES[r.type]+' +'+r.n);
 }
 
 // ТРАВА
@@ -2570,9 +2846,7 @@ for(let i=0;i<40;i++){
 const grassGeo=new THREE.BufferGeometry();
 
 grassGeo.setAttribute(
-
     'position',
-
     new THREE.Float32BufferAttribute([
 
         -.055,0,0,
@@ -2595,11 +2869,8 @@ grassGeo.computeVertexNormals();
 const wind={value:0};
 
 const grassMat=new THREE.MeshStandardMaterial({
-
-    color:0x829a4b,
-
+    color:0x829b4d,
     roughness:1,
-
     side:THREE.DoubleSide
 });
 
@@ -2608,13 +2879,10 @@ grassMat.onBeforeCompile=shader=>{
     shader.uniforms.windTime=wind;
 
     shader.vertexShader=
-
         'uniform float windTime;\n'+
-
         shader.vertexShader;
 
     shader.vertexShader=
-
         shader.vertexShader.replace(
 
         '#include <begin_vertex>',
@@ -2633,7 +2901,7 @@ grassMat.onBeforeCompile=shader=>{
     );
 };
 
-const grassGrid=mobile?42:64;
+const grassGrid=mobile?36:56;
 
 const grass=new THREE.InstancedMesh(
     grassGeo,grassMat,grassGrid*grassGrid
@@ -2691,9 +2959,11 @@ function updateGrass(){
                 Math.abs(f.x-x)<2.3&&
                 Math.abs(f.z-z)<2.3
 
-            )||state.camps.some(c=>
+            )||devices.some(d=>
 
-                Math.hypot(c.x-x,c.z-z)<.8
+                Math.hypot(
+                    d.data.x-x,d.data.z-z
+                )<.85
             );
 
             dummy.position.set(
@@ -2705,17 +2975,14 @@ function updateGrass(){
             );
 
             dummy.scale.setScalar(
-
-                blocked?0:
-
-                .65+hash(gx,gz,3)*.9
+                blocked
+                    ?0
+                    :.65+hash(gx,gz,3)*.9
             );
 
             dummy.updateMatrix();
 
-            grass.setMatrixAt(
-                i,dummy.matrix
-            );
+            grass.setMatrixAt(i,dummy.matrix);
 
             grassColor.setHSL(
                 .22,.4,
@@ -2730,407 +2997,7 @@ function updateGrass(){
     grass.instanceColor.needsUpdate=true;
 }
 
-// 3D РУКИ И ИНСТРУМЕНТЫ
-
-const viewScene=new THREE.Scene();
-
-const viewCamera=new THREE.PerspectiveCamera(
-    65,innerWidth/innerHeight,.01,20
-);
-
-const viewAmbient=new THREE.HemisphereLight(
-    0xffffff,0x666052,1.5
-);
-
-viewScene.add(viewAmbient);
-
-const viewLight=new THREE.DirectionalLight(
-    0xffe6c9,2
-);
-
-viewLight.position.set(2,4,1);
-
-viewScene.add(viewLight);
-
-const hands=new THREE.Group();
-
-viewScene.add(hands);
-
-const heldModels={};
-
-function hand(parent,x,y,z){
-
-    rod(
-
-        parent,
-
-        [x+.2,y-.35,z+.25],
-
-        [x,y,z],
-
-        .085,.065,
-
-        mat.sleeve
-    );
-
-    sphere(
-        parent,mat.skin,
-        x,y,z,.075,.105,.055
-    );
-
-    for(let i=0;i<4;i++){
-
-        sphere(
-
-            parent,mat.skin,
-
-            x-.045+i*.028,
-
-            y-.02,
-
-            z-.045,
-
-            .021,.058,.027
-        );
-    }
-
-    sphere(
-
-        parent,mat.skin,
-
-        x+.065,y+.035,z,
-
-        .035,.06,.035
-    );
-}
-
-function toolModel(type){
-
-    const group=new THREE.Group();
-
-    hand(group,0,-.12,0);
-
-    rod(
-        group,
-        [0,-.32,0],
-        [0,.48,-.015],
-        .04,.035,mat.wood
-    );
-
-    if(type==='axe'){
-
-        const head=mesh(
-
-            oreGeo,mat.stone,
-
-            -.12,.44,-.015,
-
-            group
-        );
-
-        head.scale.set(.23,.15,.08);
-
-    }else{
-
-        const curve=new THREE.CatmullRomCurve3([
-
-            new THREE.Vector3(-.3,.27,0),
-
-            new THREE.Vector3(-.16,.43,0),
-
-            new THREE.Vector3(0,.48,0),
-
-            new THREE.Vector3(.16,.43,0),
-
-            new THREE.Vector3(.3,.27,0)
-
-        ]);
-
-        mesh(
-
-            new THREE.TubeGeometry(
-                curve,14,.065,6,false
-            ),
-
-            mat.stone,0,0,0,group
-        );
-    }
-
-    for(let i=0;i<5;i++){
-
-        const rope=mesh(
-
-            new THREE.TorusGeometry(
-                .047,.011,5,12
-            ),
-
-            mat.rope,
-
-            0,.36+i*.024,0,
-
-            group
-        );
-
-        rope.rotation.x=Math.PI/2;
-    }
-
-    group.position.set(.39,-.35,-.85);
-    group.rotation.z=-.22;
-
-    return group;
-}
-
-heldModels.axe=toolModel('axe');
-heldModels.pick=toolModel('pick');
-
-const bowGroup=new THREE.Group();
-
-hand(bowGroup,0,0,0);
-
-const bowCurve=new THREE.CatmullRomCurve3([
-
-    new THREE.Vector3(0,-.49,.15),
-
-    new THREE.Vector3(0,-.26,-.04),
-
-    new THREE.Vector3(0,0,-.12),
-
-    new THREE.Vector3(0,.26,-.04),
-
-    new THREE.Vector3(0,.49,.15)
-
-]);
-
-mesh(
-
-    new THREE.TubeGeometry(
-        bowCurve,20,.027,8,false
-    ),
-
-    mat.wood,0,0,0,bowGroup
-);
-
-const stringGeo=new THREE.BufferGeometry();
-
-stringGeo.setAttribute(
-
-    'position',
-
-    new THREE.Float32BufferAttribute(
-        [0,.49,.15,0,0,.15,0,-.49,.15],3
-    )
-);
-
-const bowString=new THREE.Line(
-
-    stringGeo,
-
-    new THREE.LineBasicMaterial({
-        color:0xd5c9aa
-    })
-);
-
-bowString.frustumCulled=false;
-
-bowGroup.add(bowString);
-
-const bowHand=new THREE.Group();
-
-hand(bowHand,.08,-.07,0);
-
-bowGroup.add(bowHand);
-
-const heldArrow=new THREE.Group();
-
-rod(
-    heldArrow,
-    [0,0,.18],
-    [0,0,-.45],
-    .012,.01,mat.wood
-);
-
-const tip=mesh(
-
-    new THREE.ConeGeometry(
-        .035,.09,5
-    ),
-
-    mat.stone,
-
-    0,0,-.48,
-
-    heldArrow
-);
-
-tip.rotation.x=-Math.PI/2;
-
-bowGroup.add(heldArrow);
-
-bowGroup.position.set(-.23,-.15,-.9);
-
-heldModels.bow=bowGroup;
-
-const bare=new THREE.Group();
-
-hand(bare,0,0,0);
-
-bare.position.set(.4,-.48,-.75);
-
-heldModels.bare=bare;
-
-for(const type of ['raw','cooked','stone','metal','hqm']){
-
-    const g=new THREE.Group();
-
-    hand(g,0,-.1,0);
-
-    if(type==='raw'||type==='cooked'){
-
-        sphere(
-
-            g,
-
-            type==='raw'?mat.meat:mat.cooked,
-
-            0,.08,-.05,
-
-            .17,.1,.13
-        );
-
-    }else{
-
-        const o=mesh(
-
-            oreGeo,mat[type],
-
-            0,.08,-.05,
-
-            g
-        );
-
-        o.scale.set(.14,.11,.13);
-    }
-
-    g.position.set(.35,-.35,-.75);
-
-    heldModels[type]=g;
-}
-
-for(const model of Object.values(heldModels)){
-
-    hands.add(model);
-
-    model.visible=false;
-}
-
-let swing=0;
-let drawingBow=false;
-let bowPull=0;
-
-function animateHands(dt,movingNow){
-
-    const type=selectedItem();
-
-    const key=heldModels[type]?type:'bare';
-
-    for(const [name,model] of Object.entries(heldModels)){
-
-        model.visible=name===key;
-    }
-
-    swing=Math.max(0,swing-dt*3.4);
-
-    const hit=Math.sin(swing*Math.PI);
-
-    hands.position.y=movingNow
-
-        ?Math.sin(performance.now()*.009)*.018
-
-        :Math.sin(performance.now()*.002)*.008;
-
-    hands.rotation.x=-hit*.65;
-    hands.rotation.z=hit*.18;
-
-    bowPull=THREE.MathUtils.lerp(
-
-        bowPull,
-
-        drawingBow?1:0,
-
-        Math.min(1,dt*9)
-    );
-
-    stringGeo.attributes.position.setZ(
-        1,.15+bowPull*.32
-    );
-
-    stringGeo.attributes.position.needsUpdate=true;
-
-    bowHand.position.z=.15+bowPull*.32;
-
-    heldArrow.position.z=bowPull*.32;
-
-    heldArrow.visible=count('arrow')>0;
-
-    viewAmbient.intensity=
-
-        .28+ambient.intensity*.8;
-
-    viewLight.intensity=
-
-        .1+sunLight.intensity*.65;
-}
-
-// ЖИВОТНЫЕ
-
-const animals=[];
-
-const animalQueue=[];
-
-const animalConfig={
-
-    wolf:{
-
-        name:'Волк',
-
-        max:MAX_WOLVES,
-
-        hp:100,
-
-        attack:8,
-
-        arrowDamage:20,
-
-        meat:5,
-
-        aggro:0,
-
-        speed:4,
-
-        range:1.8
-    },
-
-    bear:{
-
-        name:'Медведь',
-
-        max:MAX_BEARS,
-
-        hp:100,
-
-        attack:18,
-
-        arrowDamage:6,
-
-        meat:25,
-
-        aggro:3,
-
-        speed:4.4,
-
-        range:2.1
-    }
-};
+// МОДЕЛИ ЖИВОТНЫХ
 
 function animalModel(type){
 
@@ -3139,9 +3006,7 @@ function animalModel(type){
     const bear=type==='bear';
 
     const bodyMat=bear?mat.bear:mat.wolf;
-
     const darkMat=bear?mat.bearDark:mat.wolfDark;
-
     const lightMat=bear?mat.bearLight:mat.wolfLight;
 
     const legs=[];
@@ -3150,32 +3015,27 @@ function animalModel(type){
 
         sphere(
             g,bodyMat,
-            0,1.13,0,
-            .57,.65,1.04
+            0,1.13,0,.57,.65,1.04
         );
 
         sphere(
             g,bodyMat,
-            0,1.42,-.48,
-            .53,.58,.65
+            0,1.42,-.48,.53,.58,.65
         );
 
         sphere(
             g,bodyMat,
-            0,1.43,-1,
-            .42,.39,.43
+            0,1.43,-1,.42,.39,.43
         );
 
         sphere(
             g,lightMat,
-            0,1.26,-1.31,
-            .29,.23,.37
+            0,1.26,-1.31,.29,.23,.37
         );
 
         sphere(
             g,mat.black,
-            0,1.34,-1.61,
-            .15,.1,.08
+            0,1.34,-1.61,.15,.1,.08
         );
 
         for(const side of [-1,1]){
@@ -3197,87 +3057,64 @@ function animalModel(type){
 
             for(const z of [-.58,.55]){
 
-                const pivot=new THREE.Group();
+                const p=new THREE.Group();
 
-                pivot.position.set(
-                    side*.35,.95,z
-                );
+                p.position.set(side*.35,.95,z);
 
-                g.add(pivot);
+                g.add(p);
 
                 sphere(
-
-                    pivot,bodyMat,
-
-                    0,-.34,0,
-
-                    .19,.43,.21
+                    p,bodyMat,
+                    0,-.34,0,.19,.43,.21
                 );
 
                 sphere(
-
-                    pivot,darkMat,
-
-                    0,-.79,-.09,
-
-                    .18,.15,.27
+                    p,darkMat,
+                    0,-.79,-.09,.18,.15,.27
                 );
 
-                legs.push(pivot);
+                legs.push(p);
             }
         }
 
         sphere(
             g,darkMat,
-            0,1.13,.99,
-            .16,.15,.19
+            0,1.13,.99,.16,.15,.19
         );
 
     }else{
 
         sphere(
             g,bodyMat,
-            0,.71,0,
-            .27,.32,.63
+            0,.71,0,.27,.32,.63
         );
 
         sphere(
             g,darkMat,
-            0,.8,-.28,
-            .26,.32,.38
+            0,.8,-.28,.26,.32,.38
         );
 
         sphere(
             g,bodyMat,
-            0,1.03,-.56,
-            .23,.27,.25
+            0,1.03,-.56,.23,.27,.25
         );
 
         sphere(
             g,lightMat,
-            0,.98,-.78,
-            .15,.13,.27
+            0,.98,-.78,.15,.13,.27
         );
 
         sphere(
             g,mat.black,
-            0,1.02,-.99,
-            .092,.07,.06
+            0,1.02,-.99,.092,.07,.06
         );
 
         for(const side of [-1,1]){
 
             const ear=mesh(
-
-                new THREE.ConeGeometry(
-                    .09,.28,5
-                ),
-
+                new THREE.ConeGeometry(.09,.28,5),
                 darkMat,
-
-                side*.14,1.34,-.52,
-
-                g
+                side*.14,1.34,-.52,g
             );
 
             ear.rotation.z=side*-.15;
@@ -3293,27 +3130,23 @@ function animalModel(type){
 
             for(const z of [-.38,.38]){
 
-                const pivot=new THREE.Group();
+                const p=new THREE.Group();
 
-                pivot.position.set(
-                    side*.17,.59,z
-                );
+                p.position.set(side*.17,.59,z);
 
-                g.add(pivot);
+                g.add(p);
 
                 sphere(
-                    pivot,bodyMat,
-                    0,-.18,0,
-                    .085,.24,.09
+                    p,bodyMat,
+                    0,-.18,0,.085,.24,.09
                 );
 
                 sphere(
-                    pivot,darkMat,
-                    0,-.48,-.04,
-                    .065,.09,.12
+                    p,darkMat,
+                    0,-.48,-.04,.065,.09,.12
                 );
 
-                legs.push(pivot);
+                legs.push(p);
             }
         }
 
@@ -3330,13 +3163,11 @@ function animalModel(type){
 
 function spawnAnimal(type){
 
-    const config=animalConfig[type];
+    const config=ANIMALS[type];
 
-    const active=animals.filter(
+    if(animals.filter(
         a=>a.type===type
-    ).length;
-
-    if(active>=config.max)return;
+    ).length>=config.max)return;
 
     let pos=null;
 
@@ -3347,11 +3178,8 @@ function spawnAnimal(type){
         if(!p)continue;
 
         if(Math.hypot(
-
             p.x-camera.position.x,
-
             p.z-camera.position.z
-
         )>15){
 
             pos=p;
@@ -3363,9 +3191,7 @@ function spawnAnimal(type){
     if(!pos){
 
         animalQueue.push({
-
             type,
-
             readyAt:Date.now()+2000
         });
 
@@ -3375,118 +3201,84 @@ function spawnAnimal(type){
     const model=animalModel(type);
 
     model.g.position.set(
-
         pos.x,
-
         height(pos.x,pos.z),
-
         pos.z
     );
 
     scene.add(model.g);
 
-    const animal={
-
+    const a={
         kind:'animal',
-
         type,
-
         config,
-
         object:model.g,
-
         legs:model.legs,
-
-        hp:100,
-
+        hp:config.hp,
         angry:false,
-
         angle:Math.random()*6.28,
-
         changeTime:2+Math.random()*4,
-
         cooldown:0,
-
         phase:Math.random()*6.28
     };
 
-    model.g.traverse(o=>{
+    bindTarget(model.g,a);
 
-        if(o.isMesh)o.userData.target=animal;
-    });
-
-    animals.push(animal);
+    animals.push(a);
 }
 
-for(let i=0;i<MAX_WOLVES;i++){
+function damageAnimal(a,damage){
 
-    spawnAnimal('wolf');
-}
+    if(!animals.includes(a))return;
 
-for(let i=0;i<MAX_BEARS;i++){
+    a.hp=Math.max(0,a.hp-damage);
 
-    spawnAnimal('bear');
-}
+    a.angry=true;
 
-function damageAnimal(animal,damage){
-
-    if(!animals.includes(animal))return;
-
-    animal.hp=Math.max(0,animal.hp-damage);
-
-    animal.angry=true;
-
-    notify(
-
-        animal.config.name+
-
-        ': '+animal.hp+'/100 HP'
-    );
-
-    if(animal.hp<=0){
-
-        const p=animal.object.position;
-
-        createPickup(
-
-            p.x,p.z,
-
-            ++dropID,
-
-            'raw',
-
-            animal.config.meat
-        );
-
-        scene.remove(animal.object);
-
-        animals.splice(
-            animals.indexOf(animal),1
-        );
-
-        animalQueue.push({
-
-            type:animal.type,
-
-            readyAt:
-
-                Date.now()+ANIMAL_RESPAWN*1000
-        });
+    if(a.hp>0){
 
         notify(
-
-            'Добыча: '+
-
-            animal.config.meat+
-
-            ' сырого мяса'
+            a.config.name+
+            ': '+a.hp+'/100 HP'
         );
+
+        return;
     }
+
+    const p=a.object.position;
+
+    dropItem(
+        p.x,p.z,
+        'raw',a.config.meat
+    );
+
+    dropItem(
+        p.x+.55,p.z+.45,
+        'fuel',a.config.fuel
+    );
+
+    scene.remove(a.object);
+
+    animals.splice(
+        animals.indexOf(a),1
+    );
+
+    animalQueue.push({
+        type:a.type,
+        readyAt:Date.now()+ANIMAL_RESPAWN*1000
+    });
+
+    save();
+
+    notify(
+        'Мясо: '+a.config.meat+
+        '\nТопливо: '+a.config.fuel
+    );
 }
 
-function damagePlayer(amount){
+function damagePlayer(n){
 
-    state.hp=Math.max(0,state.hp-amount);
+    state.hp=Math.max(0,state.hp-n);
 
     $('damageFlash').style.opacity=.65;
 
@@ -3504,22 +3296,24 @@ function damagePlayer(amount){
             0,walkingHeight(0,0)+1.75,0
         );
 
-        for(const animal of animals){
-
-            animal.angry=false;
-            animal.cooldown=3;
-        }
-
         verticalSpeed=0;
         grounded=true;
 
+        for(const a of animals){
+
+            a.angry=false;
+            a.cooldown=3;
+        }
+
         closeInventory();
+
+        resetControls();
 
         notify('Ты возродился');
 
     }else{
 
-        notify('-'+amount+' HP');
+        notify('-'+n+' HP');
     }
 
     save();
@@ -3528,105 +3322,95 @@ function damagePlayer(amount){
 
 function updateAnimals(dt){
 
-    for(const animal of animals){
+    for(const a of animals){
 
-        const p=animal.object.position;
+        const p=a.object.position;
 
         const dx=camera.position.x-p.x;
         const dz=camera.position.z-p.z;
 
         const distance=Math.hypot(dx,dz);
 
-        const config=animal.config;
+        const c=a.config;
 
-        animal.cooldown=Math.max(
-            0,animal.cooldown-dt
-        );
+        a.cooldown=Math.max(0,a.cooldown-dt);
 
-        animal.changeTime-=dt;
+        a.changeTime-=dt;
 
-        if(config.aggro>0&&
+        if(distance<c.aggro){
 
-           distance<config.aggro){
-
-            animal.angry=true;
+            a.angry=true;
         }
 
-        let speed=
+        let speed=a.type==='bear'?.65:.9;
 
-            animal.type==='bear'?.65:.9;
+        if(a.angry){
 
-        if(animal.angry){
+            a.angle=Math.atan2(dx,dz);
 
-            animal.angle=Math.atan2(dx,dz);
+            speed=distance>c.range
+                ?c.speed
+                :0;
 
-            speed=distance>config.range
+            if(distance<c.range+.2&&
+               a.cooldown<=0&&
+               Math.abs(camera.position.y-p.y)<3){
 
-                ?config.speed:0;
+                a.cooldown=1.35;
 
-            if(distance<config.range+.2&&
-
-               animal.cooldown<=0){
-
-                animal.cooldown=1.35;
-
-                damagePlayer(config.attack);
+                damagePlayer(c.damage);
             }
 
-        }else if(animal.changeTime<=0){
+        }else if(a.changeTime<=0){
 
-            animal.angle+=(Math.random()-.5)*2.5;
+            a.angle+=(Math.random()-.5)*2.5;
 
-            animal.changeTime=2+Math.random()*5;
+            a.changeTime=2+Math.random()*5;
         }
 
         const nx=p.x+
-            Math.sin(animal.angle)*speed*dt;
+            Math.sin(a.angle)*speed*dt;
 
         const nz=p.z+
-            Math.cos(animal.angle)*speed*dt;
+            Math.cos(a.angle)*speed*dt;
 
-        const radius=animal.type==='bear'
+        const radius=a.type==='bear'?.5:.27;
 
-            ?.5:.27;
+        let moved=false;
 
         if(canMove(nx,p.z,radius)){
 
             p.x=nx;
+
+            moved=true;
         }
 
         if(canMove(p.x,nz,radius)){
 
             p.z=nz;
+
+            moved=true;
         }
 
-        if(!animal.angry&&
+        if(!moved){
 
-           !canMove(nx,nz,radius)){
-
-            animal.angle+=Math.PI*.6;
+            a.angle+=Math.PI*.6;
         }
 
         p.y=height(p.x,p.z);
 
-        animal.object.rotation.y=
+        a.object.rotation.y=a.angle+Math.PI;
 
-            animal.angle+Math.PI;
+        a.phase+=dt*(speed>1?13:5);
 
-        animal.phase+=dt*(speed>1?13:5);
-
-        animal.legs.forEach((leg,i)=>{
+        a.legs.forEach((leg,i)=>{
 
             leg.rotation.x=
-
-                Math.sin(
-
-                    animal.phase+i*Math.PI*.5
-
-                )*(speed>0?.48:0);
+                Math.sin(a.phase+i*Math.PI*.5)*
+                (speed>0?.48:0);
         });
 
-        animal.object.visible=distance<120;
+        a.object.visible=distance<120;
     }
 
     const now=Date.now();
@@ -3644,9 +3428,127 @@ function updateAnimals(dt){
     }
 }
 
-// КОСТРЫ
+// МОДЕЛЬ КОСТРА
 
-function createCampObject(data){
+function campModel(group){
+
+    for(let i=0;i<9;i++){
+
+        const a=i/9*Math.PI*2;
+
+        const r=mesh(
+            oreGeo,mat.stone,
+            Math.cos(a)*.51,
+            .13,
+            Math.sin(a)*.51,
+            group
+        );
+
+        r.scale.set(.18,.15,.17);
+    }
+
+    for(let i=0;i<4;i++){
+
+        const log=mesh(
+            new THREE.CylinderGeometry(
+                .07,.09,.85,7
+            ),
+            mat.bark,
+            0,.15+i*.025,0,group
+        );
+
+        log.rotation.z=Math.PI/2;
+        log.rotation.y=i*Math.PI/4;
+    }
+}
+
+// 3D МОДЕЛЬ ПЕЧИ
+
+function furnaceModel(group){
+
+    const body=mesh(
+        new THREE.LatheGeometry([
+
+            new THREE.Vector2(0,0),
+            new THREE.Vector2(.65,0),
+            new THREE.Vector2(.72,.22),
+            new THREE.Vector2(.76,.65),
+            new THREE.Vector2(.65,1.15),
+            new THREE.Vector2(.37,1.5),
+            new THREE.Vector2(.27,1.7),
+            new THREE.Vector2(.27,1.95),
+            new THREE.Vector2(.19,1.95)
+
+        ],24),
+
+        mat.stone,0,0,0,group
+    );
+
+    for(let row=0;row<4;row++){
+
+        for(let i=0;i<12;i++){
+
+            const a=i/12*Math.PI*2+row*.2;
+
+            const y=.18+row*.28;
+
+            const r=.65-row*.035;
+
+            const brick=mesh(
+                oreGeo,mat.stone,
+                Math.cos(a)*r,
+                y,
+                Math.sin(a)*r,
+                group
+            );
+
+            brick.scale.set(.24,.17,.2);
+            brick.rotation.y=a;
+        }
+    }
+
+    mesh(
+        new THREE.BoxGeometry(.58,.55,.045),
+        mat.black,
+        0,.35,.755,group
+    );
+
+    const arch=mesh(
+        new THREE.TorusGeometry(
+            .29,.075,7,18,Math.PI
+        ),
+        mat.stone,
+        0,.61,.77,group
+    );
+
+    for(const side of [-1,1]){
+
+        mesh(
+            new THREE.BoxGeometry(.14,.6,.16),
+            mat.stone,
+            side*.3,.3,.77,group
+        );
+    }
+
+    const rim=mesh(
+        new THREE.TorusGeometry(
+            .27,.055,6,18
+        ),
+        mat.stone,
+        0,1.95,0,group
+    );
+
+    rim.rotation.x=Math.PI/2;
+}
+
+// ПЕЧИ И КОСТРЫ
+
+function createDevice(data,kind){
+
+    data.kind=kind;
+    data.slots??=[null,null,null,null];
+    data.progress??=0;
+    data.lit??=false;
 
     const group=new THREE.Group();
 
@@ -3654,138 +3556,110 @@ function createCampObject(data){
         data.x,height(data.x,data.z),data.z
     );
 
-    scene.add(group);
+    group.rotation.y=data.rotation??0;
 
-    for(let i=0;i<9;i++){
+    if(kind==='furnace'){
 
-        const a=i/9*Math.PI*2;
+        furnaceModel(group);
 
-        const r=mesh(
+        collider(data.x,data.z,1.4,1.4);
 
-            oreGeo,mat.stone,
+    }else{
 
-            Math.cos(a)*.51,
-
-            .13,
-
-            Math.sin(a)*.51,
-
-            group
-        );
-
-        r.scale.set(.18,.15,.17);
-
-        r.rotation.y=i*.9;
-    }
-
-    for(let i=0;i<4;i++){
-
-        const log=mesh(
-
-            new THREE.CylinderGeometry(
-                .07,.09,.85,7
-            ),
-
-            mat.bark,
-
-            0,.15+i*.025,0,
-
-            group
-        );
-
-        log.rotation.z=Math.PI/2;
-        log.rotation.y=i*Math.PI/4;
+        campModel(group);
     }
 
     const flames=new THREE.Group();
 
     group.add(flames);
 
+    if(kind==='furnace'){
+
+        flames.position.set(0,.05,.81);
+
+    }else{
+
+        flames.position.y=.18;
+    }
+
     for(let i=0;i<5;i++){
 
         const flame=mesh(
-
             new THREE.ConeGeometry(
-                .12+i*.02,.45+i*.07,7
+                .08+i*.018,
+                .25+i*.06,6
             ),
-
-            new THREE.MeshBasicMaterial({
-                color:i%2?0xffcb58:0xf47725
-            }),
-
-            Math.sin(i*2)*.16,
-
-            .35,
-
-            Math.cos(i*2)*.16,
-
+            i%2?fireCore:fireMat,
+            Math.sin(i*2)*.12,
+            .23,
+            kind==='furnace'
+                ?0
+                :Math.cos(i*2)*.12,
             flames
         );
 
-        flame.castShadow=false;
-
         flame.rotation.z=(i-2)*.1;
+        flame.castShadow=false;
     }
 
     const light=new THREE.PointLight(
-        0xff8a35,4,8,2
+        0xff9038,4,8,2
     );
 
-    light.position.y=.7;
+    light.position.set(
+        0,.65,
+        kind==='furnace'?.95:0
+    );
 
     group.add(light);
 
+    flames.visible=data.lit;
+    light.visible=data.lit;
+
+    scene.add(group);
+
     const target={
-
-        kind:'camp',
-
+        kind:'device',
         data,
-
         object:group
     };
 
-    group.traverse(o=>{
+    bindTarget(group,target);
 
-        if(o.isMesh)o.userData.target=target;
-    });
-
-    campObjects.push({
-
-        data,group,flames,light
+    devices.push({
+        data,
+        group,
+        flames,
+        light
     });
 
     grassX=Infinity;
 }
 
-for(const camp of state.camps){
-
-    createCampObject(camp);
-}
-
-function placeCamp(){
+function placeDevice(kind){
 
     const x=camera.position.x-
-
         Math.sin(yaw)*2.5;
 
     const z=camera.position.z-
-
         Math.cos(yaw)*2.5;
 
-    if(!canMove(x,z,.7)){
+    if(!canMove(x,z,.8)){
 
         notify('Место занято');
 
         return;
     }
 
-    if(state.camps.some(c=>
+    if(devices.some(d=>
 
-        Math.hypot(c.x-x,c.z-z)<1.6
+        Math.hypot(
+            d.data.x-x,d.data.z-z
+        )<1.7
 
     )){
 
-        notify('Здесь уже есть костёр');
+        notify('Здесь уже есть объект');
 
         return;
     }
@@ -3793,181 +3667,367 @@ function placeCamp(){
     if(floors.some(f=>
 
         Math.abs(f.x-x)<2.3&&
-
         Math.abs(f.z-z)<2.3
 
     )){
 
-        notify('Выбери место на земле');
+        notify('Размести на земле');
 
         return;
     }
 
-    const camp={
-
-        x,z,
-
+    const d={
+        kind,x,z,
+        rotation:yaw,
         slots:[null,null,null,null],
-
         progress:0,
-
+        processType:null,
         lit:false
     };
 
-    state.camps.push(camp);
+    if(kind==='furnace'){
 
-    createCampObject(camp);
+        state.furnaces.push(d);
+
+    }else{
+
+        state.camps.push(d);
+    }
+
+    createDevice(d,kind);
 
     useSelected();
 
     save();
     refreshUI();
 
-    notify('Костёр установлен');
+    notify(
+        kind==='furnace'
+            ?'Печь установлена'
+            :'Костёр установлен'
+    );
 }
 
-function openCamp(data){
+// МЕНЮ ПЕЧИ
 
-    currentCamp=data;
+function deviceSlot(id,label){
+
+    return `
+        <div class="deviceSlot">
+            <div class="subtitle">${label}</div>
+            <div id="${id}"></div>
+        </div>
+    `;
+}
+
+function processCenter(){
+
+    return `
+        <div class="processCenter">
+            <div class="fireIcon" id="fireIcon">🔥</div>
+
+            <div id="processTrack">
+                <div id="processFill"></div>
+            </div>
+
+            <div id="processText">Не горит</div>
+
+            <button id="fireToggle">РАЗЖЕЧЬ</button>
+        </div>
+    `;
+}
+
+function openDevice(data){
+
+    currentDevice=data;
 
     openInventory(true);
-}
 
-$('fireToggle').onclick=()=>{
+    const panel=$('devicePanel');
 
-    if(!currentCamp)return;
+    panel.classList.add('open');
 
-    if(currentCamp.lit){
+    if(data.kind==='furnace'){
 
-        currentCamp.lit=false;
+        panel.innerHTML=`
+            <div class="furnaceLayout">
 
-    }else if(
+                ${deviceSlot(
+                    'deviceInput',
+                    'РУДА'
+                )}
 
-        currentCamp.slots[0]?.n>0&&
+                ${processCenter()}
 
-        currentCamp.slots[1]?.n>0
+                ${deviceSlot(
+                    'deviceWood',
+                    'ДЕРЕВО'
+                )}
 
-    ){
+                <div class="outputRow">
 
-        currentCamp.lit=true;
+                    ${deviceSlot(
+                        'deviceOutput',
+                        'ПЕРЕПЛАВЛЕНО'
+                    )}
+
+                    ${deviceSlot(
+                        'deviceCoal',
+                        'УГОЛЬ'
+                    )}
+
+                </div>
+            </div>
+        `;
 
     }else{
 
-        notify('Положи мясо и дерево');
+        panel.innerHTML=`
+            <div class="campLayout">
+
+                <div>
+
+                    ${deviceSlot(
+                        'deviceInput',
+                        'СЫРОЕ МЯСО'
+                    )}
+
+                    ${deviceSlot(
+                        'deviceWood',
+                        'ДЕРЕВО'
+                    )}
+
+                </div>
+
+                ${processCenter()}
+
+                <div>
+
+                    ${deviceSlot(
+                        'deviceOutput',
+                        'ЖАРЕНОЕ МЯСО'
+                    )}
+
+                    ${deviceSlot(
+                        'deviceCoal',
+                        'УГОЛЬ'
+                    )}
+
+                </div>
+
+            </div>
+        `;
     }
 
-    save();
+    $('fireToggle').onclick=()=>{
+
+        if(!currentDevice)return;
+
+        const d=currentDevice;
+
+        if(d.lit){
+
+            d.lit=false;
+
+        }else{
+
+            const recipe=deviceRecipe(d);
+
+            if(!recipe||!d.slots[1]){
+
+                notify('Положи ресурс и дерево');
+
+                return;
+            }
+
+            if(d.slots[2]&&
+               d.slots[2].type!==recipe.output){
+
+                notify('Освободи выходной слот');
+
+                return;
+            }
+
+            d.lit=true;
+        }
+
+        save();
+        refreshUI();
+    };
+
     refreshUI();
-};
 
-function campOutput(camp,i,type,n){
+    updateDeviceInterface();
+}
 
-    if(camp.slots[i]){
+function deviceRecipe(d){
 
-        camp.slots[i].n+=n;
+    const input=d.slots[0];
+
+    if(!input||input.n<=0)return null;
+
+    if(d.kind==='camp'){
+
+        return input.type==='raw'
+            ?{
+                output:'cooked',
+                time:8
+            }
+            :null;
+    }
+
+    return SMELTING[input.type]||null;
+}
+
+function deviceOutput(d,i,type,n){
+
+    if(d.slots[i]){
+
+        d.slots[i].n+=n;
 
     }else{
 
-        camp.slots[i]={type,n};
+        d.slots[i]={type,n};
     }
 }
 
-function updateCamps(dt,time){
+function updateDeviceInterface(){
 
-    for(const c of campObjects){
+    if(!currentDevice||
+       !$('processFill'))return;
 
-        const camp=c.data;
+    const d=currentDevice;
 
-        const raw=camp.slots[0];
-        const wood=camp.slots[1];
+    const recipe=deviceRecipe(d);
 
-        if(camp.lit){
+    const time=recipe?.time??8;
 
-            if(!raw||!wood){
+    const percent=Math.min(
+        100,d.progress/time*100
+    );
 
-                camp.lit=false;
+    $('processFill').style.width=
+        percent+'%';
+
+    $('fireIcon').style.opacity=
+        d.lit?'1':'.35';
+
+    $('processText').textContent=d.lit
+        ?(
+            d.kind==='furnace'
+                ?'Переплавка '
+                :'Приготовление '
+        )+Math.floor(percent)+'%'
+        :'Не горит';
+
+    $('fireToggle').textContent=
+        d.lit?'ПОТУШИТЬ':'РАЗЖЕЧЬ';
+}
+
+function updateDevices(dt,time){
+
+    for(const entry of devices){
+
+        const d=entry.data;
+
+        const recipe=deviceRecipe(d);
+
+        const input=d.slots[0];
+        const wood=d.slots[1];
+        const output=d.slots[2];
+
+        if(d.processType!==input?.type){
+
+            d.processType=input?.type||null;
+            d.progress=0;
+        }
+
+        if(d.lit){
+
+            const blocked=
+                !recipe||
+                !wood||
+                wood.n<=0||
+                (
+                    output&&
+                    output.type!==recipe.output
+                );
+
+            if(blocked){
+
+                d.lit=false;
 
                 save();
 
-                if(currentCamp===camp){
-
-                    refreshUI();
-                }
-
             }else{
 
-                camp.progress+=dt;
+                d.progress+=dt;
 
-                if(camp.progress>=COOK_TIME){
+                if(d.progress>=recipe.time){
 
-                    camp.progress=0;
+                    d.progress=0;
 
-                    raw.n--;
+                    input.n--;
                     wood.n--;
 
-                    if(raw.n<=0)camp.slots[0]=null;
-                    if(wood.n<=0)camp.slots[1]=null;
+                    if(input.n<=0){
 
-                    campOutput(camp,2,'cooked',1);
-                    campOutput(camp,3,'coal',1);
+                        d.slots[0]=null;
+                    }
 
-                    if(!camp.slots[0]||
+                    if(wood.n<=0){
 
-                       !camp.slots[1]){
+                        d.slots[1]=null;
+                    }
 
-                        camp.lit=false;
+                    deviceOutput(
+                        d,2,recipe.output,1
+                    );
+
+                    deviceOutput(
+                        d,3,'coal',1
+                    );
+
+                    if(!d.slots[0]||
+                       !d.slots[1]){
+
+                        d.lit=false;
                     }
 
                     save();
 
-                    if(currentCamp===camp){
+                    if(currentDevice===d){
 
                         refreshUI();
+
+                        notify(
+                            NAMES[recipe.output]+' +1'
+                        );
                     }
                 }
             }
         }
 
-        c.flames.visible=camp.lit;
-        c.light.visible=camp.lit;
+        entry.flames.visible=d.lit;
 
-        if(camp.lit){
+        const distance=Math.hypot(
+            d.x-camera.position.x,
+            d.z-camera.position.z
+        );
 
-            c.flames.scale.y=
+        entry.light.visible=d.lit&&distance<25;
 
+        if(d.lit){
+
+            entry.flames.scale.y=
                 .85+Math.sin(time*13)*.15;
 
-            c.flames.rotation.y=
-
-                Math.sin(time*2)*.15;
-
-            c.light.intensity=
-
-                3.5+Math.sin(time*17)*.65;
+            entry.light.intensity=
+                3.4+Math.sin(time*17)*.65;
         }
     }
 
-    if(currentCamp){
-
-        const percent=Math.min(
-
-            100,
-
-            currentCamp.progress/COOK_TIME*100
-        );
-
-        $('cookFill').style.width=
-
-            percent+'%';
-
-        $('cookText').textContent=
-
-            currentCamp.lit
-
-            ?'Готовится '+Math.floor(percent)+'%'
-
-            :'Костёр не горит';
-    }
+    updateDeviceInterface();
 }
 
 // ЕДА
@@ -4009,7 +4069,7 @@ function eat(selectedOnly=false){
 
 $('eatButton').onclick=()=>eat(false);
 
-// СТРОИТЕЛЬСТВО
+// СТРОИТЕЛЬСТВО ДОМА
 
 function foundationHeight(x,z){
 
@@ -4045,9 +4105,7 @@ function createBase(x,z){
     function part(w,h,d,px,py,pz,m){
 
         const o=mesh(
-
             new THREE.BoxGeometry(w,h,d),
-
             m,px,py,pz,g
         );
 
@@ -4066,19 +4124,18 @@ function createBase(x,z){
     part(4,.9,4,0,-.45,0,mat.stone);
 
     wall(4,2.7,.22,0,1.35,-2);
+
     wall(.22,2.7,4,-2,1.35,0);
+
     wall(.22,2.7,4,2,1.35,0);
 
     wall(1.25,2.7,.22,-1.375,1.35,2);
+
     wall(1.25,2.7,.22,1.375,1.35,2);
 
     part(1.5,.4,.22,0,2.5,2,mat.wood);
+
     part(4.3,.25,4.3,0,2.8,0,mat.wood);
-}
-
-for(const b of state.bases){
-
-    createBase(b.x,b.z);
 }
 
 function walkingHeight(x,z){
@@ -4088,7 +4145,6 @@ function walkingHeight(x,z){
     for(const f of floors){
 
         if(Math.abs(x-f.x)<2.05&&
-
            Math.abs(z-f.z)<2.05){
 
             y=Math.max(y,f.y);
@@ -4100,8 +4156,9 @@ function walkingHeight(x,z){
 
 function build(){
 
-    if(count('wood')<20||
+    if(!playing)return;
 
+    if(count('wood')<20||
        count('stone')<10){
 
         notify('Нужно 20 дерева и 10 камня');
@@ -4110,11 +4167,9 @@ function build(){
     }
 
     const x=camera.position.x-
-
         Math.sin(yaw)*5;
 
     const z=camera.position.z-
-
         Math.cos(yaw)*5;
 
     if(!canMove(x,z,2.3)){
@@ -4124,13 +4179,15 @@ function build(){
         return;
     }
 
-    if(state.camps.some(c=>
+    if(devices.some(d=>
 
-        Math.hypot(c.x-x,c.z-z)<3
+        Math.hypot(
+            d.data.x-x,d.data.z-z
+        )<3
 
     )){
 
-        notify('Здесь расположен костёр');
+        notify('Здесь расположен объект');
 
         return;
     }
@@ -4138,7 +4195,6 @@ function build(){
     if(state.bases.some(b=>
 
         Math.abs(b.x-x)<5&&
-
         Math.abs(b.z-z)<5
 
     )){
@@ -4176,23 +4232,370 @@ function build(){
     notify('Дом построен');
 }
 
-// УПРАВЛЕНИЕ
+// 3D РУКИ
 
-camera.position.set(
-    0,walkingHeight(0,0)+1.75,0
+const viewScene=new THREE.Scene();
+
+const viewCamera=new THREE.PerspectiveCamera(
+    65,innerWidth/innerHeight,.01,20
 );
 
-const keys={};
+const viewAmbient=new THREE.HemisphereLight(
+    0xffffff,0x666052,1.5
+);
 
-let yaw=0;
-let pitch=0;
+const viewLight=new THREE.DirectionalLight(
+    0xffe6c9,2
+);
 
-let verticalSpeed=0;
-let grounded=true;
+viewLight.position.set(2,4,1);
 
-let joyX=0;
-let joyY=0;
-let sprintMobile=false;
+viewScene.add(viewAmbient,viewLight);
+
+const hands=new THREE.Group();
+
+viewScene.add(hands);
+
+const heldModels={};
+
+function hand(parent,x,y,z){
+
+    rod(
+        parent,
+        [x+.2,y-.35,z+.25],
+        [x,y,z],
+        .085,.065,mat.sleeve
+    );
+
+    sphere(
+        parent,mat.skin,
+        x,y,z,.075,.105,.055
+    );
+
+    for(let i=0;i<4;i++){
+
+        sphere(
+            parent,mat.skin,
+            x-.045+i*.028,
+            y-.02,z-.045,
+            .021,.058,.027
+        );
+    }
+
+    sphere(
+        parent,mat.skin,
+        x+.065,y+.035,z,
+        .035,.06,.035
+    );
+}
+
+function toolModel(type){
+
+    const g=new THREE.Group();
+
+    hand(g,0,-.12,0);
+
+    rod(
+        g,
+        [0,-.32,0],
+        [0,.48,-.015],
+        .04,.035,mat.wood
+    );
+
+    if(type==='axe'){
+
+        const head=mesh(
+            oreGeo,mat.stone,
+            -.12,.44,-.015,g
+        );
+
+        head.scale.set(.23,.15,.08);
+
+    }else{
+
+        const curve=new THREE.CatmullRomCurve3([
+
+            new THREE.Vector3(-.3,.27,0),
+            new THREE.Vector3(-.16,.43,0),
+            new THREE.Vector3(0,.48,0),
+            new THREE.Vector3(.16,.43,0),
+            new THREE.Vector3(.3,.27,0)
+
+        ]);
+
+        mesh(
+            new THREE.TubeGeometry(
+                curve,14,.065,6,false
+            ),
+            mat.stone,0,0,0,g
+        );
+    }
+
+    for(let i=0;i<5;i++){
+
+        const rope=mesh(
+            new THREE.TorusGeometry(
+                .047,.011,5,12
+            ),
+            mat.rope,
+            0,.36+i*.024,0,g
+        );
+
+        rope.rotation.x=Math.PI/2;
+    }
+
+    g.position.set(.39,-.35,-.85);
+    g.rotation.z=-.22;
+
+    return g;
+}
+
+heldModels.axe=toolModel('axe');
+heldModels.pick=toolModel('pick');
+
+// ЛУК
+
+const bowGroup=new THREE.Group();
+
+hand(bowGroup,0,0,0);
+
+const bowCurve=new THREE.CatmullRomCurve3([
+
+    new THREE.Vector3(0,-.49,.15),
+    new THREE.Vector3(0,-.26,-.04),
+    new THREE.Vector3(0,0,-.12),
+    new THREE.Vector3(0,.26,-.04),
+    new THREE.Vector3(0,.49,.15)
+
+]);
+
+mesh(
+    new THREE.TubeGeometry(
+        bowCurve,20,.027,8,false
+    ),
+    mat.wood,0,0,0,bowGroup
+);
+
+const stringGeo=new THREE.BufferGeometry();
+
+stringGeo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+        [0,.49,.15,0,0,.15,0,-.49,.15],3
+    )
+);
+
+const bowString=new THREE.Line(
+    stringGeo,
+    new THREE.LineBasicMaterial({
+        color:0xd5c9aa
+    })
+);
+
+bowString.frustumCulled=false;
+
+bowGroup.add(bowString);
+
+const bowHand=new THREE.Group();
+
+hand(bowHand,.08,-.07,0);
+
+bowGroup.add(bowHand);
+
+const heldArrow=new THREE.Group();
+
+rod(
+    heldArrow,
+    [0,0,.18],
+    [0,0,-.45],
+    .012,.01,mat.wood
+);
+
+const heldTip=mesh(
+    new THREE.ConeGeometry(.035,.09,5),
+    mat.stone,
+    0,0,-.48,heldArrow
+);
+
+heldTip.rotation.x=-Math.PI/2;
+
+bowGroup.add(heldArrow);
+
+bowGroup.position.set(-.23,-.15,-.9);
+
+heldModels.bow=bowGroup;
+
+// ПРЕДМЕТЫ В РУКАХ
+
+const bare=new THREE.Group();
+
+hand(bare,0,0,0);
+
+bare.position.set(.4,-.48,-.75);
+
+heldModels.bare=bare;
+
+for(const type of [
+
+    'raw','cooked','stone',
+    'metal','hqm','sulfur',
+    'sulfurRefined','metalRefined',
+    'hqmRefined','fuel','coal',
+    'wood','camp','furnace'
+
+]){
+
+    const g=new THREE.Group();
+
+    hand(g,0,-.1,0);
+
+    const item=new THREE.Group();
+
+    item.position.set(0,.1,-.05);
+
+    g.add(item);
+
+    if(type==='fuel'){
+
+        makeFuelModel(item);
+
+        item.scale.setScalar(.75);
+
+    }else if(type==='furnace'){
+
+        furnaceModel(item);
+
+        item.scale.setScalar(.18);
+
+    }else if(type==='camp'){
+
+        campModel(item);
+
+        item.scale.setScalar(.3);
+
+    }else if(type==='hqmRefined'){
+
+        const ingot=mesh(
+            new THREE.BoxGeometry(.3,.09,.17),
+            mat.hqmRefined,0,0,0,item
+        );
+
+        ingot.rotation.z=.15;
+
+    }else if(type==='metalRefined'){
+
+        for(let i=0;i<3;i++){
+
+            const p=mesh(
+                new THREE.BoxGeometry(.07,.2,.06),
+                mat.metalRefined,
+                (i-1)*.08,0,0,item
+            );
+
+            p.rotation.z=i*.35-.3;
+        }
+
+    }else if(type==='sulfurRefined'){
+
+        const p=mesh(
+            new THREE.ConeGeometry(.18,.16,12),
+            mat.sulfurRefined,0,0,0,item
+        );
+
+        p.rotation.y=.7;
+
+    }else if(type==='wood'){
+
+        const p=mesh(
+            stickGeo,mat.bark,
+            0,0,0,item
+        );
+
+        p.scale.setScalar(.4);
+
+        p.rotation.z=.7;
+
+    }else if(type==='raw'||type==='cooked'){
+
+        sphere(
+            item,mat[type],
+            0,0,0,.17,.1,.13
+        );
+
+    }else{
+
+        const p=mesh(
+            oreGeo,mat[type],
+            0,0,0,item
+        );
+
+        p.scale.set(.14,.11,.13);
+    }
+
+    g.position.set(.35,-.35,-.75);
+
+    heldModels[type]=g;
+}
+
+for(const model of Object.values(heldModels)){
+
+    hands.add(model);
+
+    model.visible=false;
+}
+
+function animateHands(dt,movingNow){
+
+    const type=selectedItem();
+
+    const key=heldModels[type]
+        ?type
+        :'bare';
+
+    for(const [name,model] of Object.entries(
+        heldModels
+    )){
+
+        model.visible=name===key;
+    }
+
+    swing=Math.max(0,swing-dt*3.4);
+
+    const hit=Math.sin(swing*Math.PI);
+
+    hands.position.y=movingNow
+        ?Math.sin(performance.now()*.009)*.018
+        :Math.sin(performance.now()*.002)*.008;
+
+    hands.rotation.x=-hit*.65;
+    hands.rotation.z=hit*.18;
+
+    bowPull=THREE.MathUtils.lerp(
+        bowPull,
+        drawingBow?1:0,
+        Math.min(1,dt*9)
+    );
+
+    stringGeo.attributes.position.setZ(
+        1,.15+bowPull*.32
+    );
+
+    stringGeo.attributes.position.needsUpdate=true;
+
+    bowHand.position.z=.15+bowPull*.32;
+
+    heldArrow.position.z=bowPull*.32;
+
+    heldArrow.visible=count('arrow')>0;
+
+    viewAmbient.intensity=
+        .28+ambient.intensity*.8;
+
+    viewLight.intensity=
+        .1+sunLight.intensity*.65;
+}
+
+// УПРАВЛЕНИЕ И ИНВЕНТАРЬ
 
 function resetControls(){
 
@@ -4209,24 +4612,30 @@ function resetControls(){
     $('stick').style.transform='';
 }
 
-function openInventory(campMode=false){
+function openInventory(deviceMode=false){
+
+    if(!playing)return;
 
     inventoryOpen=true;
 
-    if(!campMode)currentCamp=null;
+    if(!deviceMode){
+
+        currentDevice=null;
+
+        $('devicePanel').classList.remove('open');
+
+        $('devicePanel').innerHTML='';
+    }
 
     moving=null;
 
     $('inventory').classList.add('open');
 
-    $('campPanel').classList.toggle(
-
-        'open',!!currentCamp
-    );
-
-    $('panelTitle').textContent=
-
-        currentCamp?'КОСТЁР':'ИНВЕНТАРЬ';
+    $('panelTitle').textContent=currentDevice
+        ?currentDevice.kind==='furnace'
+            ?'ПЕЧЬ'
+            :'КОСТЁР'
+        :'ИНВЕНТАРЬ';
 
     resetControls();
 
@@ -4235,6 +4644,8 @@ function openInventory(campMode=false){
         document.exitPointerLock?.();
     }
 
+    changeTab('bag');
+
     refreshUI();
 }
 
@@ -4242,16 +4653,21 @@ function closeInventory(){
 
     inventoryOpen=false;
 
-    currentCamp=null;
+    currentDevice=null;
     moving=null;
 
     $('inventory').classList.remove('open');
-    $('campPanel').classList.remove('open');
+
+    $('devicePanel').classList.remove('open');
+
+    $('devicePanel').innerHTML='';
 
     refreshUI();
 }
 
 function toggleInventory(){
+
+    if(!playing)return;
 
     if(inventoryOpen){
 
@@ -4276,9 +4692,10 @@ $('buildInventory').onclick=()=>{
 
 function rotate(dx,dy){
 
-    if(inventoryOpen)return;
+    if(!playing||inventoryOpen)return;
 
     yaw-=dx*.0025;
+
     pitch-=dy*.0025;
 
     pitch=THREE.MathUtils.clamp(
@@ -4288,13 +4705,18 @@ function rotate(dx,dy){
 
 function jump(){
 
-    if(!grounded||inventoryOpen)return;
+    if(!playing||
+       inventoryOpen||
+       !grounded)return;
 
     verticalSpeed=5.2;
+
     grounded=false;
 }
 
 addEventListener('keydown',e=>{
+
+    if(!playing)return;
 
     if(e.code==='KeyQ'){
 
@@ -4308,7 +4730,6 @@ addEventListener('keydown',e=>{
     if(inventoryOpen){
 
         if(e.code==='Escape'||
-
            e.code==='KeyE'){
 
             closeInventory();
@@ -4331,9 +4752,7 @@ addEventListener('keydown',e=>{
     keys[e.code]=true;
 
     if([
-
         'KeyW','KeyA','KeyS','KeyD','Space'
-
     ].includes(e.code)){
 
         e.preventDefault();
@@ -4342,7 +4761,9 @@ addEventListener('keydown',e=>{
     if(e.repeat)return;
 
     if(e.code==='Space')jump();
+
     if(e.code==='KeyB')build();
+
     if(e.code==='KeyE')interact();
 });
 
@@ -4355,21 +4776,19 @@ addEventListener('blur',resetControls);
 
 document.addEventListener('mousemove',e=>{
 
-    if(mobile||inventoryOpen)return;
+    if(mobile||inventoryOpen||!playing)return;
 
-    if(document.pointerLockElement===renderer.domElement||
-
-       e.target===renderer.domElement){
+    if(document.pointerLockElement===canvas||
+       e.target===canvas){
 
         rotate(e.movementX,e.movementY);
     }
 });
 
-const canvas=renderer.domElement;
-
 canvas.addEventListener('mousedown',e=>{
 
-    if(mobile||inventoryOpen||e.button!==0)return;
+    if(!playing||mobile||
+       inventoryOpen||e.button!==0)return;
 
     e.preventDefault();
 
@@ -4395,10 +4814,10 @@ document.addEventListener('mouseup',e=>{
     }
 });
 
-canvas.addEventListener('contextmenu',e=>{
-
-    e.preventDefault();
-});
+canvas.addEventListener(
+    'contextmenu',
+    e=>e.preventDefault()
+);
 
 // МОБИЛЬНОЕ УПРАВЛЕНИЕ
 
@@ -4409,10 +4828,9 @@ let lookY=0;
 
 canvas.addEventListener('pointerdown',e=>{
 
-    if(e.pointerType==='mouse'||
-
+    if(!playing||
+       e.pointerType==='mouse'||
        inventoryOpen||
-
        lookPointer!==null)return;
 
     lookPointer=e.pointerId;
@@ -4428,9 +4846,7 @@ canvas.addEventListener('pointermove',e=>{
     if(e.pointerId!==lookPointer)return;
 
     rotate(
-
         (e.clientX-lookX)*1.7,
-
         (e.clientY-lookY)*1.7
     );
 
@@ -4448,11 +4864,7 @@ function stopLook(e){
 
 canvas.addEventListener('pointerup',stopLook);
 canvas.addEventListener('pointercancel',stopLook);
-
-canvas.addEventListener(
-
-    'lostpointercapture',stopLook
-);
+canvas.addEventListener('lostpointercapture',stopLook);
 
 const joystick=$('joystick');
 
@@ -4463,27 +4875,28 @@ function moveJoy(e){
     const r=joystick.getBoundingClientRect();
 
     let x=e.clientX-r.left-r.width/2;
+
     let y=e.clientY-r.top-r.height/2;
 
-    const scale=Math.min(
-
+    const s=Math.min(
         1,34/Math.max(1,Math.hypot(x,y))
     );
 
-    x*=scale;
-    y*=scale;
+    x*=s;
+    y*=s;
 
     joyX=x/34;
     joyY=y/34;
 
     $('stick').style.transform=
-
         `translate(${x}px,${y}px)`;
 }
 
 joystick.addEventListener('pointerdown',e=>{
 
-    if(inventoryOpen||joyPointer!==null)return;
+    if(!playing||
+       inventoryOpen||
+       joyPointer!==null)return;
 
     joyPointer=e.pointerId;
 
@@ -4513,11 +4926,7 @@ function stopJoy(e){
 
 joystick.addEventListener('pointerup',stopJoy);
 joystick.addEventListener('pointercancel',stopJoy);
-
-joystick.addEventListener(
-
-    'lostpointercapture',stopJoy
-);
+joystick.addEventListener('lostpointercapture',stopJoy);
 
 $('sprint').onpointerdown=e=>{
 
@@ -4536,10 +4945,13 @@ $('sprint').onpointercancel=()=>{
     sprintMobile=false;
 };
 
+$('sprint').onlostpointercapture=()=>{
+
+    sprintMobile=false;
+};
+
 $('jump').onclick=jump;
-
 $('build').onclick=build;
-
 $('interact').onclick=interact;
 
 $('action').onpointerdown=e=>{
@@ -4576,57 +4988,32 @@ function getHit(distance=5){
 
     const objects=[];
 
-    const nearby=o=>
+    function add(object){
 
-        Math.hypot(
+        if(!object.visible)return;
 
-            o.position.x-camera.position.x,
+        if(Math.hypot(
+            object.position.x-camera.position.x,
+            object.position.z-camera.position.z
+        )>distance+6)return;
 
-            o.position.z-camera.position.z
+        object.updateMatrixWorld(true);
 
-        )<distance+5;
-
-    for(const r of resources){
-
-        if(nearby(r.object)){
-
-            r.object.updateMatrixWorld(true);
-
-            objects.push(r.object);
-        }
+        objects.push(object);
     }
 
-    for(const p of loose){
+    for(const r of resources)add(r.object);
 
-        if(nearby(p.object)){
+    for(const p of loose)add(p.object);
 
-            p.object.updateMatrixWorld(true);
+    for(const a of animals)add(a.object);
 
-            objects.push(p.object);
-        }
-    }
+    for(const d of devices)add(d.group);
 
-    for(const a of animals){
-
-        if(nearby(a.object)){
-
-            a.object.updateMatrixWorld(true);
-
-            objects.push(a.object);
-        }
-    }
-
-    for(const c of campObjects){
-
-        if(nearby(c.group)){
-
-            c.group.updateMatrixWorld(true);
-
-            objects.push(c.group);
-        }
-    }
-
-    objects.push(...buildingMeshes,ground);
+    objects.push(
+        ...buildingMeshes,
+        ground
+    );
 
     const hits=raycaster.intersectObjects(
         objects,true
@@ -4638,13 +5025,12 @@ function getHit(distance=5){
 function getTarget(distance=5){
 
     return getHit(distance)
-
         ?.object.userData.target||null;
 }
 
 function updateTarget(){
 
-    if(inventoryOpen){
+    if(!playing||inventoryOpen){
 
         $('target').textContent='';
 
@@ -4653,37 +5039,33 @@ function updateTarget(){
 
     const type=selectedItem();
 
-    const target=getTarget(
-
+    const t=getTarget(
         type==='bow'?45:5
     );
 
     $('crosshair').style.color=
-
-        target?'#b7e88d':'white';
+        t?'#b9ed91':'white';
 
     if(type==='bow'){
 
         $('target').textContent=
 
-            (target?.kind==='animal'
+            (t?.kind==='animal'
 
-            ?target.config.name+
+                ?t.config.name+' — '+
+                 t.hp+'/100 HP | '
 
-             ' — '+target.hp+'/100 HP | '
-
-            :'')+
+                :'')+
 
             'Стрелы: '+count('arrow');
 
         return;
     }
 
-    if(type==='camp'){
+    if(type==='camp'||type==='furnace'){
 
         $('target').textContent=
-
-            'ЛКМ — разместить костёр';
+            'ЛКМ — разместить: '+NAMES[type];
 
         return;
     }
@@ -4691,200 +5073,68 @@ function updateTarget(){
     if(type==='cooked'){
 
         $('target').textContent=
-
             'ЛКМ — съесть (+10 HP)';
 
         return;
     }
 
-    if(!target){
+    if(!t){
 
         $('target').textContent='';
 
         return;
     }
 
-    if(target.kind==='animal'){
+    if(t.kind==='animal'){
 
         $('target').textContent=
+            t.config.name+' — '+t.hp+'/100 HP';
 
-            target.config.name+
+    }else if(t.kind==='resource'){
 
-            ' — '+target.hp+'/100 HP';
-
-    }else if(target.kind==='pickup'){
-
-        $('target').textContent=
-
-            'Подобрать: '+names[target.type]+
-
-            ' ×'+target.n;
-
-    }else if(target.kind==='camp'){
+        const required=t.type==='wood'
+            ?'axe'
+            :'pick';
 
         $('target').textContent=
+            NAMES[t.type]+' — '+
+            t.hp+'/'+t.maxHP+
 
-            '[E] Открыть костёр';
+            (type!==required
 
-    }else if(target.kind==='resource'){
+                ?' | Нужен: '+NAMES[required]
 
-        const required=target.type==='wood'
-
-            ?'axe':'pick';
-
-        const title=
-
-            target.type==='metal'
-
-            ?'Металлическая руда'
-
-            :target.type==='stone'
-
-            ?'Каменная руда'
-
-            :'Дерево';
+                :'');
+    
+    }else if(t.kind==='pickup'){
 
         $('target').textContent=
+            'Подобрать: '+NAMES[t.type]+' ×'+t.n;
 
-            type===required
+    }else if(t.kind==='device'){
 
-            ?title+' — '+target.hp+'/10'
-
-            :'Требуется: '+names[required];
+        $('target').textContent=
+            '[E] Открыть: '+NAMES[t.data.kind];
     }
 }
 
 function interact(){
 
-    if(inventoryOpen)return;
+    if(!playing||inventoryOpen)return;
 
-    const target=getTarget(4);
+    const t=getTarget(4);
 
-    if(target?.kind==='camp'){
+    if(t?.kind==='device'){
 
-        openCamp(target.data);
-
-    }else{
-
-        notify('Посмотри на костёр');
-    }
-}
-
-// ДОБЫЧА РЕСУРСОВ
-
-function collectResource(target){
-
-    const type=target.type;
-
-    const required=type==='wood'
-
-        ?'axe':'pick';
-
-    if(selectedItem()!==required){
-
-        notify('Требуется: '+names[required]);
-
-        return;
-    }
-
-    const amount=type==='metal'?2:5;
-
-    const finalHit=target.hp===1;
-
-    const oldBag=JSON.stringify(state.bag);
-    const oldHot=JSON.stringify(state.hot);
-
-    if(!addItem(type,amount)){
-
-        notify('Инвентарь заполнен');
-
-        return;
-    }
-
-    if(type==='metal'&&finalHit){
-
-        if(!addItem('hqm',1)){
-
-            state.bag=JSON.parse(oldBag);
-            state.hot=JSON.parse(oldHot);
-
-            notify('Освободи слот для ВК металла');
-
-            return;
-        }
-    }
-
-    swing=1;
-
-    target.hp--;
-
-    if(type==='wood'){
-
-        state.treeDamage[target.id]=target.hp;
+        openDevice(t.data);
 
     }else{
 
-        target.node.hp=target.hp;
+        notify('Посмотри на печь или костёр');
     }
-
-    notify(
-
-        names[type]+' +'+amount+
-
-        (type==='metal'&&finalHit
-
-        ?'\nВысококачественный металл +1'
-
-        :'')
-    );
-
-    if(target.hp<=0){
-
-        if(type==='wood'){
-
-            fallTree(target);
-
-        }else{
-
-            destroyOre(target);
-        }
-    }
-
-    save();
-    refreshUI();
-}
-
-function pickupItem(target){
-
-    if(!addItem(target.type,target.n)){
-
-        notify('Инвентарь заполнен');
-
-        return;
-    }
-
-    swing=1;
-
-    state.picked.push(target.id);
-
-    removeWorld(target.object);
-
-    loose.splice(
-        loose.indexOf(target),1
-    );
-
-    save();
-    refreshUI();
-
-    notify(
-
-        names[target.type]+' +'+target.n
-    );
 }
 
 // ИГРОВЫЕ СТРЕЛЫ
-
-const flyingArrows=[];
 
 function shoot(){
 
@@ -4897,51 +5147,38 @@ function shoot(){
 
     const hit=getHit(45);
 
-    const dir=new THREE.Vector3();
+    const direction=new THREE.Vector3();
 
-    camera.getWorldDirection(dir);
+    camera.getWorldDirection(direction);
 
     const start=camera.position.clone();
 
     start.y-=.12;
 
     const endpoint=hit
-
         ?hit.point.clone()
-
         :start.clone().addScaledVector(
-            dir,45
+            direction,45
         );
 
     const arrow=new THREE.Group();
 
     rod(
-
         arrow,
-
         [0,0,0],
-
         [0,0,.65],
-
-        .012,.012,
-
-        mat.wood
+        .012,.012,mat.wood
     );
 
-    const arrowTip=mesh(
-
+    const tip=mesh(
         new THREE.ConeGeometry(
             .035,.1,5
         ),
-
         mat.stone,
-
-        0,0,.68,
-
-        arrow
+        0,0,.68,arrow
     );
 
-    arrowTip.rotation.x=Math.PI/2;
+    tip.rotation.x=Math.PI/2;
 
     arrow.position.copy(start);
 
@@ -4950,20 +5187,13 @@ function shoot(){
     scene.add(arrow);
 
     flyingArrows.push({
-
         object:arrow,
-
         start,
-
         endpoint,
-
         time:0,
-
         duration:Math.max(
-
             .04,start.distanceTo(endpoint)/35
         ),
-
         target:hit?.object.userData.target
     });
 
@@ -4986,20 +5216,16 @@ function updateArrows(dt){
         );
 
         a.object.position.lerpVectors(
-
             a.start,a.endpoint,t
         );
 
         if(t>=1){
 
             if(a.target?.kind==='animal'&&
-
                animals.includes(a.target)){
 
                 damageAnimal(
-
                     a.target,
-
                     a.target.config.arrowDamage
                 );
             }
@@ -5008,7 +5234,10 @@ function updateArrows(dt){
 
             a.object.traverse(o=>{
 
-                if(o.isMesh)o.geometry.dispose();
+                if(o.isMesh){
+
+                    o.geometry.dispose();
+                }
             });
 
             flyingArrows.splice(i,1);
@@ -5016,17 +5245,17 @@ function updateArrows(dt){
     }
 }
 
-// ДЕЙСТВИЯ ИГРОКА
+// ДЕЙСТВИЯ
 
 let lastAction=-Infinity;
 
 function actionDown(){
 
-    if(inventoryOpen)return;
+    if(!playing||inventoryOpen)return;
 
     const now=performance.now();
 
-    if(now-lastAction<230)return;
+    if(now-lastAction<260)return;
 
     lastAction=now;
 
@@ -5046,9 +5275,9 @@ function actionDown(){
         return;
     }
 
-    if(type==='camp'){
+    if(type==='camp'||type==='furnace'){
 
-        placeCamp();
+        placeDevice(type);
 
         return;
     }
@@ -5060,48 +5289,39 @@ function actionDown(){
         return;
     }
 
-    const target=getTarget(5);
+    const t=getTarget(5);
 
-    if(!target){
+    if(!t){
 
         swing=1;
 
         return;
     }
 
-    if(target.kind==='pickup'){
+    if(t.kind==='pickup'){
 
-        pickupItem(target);
+        pickupItem(t);
 
-        return;
-    }
+    }else if(t.kind==='resource'){
 
-    if(target.kind==='resource'){
+        collectResource(t);
 
-        collectResource(target);
+    }else if(t.kind==='device'){
 
-        return;
-    }
+        openDevice(t.data);
 
-    if(target.kind==='animal'){
+    }else if(t.kind==='animal'){
 
         if(type==='axe'||type==='pick'){
 
             swing=1;
 
-            damageAnimal(target,10);
+            damageAnimal(t,10);
 
         }else{
 
             notify('Выбери игровой инструмент');
         }
-
-        return;
-    }
-
-    if(target.kind==='camp'){
-
-        openCamp(target.data);
     }
 }
 
@@ -5111,7 +5331,9 @@ function actionUp(){
 
     drawingBow=false;
 
-    if(!inventoryOpen&&selectedItem()==='bow'){
+    if(playing&&
+       !inventoryOpen&&
+       selectedItem()==='bow'){
 
         shoot();
     }
@@ -5121,20 +5343,230 @@ function actionUp(){
 
 function updateVisibility(){
 
-    const maxDistance=mobile?85:140;
+    const range=mobile?85:140;
 
     for(const o of worldObjects){
 
-        o.visible=
-
-            Math.hypot(
-
-                o.position.x-camera.position.x,
-
-                o.position.z-camera.position.z
-
-            )<maxDistance;
+        o.visible=Math.hypot(
+            o.position.x-camera.position.x,
+            o.position.z-camera.position.z
+        )<range;
     }
+}
+
+// ГЕНЕРАЦИЯ МИРА
+
+for(const b of state.bases){
+
+    createBase(b.x,b.z);
+}
+
+for(const d of state.camps){
+
+    createDevice(d,'camp');
+}
+
+for(const d of state.furnaces){
+
+    createDevice(d,'furnace');
+}
+
+for(let i=0;i<420;i++){
+
+    const x=(random()-.5)*480;
+    const z=(random()-.5)*480;
+
+    if(Math.hypot(x,z)<6)continue;
+
+    if(!canMove(x,z,.4))continue;
+
+    createTree(x,z,i+1000);
+}
+
+if(canMove(3,-5,.4)){
+
+    createTree(3,-5,200);
+}
+
+if(canMove(-4,-6,.4)){
+
+    createTree(-4,-6,201);
+}
+
+initOres();
+
+for(let i=0;i<650;i++){
+
+    createPickup(
+        (random()-.5)*480,
+        (random()-.5)*480,
+        i,
+        i%2?'wood':'stone'
+    );
+}
+
+for(let i=0;i<40;i++){
+
+    const a=i*2.4;
+
+    const d=2+i*.3;
+
+    createPickup(
+        Math.cos(a)*d,
+        Math.sin(a)*d,
+        2000+i,
+        i%2?'wood':'stone'
+    );
+}
+
+for(const d of state.drops){
+
+    createPickup(
+        d.x,d.z,d.id,d.type,d.n,true
+    );
+}
+
+camera.position.set(
+    0,walkingHeight(0,0)+1.75,0
+);
+
+for(const [type,config] of Object.entries(ANIMALS)){
+
+    for(let i=0;i<config.max;i++){
+
+        spawnAnimal(type);
+    }
+}
+
+// ГЛАВНОЕ МЕНЮ
+
+$('play').onclick=()=>{
+
+    playing=true;
+
+    $('mainMenu').style.display='none';
+
+    resetControls();
+
+    notify('Добро пожаловать в RUST ISLAND');
+
+    tg?.expand();
+};
+
+$('reload').onclick=()=>{
+
+    save();
+
+    location.reload();
+};
+
+// ПЕРЕДВИЖЕНИЕ
+
+function movePlayer(dt){
+
+    if(inventoryOpen)return false;
+
+    let forward=
+        -joyY+
+        (keys.KeyW?1:0)-
+        (keys.KeyS?1:0);
+
+    let side=
+        joyX+
+        (keys.KeyD?1:0)-
+        (keys.KeyA?1:0);
+
+    const sprint=
+
+        (keys.ShiftLeft||
+         keys.ShiftRight||
+         sprintMobile)&&
+
+        forward>.5&&
+
+        Math.abs(side)<.1&&
+
+        !keys.KeyA&&
+        !keys.KeyD&&
+        !keys.KeyS;
+
+    if(sprint)side=0;
+
+    const length=Math.max(
+        1,Math.hypot(forward,side)
+    );
+
+    forward/=length;
+    side/=length;
+
+    const speed=sprint?7.4:4.1;
+
+    const dx=(
+        -Math.sin(yaw)*forward+
+        Math.cos(yaw)*side
+    )*speed*dt;
+
+    const dz=(
+        -Math.cos(yaw)*forward-
+        Math.sin(yaw)*side
+    )*speed*dt;
+
+    if(canMove(
+        camera.position.x+dx,
+        camera.position.z
+    )){
+
+        camera.position.x+=dx;
+    }
+
+    if(canMove(
+        camera.position.x,
+        camera.position.z+dz
+    )){
+
+        camera.position.z+=dz;
+    }
+
+    const floor=walkingHeight(
+        camera.position.x,
+        camera.position.z
+    )+1.75;
+
+    if(grounded){
+
+        camera.position.y=THREE.MathUtils.lerp(
+            camera.position.y,
+            floor,
+            1-Math.exp(-dt*18)
+        );
+
+    }else{
+
+        verticalSpeed-=12*dt;
+
+        camera.position.y+=verticalSpeed*dt;
+
+        if(camera.position.y<=floor){
+
+            camera.position.y=floor;
+
+            verticalSpeed=0;
+            grounded=true;
+        }
+    }
+
+    const fov=sprint?82:75;
+
+    if(Math.abs(camera.fov-fov)>.01){
+
+        camera.fov=THREE.MathUtils.lerp(
+            camera.fov,fov,dt*5
+        );
+
+        camera.updateProjectionMatrix();
+    }
+
+    return Math.abs(forward)+Math.abs(side)>.1;
 }
 
 // ИГРОВОЙ ЦИКЛ
@@ -5156,215 +5588,83 @@ function animate(){
 
     const dt=Math.min(realDt,.05);
 
-    elapsed+=dt;
-
     let movingNow=false;
 
-    if(!inventoryOpen){
+    if(playing){
 
-        let forward=
+        elapsed+=realDt;
 
-            -joyY+
+        movingNow=movePlayer(dt);
 
-            (keys.KeyW?1:0)-
-
-            (keys.KeyS?1:0);
-
-        let side=
-
-            joyX+
-
-            (keys.KeyD?1:0)-
-
-            (keys.KeyA?1:0);
-
-        const sprint=
-
-            (keys.ShiftLeft||
-
-             keys.ShiftRight||
-
-             sprintMobile)&&
-
-            forward>.5&&
-
-            Math.abs(side)<.1&&
-
-            !keys.KeyA&&
-
-            !keys.KeyD&&
-
-            !keys.KeyS;
-
-        if(sprint)side=0;
-
-        const length=Math.max(
-
-            1,Math.hypot(forward,side)
+        camera.rotation.set(
+            pitch,yaw,0,'YXZ'
         );
 
-        forward/=length;
-        side/=length;
+        updateSky(realDt);
 
-        movingNow=
+        wind.value=elapsed;
 
-            Math.abs(forward)+
+        updateGrass();
 
-            Math.abs(side)>.1;
+        updateAnimals(dt);
 
-        const speed=sprint?7.4:4.1;
+        updateDevices(
+            Math.min(realDt,.25),
+            elapsed
+        );
 
-        const dx=(
+        updateArrows(dt);
 
-            -Math.sin(yaw)*forward+
+        updateFallingTrees(realDt);
 
-            Math.cos(yaw)*side
+        animateHands(dt,movingNow);
 
-        )*speed*dt;
+        targetTimer+=realDt;
 
-        const dz=(
+        if(targetTimer>.15){
 
-            -Math.cos(yaw)*forward-
+            targetTimer=0;
 
-            Math.sin(yaw)*side
-
-        )*speed*dt;
-
-        if(canMove(
-
-            camera.position.x+dx,
-
-            camera.position.z
-
-        )){
-
-            camera.position.x+=dx;
+            updateTarget();
         }
 
-        if(canMove(
+        visibilityTimer+=realDt;
 
-            camera.position.x,
+        if(visibilityTimer>.4){
 
-            camera.position.z+dz
+            visibilityTimer=0;
 
-        )){
-
-            camera.position.z+=dz;
+            updateVisibility();
         }
 
-        const floor=walkingHeight(
+        respawnTimer+=realDt;
 
-            camera.position.x,
+        if(respawnTimer>=1){
 
-            camera.position.z
+            respawnTimer=0;
 
-        )+1.75;
-
-        if(grounded){
-
-            camera.position.y=
-
-                THREE.MathUtils.lerp(
-
-                    camera.position.y,
-
-                    floor,
-
-                    1-Math.exp(-dt*18)
-                );
-
-        }else{
-
-            verticalSpeed-=12*dt;
-
-            camera.position.y+=
-
-                verticalSpeed*dt;
-
-            if(camera.position.y<=floor){
-
-                camera.position.y=floor;
-
-                verticalSpeed=0;
-
-                grounded=true;
-            }
+            updateOreRespawn();
         }
 
-        const fov=sprint?82:75;
+        saveTimer+=realDt;
 
-        if(Math.abs(camera.fov-fov)>.01){
+        if(saveTimer>=5){
 
-            camera.fov=THREE.MathUtils.lerp(
+            saveTimer=0;
 
-                camera.fov,fov,dt*5
-            );
-
-            camera.updateProjectionMatrix();
+            save();
         }
-    }
 
-    camera.rotation.set(
-        pitch,yaw,0,'YXZ'
-    );
+    }else{
 
-    updateSky(realDt);
-
-    wind.value=elapsed;
-
-    updateGrass();
-
-    updateAnimals(dt);
-
-    updateCamps(dt,elapsed);
-
-    updateArrows(dt);
-
-    updateFallingTrees(dt);
-
-    animateHands(dt,movingNow);
-
-    targetTimer+=dt;
-
-    if(targetTimer>.15){
-
-        targetTimer=0;
-
-        updateTarget();
-    }
-
-    visibilityTimer+=dt;
-
-    if(visibilityTimer>.4){
-
-        visibilityTimer=0;
-
-        updateVisibility();
-    }
-
-    respawnTimer+=realDt;
-
-    if(respawnTimer>=1){
-
-        respawnTimer=0;
-
-        updateOreRespawn();
-    }
-
-    saveTimer+=realDt;
-
-    if(saveTimer>=5){
-
-        saveTimer=0;
-
-        save();
+        updateSky(0);
     }
 
     renderer.autoClear=true;
 
     renderer.render(scene,camera);
 
-    if(!inventoryOpen){
+    if(playing&&!inventoryOpen){
 
         renderer.autoClear=false;
 
@@ -5379,13 +5679,11 @@ function animate(){
 addEventListener('resize',()=>{
 
     camera.aspect=
-
         innerWidth/innerHeight;
 
     camera.updateProjectionMatrix();
 
     viewCamera.aspect=
-
         innerWidth/innerHeight;
 
     viewCamera.updateProjectionMatrix();
@@ -5397,13 +5695,29 @@ addEventListener('resize',()=>{
 
 addEventListener('beforeunload',save);
 
+document.addEventListener(
+    'visibilitychange',
+    ()=>{
+
+        if(document.hidden){
+
+            resetControls();
+
+            save();
+        }
+    }
+);
+
 scene.updateMatrixWorld(true);
 
+updateSky(0);
+updateGrass();
 updateVisibility();
-
 refreshUI();
 
-notify('RUST ISLAND V7 — Wild World');
+save();
+
+notify('Мир загружен');
 
 animate();
 
