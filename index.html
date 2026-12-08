@@ -14416,6 +14416,21 @@ function animate(){
 }
 
 // ЗАПУСК ИГРЫ
+    $('play').addEventListener('click',()=>{
+
+    requestMouseLock();
+
+});
+
+canvas.addEventListener('pointerdown',e=>{
+
+    if(e.pointerType==='mouse'&&e.button===0){
+
+        requestMouseLock();
+
+    }
+
+});
 
 animate();
 
