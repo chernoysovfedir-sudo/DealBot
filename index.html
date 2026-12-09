@@ -1,136 +1,259 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Island Survival Classic</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Island Classic</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#141914;color:white;
-font:15px Arial;overflow:hidden;touch-action:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#151a16;color:#fff;font:14px Arial;touch-action:none;user-select:none}
 canvas{display:block}
-button{background:#333b32;color:white;border:1px solid #777;
-padding:10px;cursor:pointer;border-radius:3px}
-#hud,#menu,#panel,#stats,#controls,#actions,#message{
-position:fixed;z-index:5}
-#menu{inset:0;background:#17251ee8;display:grid;place-content:center;
-text-align:center}
-#hud{top:12px;left:12px}
-#stats{right:12px;top:12px;background:#151b18bb;padding:12px}
-#panel{display:none;inset:8% 12%;background:#202521f5;
-padding:20px;overflow:auto}
-#cross{position:fixed;top:50%;left:50%;
-transform:translate(-50%,-50%);pointer-events:none}
-#message{bottom:20%;width:100%;text-align:center;pointer-events:none}
-#controls{bottom:25px;left:15px;text-align:center}
-#actions{bottom:25px;right:15px;display:grid;gap:5px}
-#controls button{width:52px;height:52px}
-#map{display:none;width:min(100%,400px);height:auto}
+button{background:#242824dc;color:#eee;border:1px solid #8888;padding:12px;cursor:pointer}
+#menu{position:fixed;inset:0;background:linear-gradient(90deg,#101510ed,#10151044);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8%;z-index:20}
+#menu h1{font-size:clamp(36px,7vw,76px);letter-spacing:5px;margin:0}
+#play{background:#807544;width:240px;font-size:20px;margin-top:30px}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#top{position:absolute;top:12px;left:12px;display:flex;gap:6px}
+#compass{position:absolute;top:15px;left:50%;transform:translateX(-50%);letter-spacing:8px;text-shadow:0 2px 3px black}
+#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:21px;color:#fffd}
+#stats{position:absolute;right:15px;top:65px;width:140px}
+.stat{height:19px;background:#151515a0;margin:4px;position:relative;overflow:hidden}
+.stat i{display:block;height:100%;transition:width .2s}
+.stat span{position:absolute;inset:0;text-align:center;line-height:19px;font-size:12px}
+#hotbar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+.slot{width:clamp(42px,7vw,65px);height:58px;background:#161a16bb;border:1px solid #aaa7;text-align:center;font-size:11px;padding:5px}
+.slot strong{display:block;font-size:20px}
+#message{position:absolute;bottom:100px;width:100%;text-align:center;color:#e9e0bc;text-shadow:0 2px 4px black}
+#panel{display:none;position:fixed;inset:8% 10%;background:#171b18f5;border:1px solid #74786a;z-index:15;padding:18px;overflow:auto;touch-action:pan-y}
+#inventory,#craft{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px}
+.item{background:#ffffff0b;border:1px solid #ffffff20;padding:12px}
+#map{width:min(100%,480px);height:auto;margin:auto}
+#joy{position:absolute;width:126px;height:126px;border-radius:50%;background:#ffffff12;border:2px solid #ffffff35;bottom:65px;left:25px;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:37px;top:37px;width:48px;height:48px;border-radius:50%;background:#ffffff60;pointer-events:none}
+#mobileActions{position:absolute;right:15px;bottom:70px;display:grid;grid-template-columns:repeat(2,64px);gap:10px}
+#mobileActions button{height:64px;border-radius:50%;background:#262c2680;font-size:12px}
+.mobile{display:none}
+@media(pointer:coarse){.mobile{display:block}#mobileActions{display:grid}#hotbar{bottom:7px}.slot{height:45px}#panel{inset:4%}}
 </style>
 </head>
 <body>
-
 <div id="menu">
-<h1>ISLAND SURVIVAL</h1>
-<p>CLASSIC EDITION</p>
+<h1>ISLAND<br>CLASSIC</h1>
+<p>Остров · Исследование · Выживание</p>
 <button id="play">ИГРАТЬ</button>
 </div>
 
 <div id="hud">
-<button onclick="panel()">Инвентарь / крафт</button>
-<button onclick="showMap()">Карта</button>
+<div id="top">
+<button onclick="openPanel()">Рюкзак</button>
+<button onclick="openMap()">Карта</button>
 </div>
-
+<div id="compass">N</div>
 <div id="cross">+</div>
 <div id="stats"></div>
 <div id="message"></div>
+<div id="hotbar"></div>
 
-<div id="controls">
-<button data-key="w">▲</button><br>
-<button data-key="a">◀</button>
-<button data-key="s">▼</button>
-<button data-key="d">▶</button>
+<div id="joy" class="mobile">
+<div id="knob"></div>
 </div>
 
-<div id="actions">
+<div id="mobileActions" class="mobile">
 <button onclick="gather()">Добыть</button>
 <button onclick="jump()">Прыжок</button>
-<button onclick="action('forage')">Собрать ягоды</button>
-<button onclick="action('eat')">Поесть</button>
+<button id="run">Бег</button>
 <button onclick="action('drink')">Пить</button>
+<button onclick="action('forage')">Ягоды</button>
+<button onclick="action('eat')">Поесть</button>
+</div>
 </div>
 
 <div id="panel">
 <button onclick="closePanel()">Закрыть</button>
+<h2 id="panelTitle">Инвентарь</h2>
 <div id="inventory"></div>
 <div id="craft"></div>
-<canvas id="map" width="400" height="400"></canvas>
+<canvas id="map" width="480" height="480"></canvas>
 </div>
 
 <script type="module">
-import * as T from
-'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import * as T from "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js";
 
 const $=id=>document.getElementById(id);
+const mobile=matchMedia("(pointer:coarse)").matches;
 const scene=new T.Scene();
-scene.background=new T.Color(0x91b3ca);
-scene.fog=new T.FogExp2(0xa5b8be,.004);
+scene.background=new T.Color(0xa9bfd0);
+scene.fog=new T.FogExp2(0xb1c0c4,.0035);
 
-const camera=new T.PerspectiveCamera(
-75,innerWidth/innerHeight,.1,700);
+const camera=new T.PerspectiveCamera(73,innerWidth/innerHeight,.08,900);
+camera.rotation.order="YXZ";
 
-const renderer=new T.WebGLRenderer({antialias:true});
+const renderer=new T.WebGLRenderer({antialias:!mobile});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));
+renderer.shadowMap.enabled=!mobile;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.25;
 document.body.prepend(renderer.domElement);
 
-scene.add(new T.HemisphereLight(0xddeeff,0x636052,2));
-const sun=new T.DirectionalLight(0xffe1b3,2);
-sun.position.set(-80,150,60);
+scene.add(new T.HemisphereLight(0xddeeff,0x655a43,1.7));
+
+const sun=new T.DirectionalLight(0xffe4b8,2.5);
+sun.position.set(-90,150,80);
+sun.castShadow=!mobile;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{
+left:-145,right:145,top:145,bottom:-145,
+near:1,far:420
+});
+sun.shadow.bias=-.0004;
 scene.add(sun);
 
-function height(x,z){
- let r=Math.hypot(x,z);
- return Math.max(-5,Math.min(5,(150-r)*.15))
- +Math.sin(x*.045)*Math.cos(z*.04)*2.1;
+let seed=2023;
+function rnd(){
+ seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+ return seed/4294967296;
 }
 
-const terrain=new T.PlaneGeometry(400,400,140,140);
-terrain.rotateX(-Math.PI/2);
-let v=terrain.attributes.position;
-let colors=[];
+function noise(x,z){
+ return Math.sin(x*.031+z*.018)*2.7+
+ Math.cos(z*.048-x*.015)*2+
+ Math.sin(x*.12)*Math.cos(z*.09)*.7;
+}
 
-for(let i=0;i<v.count;i++){
- let x=v.getX(i),z=v.getZ(i),h=height(x,z);
- v.setY(i,h);
- let c=new T.Color(h<1?0xc4af80:0x69794b);
- c.multiplyScalar(.92+.08*Math.sin(x*3+z));
+function height(x,z){
+ let coast=148+
+ 10*Math.sin(Math.atan2(z,x)*3)+
+ 5*Math.cos(Math.atan2(z,x)*7);
+ let r=Math.hypot(x,z);
+ return Math.max(-8,Math.min(9,(coast-r)*.14))+
+ noise(x,z)*Math.max(0,Math.min(1,(coast-r)/30));
+}
+
+function texture(base,variation=25,repeat=1,lines=false){
+ let c=document.createElement("canvas");
+ c.width=c.height=256;
+ let ctx=c.getContext("2d"),im=ctx.createImageData(256,256);
+ let col=new T.Color(base);
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+ let i=(y*256+x)*4;
+ let n=(rnd()-.5)*variation+
+ Math.sin(x*.12+y*.09)*5;
+ if(lines)n+=Math.sin(x*.7)*9;
+ im.data[i]=col.r*255+n;
+ im.data[i+1]=col.g*255+n;
+ im.data[i+2]=col.b*255+n;
+ im.data[i+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+ let tx=new T.CanvasTexture(c);
+ tx.wrapS=tx.wrapT=T.RepeatWrapping;
+ tx.repeat.set(repeat,repeat);
+ return tx;
+}
+
+const groundTex=texture(0xb9b9b9,38,85);
+const woodTex=texture(0xa99075,28,1,true);
+const rockTex=texture(0xa3a39d,36);
+const concreteTex=texture(0xc0beb4,25);
+const roadTex=texture(0x999999,35,3);
+const waterTex=texture(0x8cbbcb,15,60);
+
+const material=(color,map=null,extra={})=>
+ new T.MeshStandardMaterial({color,map,roughness:.88,...extra});
+
+const bark=material(0x78614a,woodTex);
+const rockMat=material(0x99988e,rockTex);
+const concrete=material(0xc0bcb0,concreteTex);
+const timber=material(0x9b805b,woodTex);
+const asphalt=material(0x5d605e,roadTex);
+const steel=material(0x777e7f,null,{metalness:.45});
+const roof=material(0x706d5b);
+const glass=material(0x465c62,null,{roughness:.25});
+const leafMats=[0x53643a,0x657344,0x455935,0x74814b].map(c=>material(c));
+
+function mesh(g,m,x,y,z,parent=scene,shadow=true){
+ let o=new T.Mesh(g,m);
+ o.position.set(x,y,z);
+ o.castShadow=shadow&&!mobile;
+ o.receiveShadow=!mobile;
+ parent.add(o);
+ return o;
+}
+
+function box(x,y,z,w,h,d,m,parent=scene){
+ return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,parent);
+}
+
+// Рельеф и берег
+const terrain=new T.PlaneGeometry(420,420,180,180);
+terrain.rotateX(-Math.PI/2);
+const pos=terrain.attributes.position,colors=[];
+
+for(let i=0;i<pos.count;i++){
+ let x=pos.getX(i),z=pos.getZ(i),h=height(x,z);
+ pos.setY(i,h);
+
+ let c=new T.Color(h<1.5?0xb9a17b:0x6b7951);
+ if(h>10)c.lerp(new T.Color(0x8b8b7c),.55);
+ c.multiplyScalar(.85+rnd()*.25);
  colors.push(c.r,c.g,c.b);
 }
 
-terrain.setAttribute("color",
-new T.Float32BufferAttribute(colors,3));
+terrain.setAttribute("color",new T.Float32BufferAttribute(colors,3));
 terrain.computeVertexNormals();
 
-scene.add(new T.Mesh(terrain,
-new T.MeshStandardMaterial({vertexColors:true})));
+mesh(terrain,material(0xffffff,groundTex,{vertexColors:true}),0,0,0,scene,false);
 
-const sea=new T.Mesh(
-new T.PlaneGeometry(1500,1500),
-new T.MeshStandardMaterial({color:0x326d89,
-transparent:true,opacity:.87}));
-sea.rotation.x=-Math.PI/2;
-scene.add(sea);
+// Вода
+const water=mesh(new T.PlaneGeometry(1800,1800),
+ material(0x5c91a5,waterTex,{
+ roughness:.3,metalness:.18,transparent:true,opacity:.88
+ }),0,0,0,scene,false);
+water.rotation.x=-Math.PI/2;
 
-function mesh(g,c,x,y,z,parent=scene){
- let m=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));
- m.position.set(x,y,z);parent.add(m);return m;
+// Солнце
+mesh(new T.SphereGeometry(10,24,16),
+ new T.MeshBasicMaterial({color:0xffedc1}),
+ -250,200,-300,scene,false);
+
+// Дороги
+function road(points,width=5){
+ const curve=new T.CatmullRomCurve3(
+ points.map(p=>new T.Vector3(p[0],0,p[1])));
+ let vertices=[],uv=[],indices=[];
+ const n=160;
+
+ for(let i=0;i<=n;i++){
+ let t=i/n,p=curve.getPoint(t),d=curve.getTangent(t);
+ let normal=new T.Vector3(-d.z,0,d.x).normalize();
+ for(let side of [-1,1]){
+ let x=p.x+normal.x*width*.5*side;
+ let z=p.z+normal.z*width*.5*side;
+ vertices.push(x,height(x,z)+.08,z);
+ uv.push((side+1)/2,t*25);
+ }
+ if(i<n){
+ let k=i*2;
+ indices.push(k,k+2,k+1,k+1,k+2,k+3);
+ }
+ }
+
+ let g=new T.BufferGeometry();
+ g.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+ g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+ g.setIndex(indices);g.computeVertexNormals();
+ mesh(g,asphalt,0,0,0,scene,false);
 }
 
-function box(x,y,z,w,h,d,c,parent=scene){
- return mesh(new T.BoxGeometry(w,h,d),c,x,y,z,parent);
-}
+road([[-125,-45],[-65,-45],[-20,-35],[35,-28],[75,-30],[125,-15]]);
+road([[0,-130],[-8,-65],[-20,-35],[-5,20],[0,95],[20,135]]);
+road([[-5,20],[-40,45],[-75,70],[-115,80]]);
 
+// Здания и заправки
 const monuments=[
  [-65,-45,"Заправка"],
  [75,-30,"Заправка"],
@@ -138,213 +261,418 @@ const monuments=[
  [-75,70,"Склад"]
 ];
 
-for(let [x,z,name] of monuments){
+const colliders=[];
+
+function building(x,z,warehouse=false){
  let y=height(x,z);
- box(x,y+2,z,12,4,8,0x88877e);
- box(x,y+4.1,z,13,.3,9,0x564d45);
- box(x+8,y+1.5,z,2,3,2,0x823b32);
- box(x,y+4,z+9,12,.4,7,0x747670);
+ let g=new T.Group();
+ g.position.set(x,y,z);scene.add(g);
+
+ let w=warehouse?15:11;
+ let d=warehouse?12:8;
+ let h=warehouse?5:3.5;
+
+ box(0,.15,0,w,.3,d,concrete,g);
+ box(0,h/2,-d/2,w,h,.3,concrete,g);
+ box(-w/2,h/2,0,.3,h,d,concrete,g);
+ box(w/2,h/2,0,.3,h,d,concrete,g);
+
+ box(-w*.32,h/2,d/2,w*.35,h,.3,concrete,g);
+ box(w*.32,h/2,d/2,w*.35,h,.3,concrete,g);
+ box(0,h-.3,d/2,w,.6,.35,concrete,g);
+ box(0,h+.15,0,w+.7,.3,d+.7,roof,g);
+
+ for(let i of [-1,1]){
+ box(i*w*.33,1.85,d/2+.17,2,1.3,.07,glass,g);
+ box(i*w*.33,1.85,d/2+.22,.08,1.3,.1,steel,g);
+ }
+
+ for(let a=-w/2;a<=w/2;a+=.6)
+ box(a,.6,-d/2-.18,.07,1.2,.05,steel,g);
+
+ colliders.push({x:x-w/2,z,w:.35,d});
+ colliders.push({x:x+w/2,z,w:.35,d});
+ colliders.push({x,z:z-d/2,w,d:.35});
+
+ if(!warehouse){
+ let red=material(0x8b3f35);
+ box(0,3.8,d+5,12,.28,6,steel,g);
+ box(0,3.85,d+8,12,.25,.12,red,g);
+
  for(let a of [-5,5])
- box(x+a,y+2,z+9,.5,4,.5,0x888888);
+ box(a,1.9,d+5,.25,3.8,.25,steel,g);
+
+ for(let a of [-2,2]){
+ box(a,.7,d+5,.65,1.4,.55,red,g);
+ box(a,1.05,d+5.29,.48,.28,.04,glass,g);
+ }
+
+ box(0,.08,d+5,14,.16,8,concrete,g);
+ }
 }
 
-for(let i=-120;i<120;i+=4){
- box(i,height(i,-30)+.07,-30,4,.1,5,0x656563);
- box(0,height(0,i)+.07,i,5,.1,4,0x656563);
+for(let [x,z,n] of monuments)
+ building(x,z,n==="Склад");
+
+// Трава
+const grassGeo=new T.BufferGeometry();
+grassGeo.setAttribute("position",new T.Float32BufferAttribute([
+-.07,0,0,.07,0,0,.02,.55,0,
+0,0,-.07,0,0,.07,.04,.46,.02
+],3));
+grassGeo.computeVertexNormals();
+
+const grassCount=mobile?4500:13000;
+const grass=new T.InstancedMesh(grassGeo,
+ material(0x87925e,null,{side:T.DoubleSide}),grassCount);
+const dummy=new T.Object3D();
+
+for(let i=0;i<grassCount;i++){
+ let a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*133;
+ let x=Math.cos(a)*r,z=Math.sin(a)*r;
+ dummy.position.set(x,height(x,z),z);
+ dummy.rotation.set(0,rnd()*6.28,0);
+ dummy.scale.setScalar(.5+rnd()*1.6);
+ dummy.updateMatrix();
+ grass.setMatrixAt(i,dummy.matrix);
+ grass.setColorAt(i,new T.Color().setHSL(.2+rnd()*.08,.23,.3+rnd()*.18));
+}
+scene.add(grass);
+
+// Деревья с ветвями
+function branch(a,b,r1,r2,parent){
+ let A=new T.Vector3(...a),B=new T.Vector3(...b);
+ let m=mesh(new T.CylinderGeometry(r2,r1,A.distanceTo(B),7),
+ bark,0,0,0,parent);
+ m.position.copy(A).add(B).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(
+ new T.Vector3(0,1,0),B.sub(A).normalize());
 }
 
-let objects={},others={},state=null;
-let id=null,pending=null,active=false;
-let yaw=0,pitch=0,vy=0,air=0;
-camera.rotation.order="YXZ";
-camera.position.set(0,height(0,10)+1.7,10);
+const crownGeo=new T.IcosahedronGeometry(1,2);
+const cv=crownGeo.attributes.position;
+for(let i=0;i<cv.count;i++){
+ let x=cv.getX(i),y=cv.getY(i),z=cv.getZ(i);
+ let s=1+.14*Math.sin(x*14+y*9+z*13);
+ cv.setXYZ(i,x*s,y*s,z*s);
+}
+crownGeo.computeVertexNormals();
+
+function tree(g){
+ let h=5+rnd()*3;
+ branch([0,0,0],[.13,h,0],.27,.075,g);
+
+ for(let j=0;j<8;j++){
+ let a=j*2.4;
+ let y=h*(.48+j*.055);
+ let r=1.2+rnd()*1.4;
+ let x=Math.cos(a)*r,z=Math.sin(a)*r;
+ branch([0,y-1,0],[x,y+.8,z],.095,.025,g);
+
+ let leaf=mesh(crownGeo,leafMats[j%4],x,y+.9,z,g);
+ leaf.scale.set(1.5+rnd()*.5,1.15+rnd()*.6,1.5+rnd()*.5);
+ }
+}
+
+// Объекты сервера
+const objects={},others={};
+let state=null,id=null,pending=null,active=false;
 
 function create(o){
- let g=new T.Group(),k=o.kind;
+ let g=new T.Group();
  g.position.set(o.x,height(o.x,o.z),o.z);
  scene.add(g);
 
+ let k=o.kind;
+
  if(k==="tree"){
-  mesh(new T.CylinderGeometry(.18,.35,5,8),
-  0x68513c,0,2.5,0,g);
-  for(let i=0;i<3;i++)
-  mesh(new T.ConeGeometry(2-i*.4,3,9),
-  0x435d32,0,3.5+i*1.1,0,g);
+ tree(g);
  }else if(k==="rock"||k==="ore"){
-  mesh(new T.DodecahedronGeometry(1.2),
-  k==="ore"?0x766454:0x858885,0,.7,0,g);
+ for(let j=0;j<3;j++){
+ let m=mesh(crownGeo,k==="ore"?
+ material(0x82705d,rockTex):rockMat,
+ (j-1)*.5,.55,Math.sin(j)*.4,g);
+ m.scale.set(.85,.55+rnd()*.5,.8);
+ m.rotation.set(rnd(),rnd()*3,rnd());
+ }
  }else if(k==="crate"){
-  box(0,.5,0,1.2,1,1,0x786143,g);
+ box(0,.55,0,1.2,1.1,1,timber,g);
+ for(let a of [-.5,.5])
+ box(a,.55,.51,.12,1.1,.07,steel,g);
  }else if(k==="foundation"){
-  box(0,.25,0,3,.5,3,0x80694e,g);
+ box(0,.22,0,3,.44,3,timber,g);
  }else if(k==="wall"){
-  box(0,1.5,0,3,3,.2,0x80694e,g);
+ for(let a=0;a<12;a++)
+ box(0,a*.25+.125,0,3,.24,.18,timber,g);
  }else if(k==="floor"){
-  box(0,3,0,3,.2,3,0x80694e,g);
+ for(let a=0;a<12;a++)
+ box(a*.25-1.375,3,0,.24,.18,3,timber,g);
  }else if(k==="door"){
-  box(0,1.25,0,1.2,2.5,.15,0x584a35,g);
+ box(0,1.25,0,1.2,2.5,.15,timber,g);
+ box(.45,1.25,.12,.13,.1,.15,steel,g);
  }
  return g;
 }
 
+// ПК
 const keys={};
+let yaw=0,pitch=0,air=0,vy=0;
+let joyX=0,joyY=0,running=false;
+
+camera.position.set(0,height(0,10)+1.7,10);
+
+const panelOpen=()=>$("panel").style.display==="block";
+
+function look(dx,dy,s=.0025){
+ yaw-=dx*s;
+ pitch=T.MathUtils.clamp(pitch-dy*s,-1.45,1.45);
+}
 
 addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
- if(e.key===" ")jump();
- if(e.key.toLowerCase()==="e")gather();
- if(e.key.toLowerCase()==="i")panel();
- if(e.key.toLowerCase()==="m")showMap();
+ keys[e.code]=true;
+ if(["Tab","Space","KeyM"].includes(e.code))e.preventDefault();
+ if(e.repeat)return;
+ if(e.code==="Tab")panelOpen()?closePanel():openPanel();
+ if(e.code==="KeyM")openMap();
+ if(e.code==="KeyE")gather();
+ if(e.code==="Space")jump();
+ if(e.code==="Escape")closePanel();
 });
 
-addEventListener("keyup",e=>{
- keys[e.key.toLowerCase()]=false;
-});
-
+addEventListener("keyup",e=>keys[e.code]=false);
 addEventListener("blur",()=>{
  for(let k in keys)keys[k]=false;
+ joyX=joyY=0;
+ running=false;
 });
 
-document.querySelectorAll("[data-key]").forEach(b=>{
- b.onpointerdown=e=>{
- b.setPointerCapture(e.pointerId);
- keys[b.dataset.key]=true;
- };
- b.onpointerup=b.onpointercancel=()=>{
- keys[b.dataset.key]=false;
- };
+renderer.domElement.addEventListener("click",()=>{
+ if(active&&!mobile&&!panelOpen())
+ renderer.domElement.requestPointerLock?.();
 });
-
-renderer.domElement.onclick=()=>{
- if(active && matchMedia("(pointer:fine)").matches)
- renderer.domElement.requestPointerLock();
-};
 
 addEventListener("mousemove",e=>{
- if(document.pointerLockElement){
- yaw-=e.movementX*.002;
- pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*.002));
- }
+ if(document.pointerLockElement&&!panelOpen())
+ look(e.movementX,e.movementY);
 });
 
-let last=null;
-renderer.domElement.addEventListener("touchstart",e=>{
- last=[e.touches[0].clientX,e.touches[0].clientY];
-},{passive:true});
+// Сенсорный обзор
+let lookPointer=null,lx=0,ly=0;
+const canvas=renderer.domElement;
 
-renderer.domElement.addEventListener("touchmove",e=>{
- if(!last)return;
- let x=e.touches[0].clientX,y=e.touches[0].clientY;
- yaw-=(x-last[0])*.005;
- pitch=Math.max(-1.4,Math.min(1.4,pitch-(y-last[1])*.005));
- last=[x,y];
-},{passive:true});
+canvas.addEventListener("pointerdown",e=>{
+ if(e.pointerType==="mouse"||!active)return;
+ if(lookPointer!==null)return;
+ lookPointer=e.pointerId;lx=e.clientX;ly=e.clientY;
+ canvas.setPointerCapture(e.pointerId);
+});
 
-window.jump=()=>{if(air===0)vy=5};
+canvas.addEventListener("pointermove",e=>{
+ if(e.pointerId!==lookPointer)return;
+ look(e.clientX-lx,e.clientY-ly,.005);
+ lx=e.clientX;ly=e.clientY;
+});
+
+canvas.addEventListener("pointerup",e=>{
+ if(e.pointerId===lookPointer)lookPointer=null;
+});
+canvas.addEventListener("pointercancel",()=>lookPointer=null);
+
+// Настоящий аналоговый джойстик
+let joyPointer=null;
+const joy=$("joy"),knob=$("knob");
+
+function joystick(e){
+ let r=joy.getBoundingClientRect();
+ let x=e.clientX-r.left-r.width/2;
+ let y=e.clientY-r.top-r.height/2;
+ let l=Math.max(1,Math.hypot(x,y)/43);
+ x/=l;y/=l;
+ joyX=x/43;joyY=-y/43;
+ knob.style.transform=`translate(${x}px,${y}px)`;
+}
+
+joy.onpointerdown=e=>{
+ joyPointer=e.pointerId;
+ joy.setPointerCapture(e.pointerId);
+ joystick(e);
+};
+
+joy.onpointermove=e=>{
+ if(e.pointerId===joyPointer)joystick(e);
+};
+
+joy.onpointerup=joy.onpointercancel=joy.onlostpointercapture=()=>{
+ joyPointer=null;joyX=joyY=0;
+ knob.style.transform="";
+};
+
+$("run").onclick=()=>{
+ running=!running;
+ $("run").style.background=running?"#777044":"";
+};
+
+window.jump=()=>{
+ if(active&&!panelOpen()&&air===0)vy=5.5;
+};
+
 window.action=(type,item)=>{pending={type,item}};
 
 window.gather=()=>{
- if(!state)return;
- let best=null,dist=5;
+ if(!state||panelOpen())return;
+ let target=null,best=5;
+
  for(let [i,o] of Object.entries(state.world)){
  if(!["tree","rock","ore","crate"].includes(o.kind))continue;
- let d=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);
- if(d<dist){dist=d;best=i}
+ let dx=o.x-camera.position.x,dz=o.z-camera.position.z;
+ let d=Math.hypot(dx,dz);
+ let facing=(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/Math.max(.01,d);
+
+ if(d<best&&facing>.35){
+ best=d;target=i;
  }
- if(best)pending={type:"gather",target:best};
+ }
+ if(target)pending={type:"gather",target};
+ else $("message").textContent="Подойди ближе к ресурсу";
 };
 
+// Инвентарь и крафт
 const names={
- wood:"Дерево",stone:"Камень",ore:"Руда",
- scrap:"Скрап",metal:"Металл",food:"Ягоды",
- axe:"Каменный топор",pickaxe:"Каменная кирка",
- metal_axe:"Металлический топор",
- metal_pickaxe:"Металлическая кирка",
- foundation:"Фундамент",wall:"Стена",
- floor:"Пол",door:"Дверь",furnace:"Печь"
+ wood:"Дерево",stone:"Камень",ore:"Руда",metal:"Металл",
+ scrap:"Скрап",food:"Ягоды",axe:"Каменный топор",
+ pickaxe:"Каменная кирка",metal_axe:"Металлический топор",
+ metal_pickaxe:"Металлическая кирка",foundation:"Фундамент",
+ wall:"Стена",floor:"Пол",door:"Дверь",furnace:"Печь"
 };
 
 const recipes={
- axe:"100 дерева, 50 камня",
- pickaxe:"100 дерева, 50 камня",
- metal_axe:"100 дерева, 25 металла",
- metal_pickaxe:"100 дерева, 25 металла",
+ axe:"100 дерева / 50 камня",
+ pickaxe:"100 дерева / 50 камня",
+ metal_axe:"100 дерева / 25 металла",
+ metal_pickaxe:"100 дерева / 25 металла",
  foundation:"100 дерева",wall:"50 дерева",
  floor:"50 дерева",door:"75 дерева",
  furnace:"100 камня",metal:"2 руды"
 };
 
-for(let [k,cost] of Object.entries(recipes)){
- let row=document.createElement("p");
- row.textContent=names[k]+" — "+cost+" ";
+for(let [k,c] of Object.entries(recipes)){
+ let el=document.createElement("div");
+ el.className="item";
+ el.innerHTML=`<b>${names[k]}</b><p>${c}</p>`;
  let b=document.createElement("button");
  b.textContent="Создать";
  b.onclick=()=>action("craft",k);
- row.append(b);
+ el.append(b);
+
  if(k.startsWith("metal_")){
  let r=document.createElement("button");
- r.textContent="Изучить: 250 скрапа";
+ r.textContent="Изучить (250)";
  r.onclick=()=>action("research",k);
- row.append(r);
+ el.append(r);
  }
+
  if(["foundation","wall","floor","door"].includes(k)){
  let r=document.createElement("button");
  r.textContent="Поставить";
- r.onclick=()=>action("build",k);
- row.append(r);
+ r.onclick=()=>{
+ action("build",k);closePanel();
+ };
+ el.append(r);
  }
- $("craft").append(row);
+ $("craft").append(el);
 }
 
-window.closePanel=()=>{$("panel").style.display="none"};
-
-window.panel=()=>{
+window.openPanel=()=>{
  document.exitPointerLock?.();
  $("panel").style.display="block";
+ $("panelTitle").textContent="Инвентарь / Крафт";
  $("map").style.display="none";
- $("craft").style.display="block";
+ $("inventory").style.display="grid";
+ $("craft").style.display="grid";
 };
 
-window.showMap=()=>{
- panel();
+window.closePanel=()=>{
+ $("panel").style.display="none";
+ for(let k in keys)keys[k]=false;
+ joyX=joyY=0;
+};
+
+window.openMap=()=>{
+ openPanel();
+ $("panelTitle").textContent="Карта острова";
+ $("inventory").style.display="none";
  $("craft").style.display="none";
  $("map").style.display="block";
 
  let c=$("map").getContext("2d");
- c.fillStyle="#376d89";c.fillRect(0,0,400,400);
- c.fillStyle="#778655";
- c.beginPath();c.arc(200,200,150,0,Math.PI*2);c.fill();
+ c.fillStyle="#456f83";c.fillRect(0,0,480,480);
 
- c.strokeStyle="#555";
- c.lineWidth=4;c.beginPath();
- c.moveTo(80,170);c.lineTo(320,170);
- c.moveTo(200,80);c.lineTo(200,320);c.stroke();
-
- c.fillStyle="white";
- for(let [x,z,n] of monuments){
- c.fillRect(x+200,z+200,6,6);
- c.fillText(n,x+207,z+200);
+ for(let x=-170;x<170;x+=2)
+ for(let z=-170;z<170;z+=2){
+ let h=height(x,z);
+ if(h>0){
+ c.fillStyle=h<1.5?"#b9a17b":h>9?"#8d927a":"#697d50";
+ c.fillRect(x*1.3+240,z*1.3+240,3,3);
  }
- c.fillStyle="#ffcf40";
+ }
+
+ c.fillStyle="#ece4cd";
+ for(let [x,z,n] of monuments){
+ c.fillRect(x*1.3+237,z*1.3+237,6,6);
+ c.fillText(n,x*1.3+245,z*1.3+240);
+ }
+
+ c.fillStyle="#ffd43b";
  c.beginPath();
- c.arc(camera.position.x+200,camera.position.z+200,5,0,7);
+ c.arc(camera.position.x*1.3+240,camera.position.z*1.3+240,5,0,Math.PI*2);
  c.fill();
 };
 
+// Синхронизация
+function updateHUD(){
+ let p=state.self;
+ $("stats").innerHTML=[
+ ["Здоровье",p.hp,"#a7443e"],
+ ["Голод",p.food,"#a58346"],
+ ["Жажда",p.water,"#427eaa"]
+ ].map(([n,v,c])=>
+ `<div class="stat"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></i><span>${n} ${Math.round(v)}</span></div>`
+ ).join("")+`<small>Онлайн: ${Object.keys(state.players).length+1}</small>`;
+
+ $("inventory").innerHTML=Object.entries(p.inv)
+ .map(([k,v])=>`<div class="item">${names[k]||k}<br><b>${v}</b></div>`).join("");
+
+ $("hotbar").innerHTML=["wood","stone","ore","scrap","food"]
+ .map(k=>`<div class="slot">${names[k]}<strong>${p.inv[k]||0}</strong></div>`).join("");
+
+ if(state.msg)$("message").textContent=state.msg;
+}
+
+function avatar(){
+ let g=new T.Group();
+ scene.add(g);
+ let clothes=material(0x545c4c);
+ let skin=material(0xa88e75);
+ box(0,1.14,0,.45,.65,.3,clothes,g);
+ mesh(new T.SphereGeometry(.17,12,10),skin,0,1.66,0,g);
+
+ for(let a of [-1,1]){
+ box(a*.13,.43,0,.19,.85,.21,clothes,g);
+ box(a*.32,1.11,0,.15,.65,.17,clothes,g);
+ }
+ return g;
+}
+
 async function sync(){
  if(!active)return;
-
  try{
  let act=pending;pending=null;
-
  let res=await fetch("/sync",{
- method:"POST",headers:{"Content-Type":"application/json"},
- body:JSON.stringify({
- id,x:camera.position.x,z:camera.position.z,act
- })
+ method:"POST",
+ headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({id,x:camera.position.x,z:camera.position.z,act})
  });
-
- if(!res.ok)throw Error("Соединение потеряно");
+ if(!res.ok)throw Error();
  state=await res.json();
 
  for(let [i,o] of Object.entries(state.world))
@@ -356,10 +684,8 @@ async function sync(){
  }
 
  for(let [i,p] of Object.entries(state.players)){
- if(!others[i])
- others[i]=box(p.x,0,p.z,.65,1.8,.5,0x434d3a);
-
- others[i].position.set(p.x,height(p.x,p.z)+.9,p.z);
+ if(!others[i])others[i]=avatar();
+ others[i].position.set(p.x,height(p.x,p.z),p.z);
  }
 
  for(let i in others)
@@ -367,21 +693,9 @@ async function sync(){
  scene.remove(others[i]);delete others[i];
  }
 
- let p=state.self;
- $("stats").innerHTML=
- `Здоровье: ${Math.round(p.hp)}<br>
- Голод: ${Math.round(p.food)}<br>
- Жажда: ${Math.round(p.water)}<br>
- Онлайн: ${Object.keys(state.players).length+1}`;
-
- $("inventory").textContent=Object.entries(p.inv)
- .map(([k,v])=>(names[k]||k)+": "+v).join(" | ");
-
- if(state.msg)$("message").textContent=state.msg;
-
+ updateHUD();
  }catch(e){
- $("message").textContent="Ошибка сети. Обнови страницу.";
- active=false;
+ $("message").textContent="Ошибка подключения";
  }
  setTimeout(sync,250);
 }
@@ -389,6 +703,7 @@ async function sync(){
 $("play").onclick=async()=>{
  try{
  let r=await fetch("/join",{method:"POST"});
+ if(!r.ok)throw Error();
  id=(await r.json()).id;
  active=true;
  $("menu").style.display="none";
@@ -396,31 +711,62 @@ $("play").onclick=async()=>{
  }catch(e){alert("Сервер недоступен")}
 };
 
+// Столкновения со стенами и ресурсами
+function blocked(x,z){
+ for(let b of colliders)
+ if(Math.abs(x-b.x)<b.w/2+.3&&
+ Math.abs(z-b.z)<b.d/2+.3)return true;
+
+ if(state)for(let o of Object.values(state.world)){
+ let d=Math.hypot(x-o.x,z-o.z);
+ if(o.kind==="tree"&&d<.4)return true;
+ if(["rock","ore"].includes(o.kind)&&d<.85)return true;
+ if(o.kind==="wall"&&Math.abs(x-o.x)<1.8&&
+ Math.abs(z-o.z)<.35)return true;
+ }
+ return false;
+}
+
+// Игровой цикл
 const clock=new T.Clock();
 
 function frame(){
  requestAnimationFrame(frame);
- let dt=Math.min(.05,clock.getDelta());
+ let dt=Math.min(clock.getDelta(),.05);
 
- if(active && $("panel").style.display!=="block"){
- let f=Number(!!keys.w)-Number(!!keys.s);
- let s=Number(!!keys.d)-Number(!!keys.a);
+ if(active&&!panelOpen()){
+ let f=Number(!!keys.KeyW)-Number(!!keys.KeyS)+joyY;
+ let s=Number(!!keys.KeyD)-Number(!!keys.KeyA)+joyX;
  let l=Math.max(1,Math.hypot(f,s));
+ let speed=keys.ShiftLeft||keys.ShiftRight||running?8:4.8;
+ if(height(camera.position.x,camera.position.z)<0)speed*=.55;
 
- camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*6*dt/l;
- camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*6*dt/l;
+ let dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt/l;
+ let dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt/l;
 
- camera.position.x=T.MathUtils.clamp(camera.position.x,-165,165);
- camera.position.z=T.MathUtils.clamp(camera.position.z,-165,165);
+ let x=T.MathUtils.clamp(camera.position.x+dx,-165,165);
+ let z=T.MathUtils.clamp(camera.position.z+dz,-165,165);
 
- vy-=15*dt;air=Math.max(0,air+vy*dt);
+ if(!blocked(x,camera.position.z))camera.position.x=x;
+ if(!blocked(camera.position.x,z))camera.position.z=z;
+
+ vy-=16*dt;
+ air=Math.max(0,air+vy*dt);
  if(air===0)vy=0;
 
- camera.position.y=Math.max(.3,height(
- camera.position.x,camera.position.z))+1.7+air;
+ let bob=Math.hypot(f,s)>.1?
+ Math.sin(performance.now()*.012)*.035:0;
+
+ camera.position.y=Math.max(-.1,height(
+ camera.position.x,camera.position.z))+1.7+air+bob;
  }
 
  camera.rotation.set(pitch,yaw,0);
+ waterTex.offset.x+=dt*.009;
+ waterTex.offset.y+=dt*.004;
+
+ let deg=((Math.round(-yaw*180/Math.PI)%360)+360)%360;
+ $("compass").textContent=["N","NE","E","SE","S","SW","W","NW"][Math.round(deg/45)%8]+" "+deg+"°";
  renderer.render(scene,camera);
 }
 
