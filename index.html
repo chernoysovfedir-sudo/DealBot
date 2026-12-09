@@ -471,6 +471,77 @@ const mc = mapBase.getContext('2d');
 
 // СОЗДАНИЕ МИРА
 
+    
+function createGroundTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#99978a';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Неоднородные участки сухой травы
+    for (let i = 0; i < 4500; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const r = 2 + Math.random() * 24;
+
+        const colors = [
+            '#777d55',
+            '#969775',
+            '#b0aa95',
+            '#8b896e',
+            '#aaa99c',
+            '#74765e'
+        ];
+
+        ctx.globalAlpha = 0.12 + Math.random() * 0.25;
+        ctx.fillStyle = colors[
+            Math.floor(Math.random() * colors.length)
+        ];
+
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 0.6, Math.random() * 6.28, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Мелкие детали грунта
+    for (let i = 0; i < 65000; i++) {
+        ctx.globalAlpha = Math.random() * 0.3;
+        ctx.fillStyle = Math.random() > 0.5
+            ? '#c4c0ae'
+            : '#626451';
+
+        ctx.fillRect(
+            Math.random() * 512,
+            Math.random() * 512,
+            1 + Math.random() * 3,
+            1 + Math.random() * 2
+        );
+    }
+
+    ctx.globalAlpha = 1;
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+
+    texture.repeat.set(1010, 1010);
+    texture.anisotropy = Math.min(
+        8,
+        renderer.capabilities.getMaxAnisotropy()
+    );
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    return texture;
+}
+
+const groundTexture = createGroundTexture();
+
 function build() {
 
     if (terrain) {
@@ -491,8 +562,8 @@ function build() {
     const p = g.attributes.position;
     const colors = [];
 
-    const sand = new THREE.Color(0xc9b580);
-    const grass = new THREE.Color(0x607b39);
+    const sand = new THREE.Color(0xe5d4ad);
+const grass = new THREE.Color(0xd6d5c9);
     const c = new THREE.Color();
 
     for (let i = 0; i < p.count; i++) {
@@ -525,9 +596,10 @@ function build() {
 
     terrain = new THREE.Mesh(
         g,
-        new THREE.MeshLambertMaterial({
-            vertexColors: true
-        })
+       new THREE.MeshLambertMaterial({
+    map: groundTexture,
+    vertexColors: true
+})
     );
 
     scene.add(terrain);
@@ -945,11 +1017,13 @@ function frame(t) {
             Math.hypot(x, z)
         );
 
-        const speed = (
-            run ||
-            keys.has('ShiftLeft') ||
-            keys.has('ShiftRight')
-        ) ? 11 : 5.5;
+        const sprint = (
+    run ||
+    keys.has('ShiftLeft') ||
+    keys.has('ShiftRight')
+) && z > 0.5 && Math.abs(x) < 0.1;
+
+const speed = sprint ? 11 : 5.5;
 
         x /= l;
         z /= l;
