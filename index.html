@@ -1,4 +1,16 @@
 
+
+
+
+
+
+
+
+
+
+
+
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -474,69 +486,37 @@ const mc = mapBase.getContext('2d');
     
 function createGroundTexture() {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-
+    canvas.width = canvas.height = 512;
     const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#99978a';
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Неоднородные участки сухой травы
-    for (let i = 0; i < 4500; i++) {
-        const x = Math.random() * 512;
-        const y = Math.random() * 512;
-        const r = 2 + Math.random() * 24;
-
-        const colors = [
-            '#777d55',
-            '#969775',
-            '#b0aa95',
-            '#8b896e',
-            '#aaa99c',
-            '#74765e'
-        ];
-
-        ctx.globalAlpha = 0.12 + Math.random() * 0.25;
-        ctx.fillStyle = colors[
-            Math.floor(Math.random() * colors.length)
-        ];
-
-        ctx.beginPath();
-        ctx.ellipse(x, y, r, r * 0.6, Math.random() * 6.28, 0, Math.PI * 2);
-        ctx.fill();
+    const n = 512;
+    const image = ctx.createImageData(n, n);
+    const fields = new Float32Array(n*n);
+    for (let y=0; y<n; y++) for (let x=0; x<n; x++) {
+        const u=x/n*Math.PI*2, v=y/n*Math.PI*2;
+        fields[y*n+x] = Math.sin(3*u+2*v) + 0.8*Math.cos(2*u-4*v) + 0.45*Math.sin(7*u+5*v) + 0.25*Math.cos(13*u-9*v);
     }
-
-    // Мелкие детали грунта
-    for (let i = 0; i < 65000; i++) {
-        ctx.globalAlpha = Math.random() * 0.3;
-        ctx.fillStyle = Math.random() > 0.5
-            ? '#c4c0ae'
-            : '#626451';
-
-        ctx.fillRect(
-            Math.random() * 512,
-            Math.random() * 512,
-            1 + Math.random() * 3,
-            1 + Math.random() * 2
-        );
+    const sorted = Array.from(fields).sort((a,b)=>a-b);
+    const cutoff = sorted[Math.floor(sorted.length*0.75)];
+    for(let i=0;i<fields.length;i++) {
+        const dry = fields[i] >= cutoff;
+        const base = dry ? [178,155,85] : [91,133,47];
+        const noise = (Math.random()-0.5)*36;
+        for(let k=0;k<3;k++) image.data[i*4+k] = base[k]+noise;
+        image.data[i*4+3]=255;
     }
-
-    ctx.globalAlpha = 1;
-
+    ctx.putImageData(image,0,0);
+    for(let i=0;i<28000;i++) {
+        const x=Math.floor(Math.random()*n), y=Math.floor(Math.random()*n);
+        const dry=fields[y*n+x]>=cutoff;
+        ctx.strokeStyle=dry ? 'rgba(225,201,133,0.32)' : 'rgba(153,180,77,0.30)';
+        ctx.beginPath(); ctx.moveTo(x,y);
+        ctx.lineTo(x+(Math.random()-0.5)*5,y-1-Math.random()*5); ctx.stroke();
+    }
     const texture = new THREE.CanvasTexture(canvas);
-
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-
-    texture.repeat.set(1010, 1010);
-    texture.anisotropy = Math.min(
-        8,
-        renderer.capabilities.getMaxAnisotropy()
-    );
-
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(404,404);
+    texture.anisotropy = Math.min(8,renderer.capabilities.getMaxAnisotropy());
     texture.colorSpace = THREE.SRGBColorSpace;
-
     return texture;
 }
 
@@ -563,7 +543,7 @@ function build() {
     const colors = [];
 
     const sand = new THREE.Color(0xe5d4ad);
-const grass = new THREE.Color(0xd6d5c9);
+const grass = new THREE.Color(0xffffff);
     const c = new THREE.Color();
 
     for (let i = 0; i < p.count; i++) {
@@ -601,6 +581,14 @@ const grass = new THREE.Color(0xd6d5c9);
     vertexColors: true
 })
     );
+
+    terrain.material.onBeforeCompile = shader => {
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGroundHeight;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundHeight = position.y;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGroundHeight;').replace('#include <map_fragment>', `
+            vec4 groundSample = texture2D(map, vMapUv);
+            diffuseColor *= mix(vec4(1.0), groundSample, smoothstep(5.0, 20.0, vGroundHeight));
+        `);
+    };
 
     scene.add(terrain);
 
@@ -1147,3 +1135,6 @@ $('connect').addEventListener('click', () => {
 
 </body>
 </html>
+
+
+
