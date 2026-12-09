@@ -818,8 +818,8 @@ const mobile=matchMedia('(pointer:coarse)').matches;
 
 const SAVE_KEY='rust_island_v10';
 
-const MAP_SIZE=1040;
-const MAP_LIMIT=510;
+const MAP_SIZE=2080;
+const MAP_LIMIT=1030;
 
 const DAY_TIME=1200;
 const NIGHT_TIME=240;
@@ -1858,7 +1858,7 @@ function height(x,z){
 
         hills*fade+
 
-        Math.max(0,d-485)*.18;
+       0;
 
     const near=Math.max(
 
@@ -1868,10 +1868,21 @@ function height(x,z){
 
     );
 
-    return base*
+    const inland=base*
+    THREE.MathUtils.smoothstep(near,0,9);
 
-        THREE.MathUtils.smoothstep(near,0,9);
+const coast=THREE.MathUtils.smoothstep(
+    d,780,920
+);
 
+const lake=1-THREE.MathUtils.smoothstep(
+    Math.hypot(x-650,z+220),
+    45,80
+);
+
+return THREE.MathUtils.lerp(
+    inland,-14,Math.max(coast,lake)
+);
 }
 
 const terrainGeo=new THREE.PlaneGeometry(
@@ -3707,9 +3718,9 @@ function freePosition(radius=1.5){
 
     for(let i=0;i<100;i++){
 
-        const x=(Math.random()-.5)*990;
+        const x=(Math.random()-.5)*1800;
 
-        const z=(Math.random()-.5)*990;
+        const z=(Math.random()-.5)*1800;
 
         if(Math.hypot(x,z)<5||
 
@@ -21037,6 +21048,406 @@ itemModel=function(type,g){
     return v12OldItemModel(type,g);
 
 };
+    
+// RUST ISLAND V14 — ЧАСТЬ 1
+
+const v14Kevlar=[
+    'kevlarHelmet',
+    'kevlarChest',
+    'kevlarPants',
+    'kevlarBoots'
+];
+
+Object.assign(NAMES,{
+    hqmAxe:'ВК топор',
+    hqmPick:'ВК кирка',
+    kevlarHelmet:'Кевларовый шлем',
+    kevlarChest:'Кевларовый нагрудник',
+    kevlarPants:'Кевларовые штаны',
+    kevlarBoots:'Кевларовые ботинки',
+    greenCard:'Зелёная карточка',
+    mallet:'Киянка'
+});
+
+for(const t of [
+    'hqmAxe','hqmPick',
+    ...v14Kevlar,
+    'greenCard','mallet'
+]){
+    UNIQUE.add(t);
+}
+
+for(const t of ['hqmAxe','hqmPick']){
+
+    v12Durability[t]=2000;
+
+    GATHER_TOOLS.add(t);
+
+    RECIPES.push({
+        type:t,
+        n:1,
+        research:true,
+        cost:{
+            hqmRefined:25,
+            wood:100
+        }
+    });
+
+    RESEARCH.push({
+        type:t,
+        cost:250
+    });
+}
+
+RECIPES.push({
+    type:'mallet',
+    n:1,
+    cost:{wood:25}
+});
+
+v12Durability.greenCard=2;
+
+for(const t of v14Kevlar){
+
+    v12Durability[t]=2000;
+
+    armorProtection[t]=7;
+
+}
+
+// НОВЫЕ ИКОНКИ
+
+shapes.hqmAxe=axeIcon('#b9d5e6');
+
+shapes.hqmPick=pickIcon('#b9d5e6');
+
+shapes.kevlarHelmet=`
+<path d="M8 32Q8 5 32 5Q56 5 56 32L49 53H40V36H24V53H15Z"
+fill="#444e50" stroke="#a6aaa2" stroke-width="2"/>
+<path d="M11 29H53V36H11Z"
+fill="#151b1c"/>
+`;
+
+shapes.kevlarChest=`
+<path d="M7 13L23 5H41L57 13L51 59H13Z"
+fill="#434b47" stroke="#9ca59b" stroke-width="2"/>
+<path d="M17 22H47V48H17Z"
+fill="#252e2a" stroke="#818d82" stroke-width="2"/>
+<path d="M20 28H44M20 36H44M20 44H44"
+stroke="#646e63" stroke-width="3"/>
+`;
+
+shapes.kevlarPants=`
+<path d="M12 5H52L49 58H36L32 26L28 58H15Z"
+fill="#39413d" stroke="#a0a99e" stroke-width="2"/>
+<rect x="15" y="30" width="12" height="17"
+rx="3" fill="#606b60"/>
+<rect x="37" y="30" width="12" height="17"
+rx="3" fill="#606b60"/>
+`;
+
+shapes.kevlarBoots=`
+<path d="M9 8H26V42L29 55H3V45L9 37ZM38 8H55V37L61 45V55H35L38 42Z"
+fill="#343c39" stroke="#909a90" stroke-width="2"/>
+<path d="M10 20H25M10 27H25M39 20H54M39 27H54"
+stroke="#778379" stroke-width="3"/>
+`;
+
+shapes.greenCard=`
+<rect x="5" y="13" width="54" height="38"
+rx="5" fill="#338b55" stroke="#99e6a5" stroke-width="2"/>
+<rect x="13" y="22" width="13" height="13"
+rx="2" fill="#d6c789"/>
+<path d="M32 24H52M32 31H49M12 43H52"
+stroke="#bee9c8" stroke-width="3"/>
+`;
+
+shapes.mallet=`
+<path d="M27 26H36V59H27Z"
+fill="#a4794a" stroke="#523a24" stroke-width="3"/>
+<rect x="6" y="7" width="51" height="25"
+rx="4" fill="#887059" stroke="#483b2c" stroke-width="3"/>
+<path d="M12 12H51M12 27H51"
+stroke="#c0a582" stroke-width="3"/>
+`;
+
+// ЭКИПИРОВКА КЕВЛАРА
+
+const v14ArmorAllowed=allowed;
+
+allowed=function(ref,item){
+
+    if(
+        ref.zone==='armor'&&
+        item?.type===v14Kevlar[ref.i]
+    ){
+        return item.n===1;
+    }
+
+    return v14ArmorAllowed(ref,item);
+
+};
+
+try{
+
+    const old=JSON.parse(
+        localStorage.getItem(SAVE_KEY)||'{}'
+    );
+
+    for(let i=0;i<4;i++){
+
+        if(old.armor?.[i]?.type===v14Kevlar[i]){
+
+            state.armor[i]=old.armor[i];
+
+        }
+
+    }
+
+}catch(e){
+
+    console.warn(e);
+
+}
+
+for(const a of [
+    state.bag,
+    state.hot,
+    state.armor,
+    state.drops,
+    ...state.devices.map(d=>d.slots||[])
+]){
+    a.forEach(v12Normalize);
+}
+
+// ДОБЫЧА ВК ИНСТРУМЕНТАМИ
+
+const v14Gather=collectResource;
+
+collectResource=function(r){
+
+    const item=state.hot[selected];
+
+    if(
+        !['hqmAxe','hqmPick'].includes(item?.type)||
+        r.type==='clothBush'
+    ){
+        return v14Gather(r);
+    }
+
+    if(!resources.includes(r)||r.hp<=0)return;
+
+    if(v12Broken(item)){
+
+        notify('Инструмент сломан');
+
+        return;
+
+    }
+
+    if(r.type==='barrel')return v14Gather(r);
+
+    if(
+        (r.type==='wood')!==
+        (item.type==='hqmAxe')
+    ){
+
+        notify(
+            r.type==='wood'
+            ?'Нужен топор'
+            :'Нужна кирка'
+        );
+
+        return;
+
+    }
+
+    const oldHP=r.hp;
+
+    const amount=Math.min(10,r.hp);
+
+    const bonus=
+        r.type==='metal'&&amount>=r.hp;
+
+    if(!inventoryTransaction(
+        ()=>addItem(r.type,amount)&&
+        (!bonus||addItem('hqm',1))
+    )){
+        notify('Инвентарь заполнен');
+        return;
+    }
+
+    r.hp-=amount;
+
+    v12Wear(item);
+
+    swing=1;
+
+    sound('hit');
+
+    if(r.type==='wood'){
+
+        state.treeDamage[r.id]=r.hp;
+
+    }else{
+
+        r.node.hp=r.hp;
+
+    }
+
+    if(r.hp<=0){
+
+        if(r.type==='wood'){
+
+            fallTree(r);
+
+        }else{
+
+            createOreFragments(r,12);
+
+            destroyNode(r);
+
+        }
+
+    }else if(
+        oreTypes.has(r.type)&&
+        oldHP>r.maxHP/2&&
+        r.hp<=r.maxHP/2
+    ){
+
+        createOreFragments(r,8);
+
+        updateOreShape(r);
+
+    }
+
+    save();
+
+    refreshUI();
+
+    notify(
+        NAMES[r.type]+' +'+amount+
+        (bonus?' | ВК руда +1':'')
+    );
+
+};
+
+// МОДЕЛИ ПРЕДМЕТОВ
+
+const v14Held=heldItemModel;
+
+heldItemModel=function(t){
+
+    if(t==='hqmAxe')return v14Held('metalAxe');
+
+    if(t==='hqmPick')return v14Held('metalPick');
+
+    return v14Held(t);
+
+};
+
+const v14Item=itemModel;
+
+itemModel=function(t,g){
+
+    if(t==='hqmAxe'||t==='hqmPick'){
+
+        return v14Item(
+            t==='hqmAxe'?'metalAxe':'metalPick',g
+        );
+
+    }
+
+    if(t==='greenCard'){
+
+        box(g,material(0x39a76a),
+            0,.04,0,.27,.025,.18);
+
+        return;
+
+    }
+
+    if(t==='mallet'){
+
+        box(g,mat.wood,0,.14,0,.06,.28,.06);
+
+        box(g,mat.wood,0,.29,0,.26,.12,.12);
+
+        return;
+
+    }
+
+    if(v14Kevlar.includes(t)){
+
+        box(g,material(0x424c48),
+            0,.12,0,.32,.20,.28);
+
+        return;
+
+    }
+
+    return v14Item(t,g);
+
+};
+
+// ОБНОВЛЕНИЕ ВЫШКИ
+
+const v14OldTower=v12CreateTower;
+
+v12CreateTower=function(){
+
+    v14OldTower();
+
+    const g=new THREE.Group();
+
+    g.position.set(
+        v12Tower.x,
+        v12Tower.y,
+        v12Tower.z
+    );
+
+    const m=material(0x6c777a,.5);
+
+    for(const z of [-3.6,3.6]){
+
+        rod(g,[-3.6,.2,z],[3.6,6.8,z],
+            .08,.08,m);
+
+        rod(g,[3.6,.2,z],[-3.6,6.8,z],
+            .08,.08,m);
+
+    }
+
+    for(const x of [-3.6,3.6]){
+
+        rod(g,[x,.2,-3.6],[x,6.8,3.6],
+            .08,.08,m);
+
+        rod(g,[x,.2,3.6],[x,6.8,-3.6],
+            .08,.08,m);
+
+    }
+
+    for(const z of [-3.8,3.8]){
+
+        box(g,m,0,7.9,z,7.6,.09,.09);
+
+    }
+
+    for(const x of [-3.8,3.8]){
+
+        box(g,m,x,7.9,0,.09,.09,7.6);
+
+    }
+
+    scene.add(g);
+
+    worldObjects.push(g);
+
+};
+
+// RUST ISLAND V14 — КОНЕЦ ЧАСТИ 1
+
 
 }
 
@@ -21859,19 +22270,18 @@ fill="#929d96"/>
 const v13ResearchBranches=[
 
     {
-
         name:'ИНСТРУМЕНТЫ',
 
         types:[
             'metalAxe',
             'metalPick',
-            'anvil'
+            'anvil',
+            'hqmAxe',
+            'hqmPick'
         ]
-
     },
 
     {
-
         name:'БРОНЯ',
 
         types:[
@@ -21880,7 +22290,6 @@ const v13ResearchBranches=[
             'metalChest',
             'metalHelmet'
         ]
-
     },
 
     {
@@ -27955,9 +28364,1880 @@ console.log(
 // ==================================================
 // RUST ISLAND V13 — КОНЕЦ ЧАСТИ 6
 // ==================================================
+    
+// RUST ISLAND V14 — ЧАСТЬ 2
+
+const v14Sites={
+
+    sphere:{
+        x:-600,z:100,r:40,
+        name:'СФЕРА'
+    },
+
+    terminal:{
+        x:540,z:240,r:24,
+        name:'ТЕРМИНАЛ'
+    },
+
+    station:{
+        x:105,z:590,r:28,
+        name:'ЗАПРАВКА 2'
+    }
+
+};
+
+const v14WaterY=-7;
+
+for(const site of Object.values(v14Sites)){
+
+    site.y=height(site.x,site.z);
 
 }
 
+// ВЫРАВНИВАНИЕ ТЕРРИТОРИЙ РТ
+
+const v14OldHeight=height;
+
+height=function(x,z){
+
+    let y=v14OldHeight(x,z);
+
+    for(const site of Object.values(v14Sites)){
+
+        const d=Math.hypot(
+            x-site.x,z-site.z
+        );
+
+        if(d<site.r+12){
+
+            y=THREE.MathUtils.lerp(
+                site.y,
+                y,
+                THREE.MathUtils.smoothstep(
+                    d,site.r,site.r+12
+                )
+            );
+
+        }
+
+    }
+
+    return y;
+
+};
+
+for(let i=0;i<terrainP.count;i++){
+
+    terrainP.setY(
+        i,
+        height(
+            terrainP.getX(i),
+            terrainP.getZ(i)
+        )
+    );
+
+}
+
+terrainP.needsUpdate=true;
+
+terrainGeo.computeVertexNormals();
+
+terrainGeo.computeBoundingSphere();
+
+mat.grass.map.repeat.set(520,520);
+
+// МОРЕ И ОЗЕРО
+
+const v14Sea=new THREE.Mesh(
+
+    new THREE.PlaneGeometry(2600,2600),
+
+    new THREE.MeshStandardMaterial({
+
+        color:0x397c91,
+
+        roughness:.38,
+
+        metalness:.15,
+
+        transparent:true,
+
+        opacity:.82,
+
+        depthWrite:false
+
+    })
+
+);
+
+v14Sea.rotation.x=-Math.PI/2;
+
+v14Sea.position.y=v14WaterY;
+
+v14Sea.renderOrder=2;
+
+scene.add(v14Sea);
+
+// ЗАПРЕТ СПАВНА В ВОДЕ И НА РТ
+
+const v14OldLand=reservedLand;
+
+reservedLand=function(x,z,r=0){
+
+    if(height(x,z)<v14WaterY+.6){
+
+        return true;
+
+    }
+
+    if(Object.values(v14Sites).some(
+        s=>Math.hypot(
+            x-s.x,z-s.z
+        )<s.r+r
+    )){
+
+        return true;
+
+    }
+
+    return v14OldLand(x,z,r);
+
+};
+
+// ПЛАВАНИЕ
+
+const v14OldWalk=walkingHeight;
+
+walkingHeight=function(x,z){
+
+    return Math.max(
+        v14OldWalk(x,z),
+        v14WaterY-1.15
+    );
+
+};
+
+const v14OldMove=movePlayer;
+
+movePlayer=function(dt){
+
+    const swim=height(
+        camera.position.x,
+        camera.position.z
+    )<v14WaterY-.4;
+
+    v14OldMove(swim?dt*.65:dt);
+
+    if(swim&&feetY<v14WaterY-.8){
+
+        camera.position.y+=
+            Math.sin(
+                performance.now()*.003
+            )*.035;
+
+    }
+
+};
+
+// ВОЗРОЖДЕНИЕ ДЕРЕВЬЕВ
+
+const v14OldFall=fallTree;
+
+fallTree=function(r){
+
+    v14OldFall(r);
+
+    state.v13TreeReady[r.id]=
+        Date.now()+120000;
+
+    save();
+
+};
+
+for(const id of Object.keys(
+    state.v13TreeReady
+)){
+
+    state.v13TreeReady[id]=Math.min(
+        state.v13TreeReady[id],
+        Date.now()+120000
+    );
+
+}
+
+// НОВЫЕ ЛЕСА
+
+const v14OldTrees=initTrees;
+
+initTrees=function(){
+
+    v14OldTrees();
+
+    let rng=92873;
+
+    const rnd=()=>{
+
+        rng=(rng*1664525+1013904223)>>>0;
+
+        return rng/4294967296;
+
+    };
+
+    const existing=new Set(
+        resources.filter(
+            r=>r.type==='wood'
+        ).map(r=>r.id)
+    );
+
+    for(let id=840;id<3100;id++){
+
+        const x=(rnd()-.5)*1700;
+
+        const z=(rnd()-.5)*1700;
+
+        if(
+            Math.abs(x)<500&&
+            Math.abs(z)<500
+        )continue;
+
+        if(
+            existing.has(id)||
+            state.v13TreePositions[id]||
+            reservedLand(x,z,1)||
+            !canMove(x,z,.6)
+        )continue;
+
+        createTree(x,z,id);
+
+    }
+
+};
+
+// БОЛЬШЕ РЕСУРСОВ
+
+CONFIG.stone.max=800;
+
+CONFIG.metal.max=320;
+
+CONFIG.sulfur.max=320;
+
+CONFIG.clothBush.max=100;
+
+// ВОДА НА КАРТЕ
+
+createMapTexture();
+
+const v14MapPixels=
+    mapTextureCtx.getImageData(
+        0,0,256,256
+    );
+
+for(let z=0;z<256;z++){
+
+    for(let x=0;x<256;x++){
+
+        const wx=
+            x/256*MAP_SIZE-MAP_SIZE/2;
+
+        const wz=
+            z/256*MAP_SIZE-MAP_SIZE/2;
+
+        if(height(wx,wz)<v14WaterY){
+
+            const i=(z*256+x)*4;
+
+            v14MapPixels.data[i]=45;
+
+            v14MapPixels.data[i+1]=106;
+
+            v14MapPixels.data[i+2]=145;
+
+        }
+
+    }
+
+}
+
+mapTextureCtx.putImageData(
+    v14MapPixels,0,0
+);
+
+// НОВЫЕ РТ НА КАРТЕ
+
+const v14OldDraw=drawMap;
+
+drawMap=function(){
+
+    v14OldDraw();
+
+    const c=mapCtx;
+
+    const s=Math.min(
+        mapCanvas.width,
+        mapCanvas.height
+    )/MAP_SIZE*mapZoom;
+
+    const fx=
+        mapZoom===1?0:camera.position.x;
+
+    const fz=
+        mapZoom===1?0:camera.position.z;
+
+    c.save();
+
+    c.font='bold 11px Arial';
+
+    c.textAlign='center';
+
+    for(const p of Object.values(v14Sites)){
+
+        const x=mapCanvas.width/2+
+            (p.x-fx)*s;
+
+        const z=mapCanvas.height/2+
+            (p.z-fz)*s;
+
+        c.fillStyle='#e4bf65';
+
+        c.fillRect(x-4,z-4,8,8);
+
+        c.fillStyle='#fff1c9';
+
+        c.fillText(p.name,x,z-9);
+
+    }
+
+    c.restore();
+
+};
+
+// RUST ISLAND V14 — КОНЕЦ ЧАСТИ 2
+
+    
+// RUST ISLAND V14 — ЧАСТЬ 3
+
+state.v14CrateReady??={};
+
+state.v14Loot??={};
+
+const v14Crates=[];
+
+const v14Platforms=[];
+
+const v14Steel=material(0x697a7d,.45);
+const v14Rust=material(0x815244,.25);
+const v14Concrete=material(0x9d9d8c);
+const v14Military=material(0x586449,.35);
+const v14Elite=material(0x32465c,.5);
+
+function v14Group(x,y,z){
+
+    const g=new THREE.Group();
+
+    g.position.set(x,y,z);
+
+    scene.add(g);
+
+    worldObjects.push(g);
+
+    return g;
+
+}
+
+// НОВЫЕ ЯЩИКИ
+
+function v14AddCrate(
+    id,x,y,z,kind,minutes,room=null
+){
+
+    const c={
+        id:'v14-'+id,
+        x,y,z,kind,minutes,room,
+        object:null,
+        v14:true
+    };
+
+    v14Crates.push(c);
+
+    return c;
+
+}
+
+function v14MakeLoot(c){
+
+    if(c.kind==='elite'){
+
+        const loot={
+            scrap:22+Math.floor(Math.random()*4)
+        };
+
+        if(Math.random()<.5){
+
+            loot.rifleBody=1;
+
+        }
+
+        if(Math.random()<.2){
+
+            const parts=[
+                'kevlarHelmet',
+                'kevlarChest',
+                'kevlarPants',
+                'kevlarBoots'
+            ];
+
+            loot[
+                parts[
+                    Math.floor(Math.random()*4)
+                ]
+            ]=1;
+
+        }
+
+        return loot;
+
+    }
+
+    if(c.kind==='military'){
+
+        const loot={
+            scrap:12+Math.floor(Math.random()*7)
+        };
+
+        if(Math.random()<.25)loot.rifleBody=1;
+
+        if(Math.random()<.1)loot.gear=1;
+
+        if(Math.random()<.1)loot.circuit=1;
+
+        return loot;
+
+    }
+
+    return {
+
+        scrap:4+Math.floor(Math.random()*5),
+
+        metalRefined:
+            2+Math.floor(Math.random()*4)
+
+    };
+
+}
+
+function v14SpawnCrate(c){
+
+    if(
+        c.object||
+        Date.now()<(state.v14CrateReady[c.id]||0)
+    )return;
+
+    const g=v14Group(c.x,c.y,c.z);
+
+    const m=c.kind==='elite'
+        ?v14Elite
+        :c.kind==='military'
+            ?v14Military
+            :mat.wood;
+
+    box(g,m,0,.34,0,1.25,.68,.85);
+
+    box(g,m,0,.73,0,1.32,.12,.91);
+
+    for(const x of [-.48,.48]){
+
+        box(g,v14Steel,x,.36,.44,
+            .09,.7,.04);
+
+        box(g,v14Steel,x,.8,0,
+            .09,.035,.91);
+
+    }
+
+    box(g,mat.metalRefined,0,.52,.45,
+        .2,.14,.05);
+
+    if(c.kind==='elite'){
+
+        box(g,material(0xd5b254,.4),
+            0,.31,.45,.45,.18,.03);
+
+    }
+
+    c.object=g;
+
+    bindTarget(g,{
+        kind:'stationCrate',
+        crate:c
+    });
+
+    state.v14Loot[c.id]??=
+        v14MakeLoot(c);
+
+}
+
+// ОТКРЫТИЕ ЯЩИКОВ
+
+const v14OpenOld=openStationCrate;
+
+openStationCrate=function(c){
+
+    if(!c?.v14)return v14OpenOld(c);
+
+    if(
+        !c.object||
+        (c.room&&!c.room.open)
+    )return;
+
+    const loot=
+        state.v14Loot[c.id]??(
+            state.v14Loot[c.id]=v14MakeLoot(c)
+        );
+
+    if(!inventoryTransaction(
+        ()=>Object.entries(loot).every(
+            ([t,n])=>addItem(t,n)
+        )
+    )){
+
+        notify('Недостаточно места');
+
+        return;
+
+    }
+
+    removeWorld(c.object);
+
+    c.object=null;
+
+    state.v14CrateReady[c.id]=
+        Date.now()+c.minutes*60000;
+
+    delete state.v14Loot[c.id];
+
+    save();
+
+    refreshUI();
+
+    notify(
+        Object.entries(loot).map(
+            ([t,n])=>(NAMES[t]||t)+' +'+n
+        ).join('\n')
+    );
+
+};
+
+const v14OldTarget=targetName;
+
+targetName=function(t){
+
+    if(t?.crate?.v14){
+
+        return t.crate.kind==='elite'
+            ?'Элитный ящик'
+            :t.crate.kind==='military'
+                ?'Военный ящик'
+                :'Обычный ящик';
+
+    }
+
+    return v14OldTarget(t);
+
+};
+
+// ПЛОЩАДКИ ПАРКУРА
+
+function v14Platform(g,x,z,y,w,d){
+
+    box(g,v14Steel,x,y-.12,z,w,.24,d);
+
+    v14Platforms.push({
+
+        x:g.position.x+x,
+
+        z:g.position.z+z,
+
+        y:g.position.y+y,
+
+        w,d
+
+    });
+
+}
+
+const v14OldPlatformWalk=walkingHeight;
+
+walkingHeight=function(x,z){
+
+    let y=v14OldPlatformWalk(x,z);
+
+    for(const p of v14Platforms){
+
+        if(
+            Math.abs(x-p.x)<=p.w/2&&
+            Math.abs(z-p.z)<=p.d/2&&
+            feetY>=p.y-.8
+        ){
+
+            y=Math.max(y,p.y);
+
+        }
+
+    }
+
+    return y;
+
+};
+
+// БОЛЬШАЯ СФЕРА
+
+function v14CreateSphere(){
+
+    const s=v14Sites.sphere;
+
+    const g=v14Group(s.x,s.y,s.z);
+
+    mesh(
+
+        new THREE.SphereGeometry(8,40,24),
+
+        v14Rust,
+
+        0,12,0,g
+
+    );
+
+    // МЕТАЛЛИЧЕСКИЕ КОЛЬЦА
+
+    for(let k=0;k<3;k++){
+
+        const ring=mesh(
+
+            new THREE.TorusGeometry(
+                Math.sqrt(
+                    64-(k-1)*(k-1)*16
+                ),
+                .12,8,48
+            ),
+
+            v14Steel,
+
+            0,12+(k-1)*4,0,g
+
+        );
+
+        ring.rotation.x=Math.PI/2;
+
+    }
+
+    // ОПОРЫ СФЕРЫ
+
+    for(const x of [-7,7]){
+
+        for(const z of [-7,7]){
+
+            box(g,v14Steel,x,2.2,z,
+                .55,4.4,.55);
+
+            collider(
+                s.x+x,s.z+z,.7,.7
+            );
+
+            rod(
+                g,
+                [x,4.3,z],
+                [x*.66,8,z*.66],
+                .16,.16,v14Steel
+            );
+
+        }
+
+    }
+
+    // ПАРКУР ВОКРУГ СФЕРЫ
+
+    for(let i=0;i<34;i++){
+
+        const a=i*.24;
+
+        const x=Math.cos(a)*11;
+
+        const z=Math.sin(a)*11;
+
+        const y=.45+i*.59;
+
+        v14Platform(
+            g,x,z,y,2.35,2.35
+        );
+
+        rod(
+            g,
+            [x,.05,z],
+            [x,y-.15,z],
+            .06,.06,v14Steel
+        );
+
+    }
+
+    // ВЕРХНЯЯ ПЛОЩАДКА
+
+    v14Platform(
+        g,0,0,20,24,24
+    );
+
+    for(const x of [-11.6,11.6]){
+
+        box(g,v14Steel,x,20.65,0,
+            .12,.12,22);
+
+    }
+
+    for(const z of [-11.6,11.6]){
+
+        box(g,v14Steel,0,20.65,z,
+            22,.12,.12);
+
+    }
+
+    // ЭЛИТНЫЙ ЯЩИК
+
+    v14AddCrate(
+        'sphere-elite',
+        s.x,s.y+20,s.z,
+        'elite',30
+    );
+
+    // ТРИ ВОЕННЫХ ЯЩИКА
+
+    for(let i=0;i<3;i++){
+
+        v14AddCrate(
+            'sphere-military-'+i,
+            s.x-5+i*5,
+            s.y+20,
+            s.z-5,
+            'military',15
+        );
+
+    }
+
+    // ПЯТЬ ОБЫЧНЫХ ЯЩИКОВ
+
+    for(let i=0;i<5;i++){
+
+        v14AddCrate(
+            'sphere-normal-'+i,
+            s.x-12+i*6,
+            s.y,
+            s.z-18,
+            'normal',8
+        );
+
+    }
+
+    box(g,v14Concrete,0,.03,0,
+        36,.06,38);
+
+}
+
+// ЗАПУСК СФЕРЫ
+
+const v14SphereOldInit=initLandscape;
+
+initLandscape=function(){
+
+    v14CreateSphere();
+
+    v14SphereOldInit();
+
+    for(const c of v14Crates){
+
+        v14SpawnCrate(c);
+
+    }
+
+};
+
+const v14SphereOldStation=updateStation;
+
+updateStation=function(){
+
+    v14SphereOldStation();
+
+    for(const c of v14Crates){
+
+        v14SpawnCrate(c);
+
+    }
+
+};
+
+// РАДИАЦИЯ СФЕРЫ
+
+const v14OldRadiation=inRadiationZone;
+
+inRadiationZone=function(){
+
+    const s=v14Sites.sphere;
+
+    return v14OldRadiation()||
+
+        Math.hypot(
+            camera.position.x-s.x,
+            camera.position.z-s.z
+        )<34;
+
+};
+
+// RUST ISLAND V14 — КОНЕЦ ЧАСТИ 3
+
+    
+// RUST ISLAND V14 — ЧАСТЬ 4
+
+const v14Rooms=[];
+
+const v14Green=material(0x398f52,.2);
+
+// ЗАКРЫТАЯ КОМНАТА
+
+function v14CreateRoom(id,x,z){
+
+    const y=height(x,z);
+
+    const g=v14Group(x,y,z);
+
+    const room={
+        id,x,z,
+        open:false,
+        entered:false,
+        until:0
+    };
+
+    v14Rooms.push(room);
+
+    function wall(px,pz,w,d){
+
+        box(g,v14Concrete,
+            px,1.55,pz,w,3.1,d);
+
+        collider(
+            x+px,z+pz,w,d,'wall'
+        );
+
+    }
+
+    wall(-5,0,.25,8);
+    wall(5,0,.25,8);
+    wall(0,-4,10,.25);
+
+    wall(-3.1,4,3.8,.25);
+    wall(3.1,4,3.8,.25);
+
+    box(g,v14Steel,0,3.2,0,
+        10.4,.2,8.4);
+
+    box(g,v14Concrete,0,.04,0,
+        10,.08,8);
+
+    // ПОЛКА С ЯЩИКАМИ
+
+    box(g,v14Steel,0,.48,-2.7,
+        8.4,.12,1.3);
+
+    box(g,v14Steel,0,1.65,-2.7,
+        8.4,.12,1.3);
+
+    for(const a of [-4,4]){
+
+        box(g,v14Steel,a,.85,-2.7,
+            .12,1.7,1.3);
+
+    }
+
+    collider(x,z-2.7,8.4,1.3);
+
+    // ЗЕЛЁНАЯ ДВЕРЬ
+
+    room.door=v14Group(x,y,z+4);
+
+    box(room.door,v14Steel,
+        0,1.55,0,2.4,3.1,.25);
+
+    box(room.door,v14Green,
+        .8,1.3,.16,.24,.35,.10);
+
+    room.col=collider(
+        x,z+4,2.4,.3,'wall'
+    );
+
+    bindTarget(room.door,{
+        kind:'v14Door',
+        room
+    });
+
+    for(let i=0;i<5;i++){
+
+        v14AddCrate(
+            id+'-normal-'+i,
+            x-3.3+i*1.65,
+            y+.54,
+            z-2.7,
+            'normal',20,room
+        );
+
+    }
+
+    v14AddCrate(
+        id+'-military',
+        x,y+1.71,z-2.7,
+        'military',20,room
+    );
+
+}
+
+// ПРОВЕРКА ИГРОКА В КОМНАТЕ
+
+function v14InsideRoom(r){
+
+    return Math.abs(
+        camera.position.x-r.x
+    )<4.85&&
+
+    Math.abs(
+        camera.position.z-r.z
+    )<3.85&&
+
+    camera.position.y<
+        height(r.x,r.z)+3.1;
+
+}
+
+// ИСПОЛЬЗОВАНИЕ КАРТОЧКИ
+
+function v14OpenRoom(r){
+
+    if(r.open)return;
+
+    if(!v14InsideRoom(r)){
+
+        let found=false;
+
+        for(const a of [state.hot,state.bag]){
+
+            const i=a.findIndex(
+                t=>t?.type==='greenCard'&&
+                (t.durability??2)>0
+            );
+
+            if(i<0)continue;
+
+            const card=a[i];
+
+            card.durability=
+                (card.durability??2)-1;
+
+            if(card.durability<=0){
+
+                a[i]=null;
+
+            }
+
+            notify(
+                'Карточка: осталось '+
+                card.durability+
+                ' использований'
+            );
+
+            found=true;
+
+            break;
+
+        }
+
+        if(!found){
+
+            notify('Нужна зелёная карточка');
+
+            return;
+
+        }
+
+    }
+
+    r.open=true;
+
+    r.entered=false;
+
+    r.until=Date.now()+30000;
+
+    r.col.active=false;
+
+    removeWorld(r.door);
+
+    save();
+
+    refreshUI();
+
+}
+
+// АВТОМАТИЧЕСКОЕ ЗАКРЫТИЕ ДВЕРЕЙ
+
+function v14UpdateRooms(){
+
+    for(const r of v14Rooms){
+
+        if(!r.open)continue;
+
+        if(v14InsideRoom(r)){
+
+            r.entered=true;
+
+            continue;
+
+        }
+
+        if(
+            Math.abs(
+                camera.position.x-r.x
+            )<2&&
+
+            Math.abs(
+                camera.position.z-r.z-4
+            )<1.5
+        )continue;
+
+        if(
+            r.entered||
+            Date.now()>r.until
+        ){
+
+            r.open=false;
+
+            r.col.active=true;
+
+            scene.add(r.door);
+
+            worldObjects.push(r.door);
+
+        }
+
+    }
+
+}
+
+// ТЕРМИНАЛ
+
+function v14CreateTerminal(){
+
+    const s=v14Sites.terminal;
+
+    const g=v14Group(s.x,s.y,s.z);
+
+    box(g,v14Concrete,0,.05,0,
+        28,.1,25);
+
+    for(const x of [-10,10]){
+
+        box(g,v14Steel,x,2.5,0,
+            .3,5,16);
+
+        collider(
+            s.x+x,s.z,.3,16,'wall'
+        );
+
+    }
+
+    box(g,v14Steel,0,2.5,-8,
+        20,5,.3);
+
+    collider(
+        s.x,s.z-8,20,.3,'wall'
+    );
+
+    box(g,v14Rust,0,5.1,0,
+        21,.3,17);
+
+    box(g,v14Green,0,4.1,8,
+        8,.8,.15);
+
+    // NPC ПРОДАВЕЦ
+
+    const npc=v14Group(
+        s.x,s.y,s.z-3
+    );
+
+    box(npc,mat.black,0,1,0,
+        .65,.85,.38);
+
+    sphere(npc,mat.skin,0,1.58,0,
+        .22,.24,.2);
+
+    for(const x of [-.17,.17]){
+
+        box(npc,v14Steel,x,.35,0,
+            .23,.7,.27);
+
+    }
+
+    box(npc,v14Green,0,1.25,.22,
+        .27,.16,.05);
+
+    bindTarget(npc,{
+        kind:'v14Shop'
+    });
+
+    // ПРИЛАВОК
+
+    box(g,v14Steel,0,.55,-1,
+        5,1.1,.8);
+
+    collider(s.x,s.z-1,5,.8);
+
+}
+
+// ПОКУПКА КАРТОЧКИ
+
+function v14BuyCard(){
+
+    if(count('scrap')<50){
+
+        notify('Нужно 50 скрапа');
+
+        return;
+
+    }
+
+    if(!inventoryTransaction(
+        ()=>take('scrap',50)&&
+        addItem('greenCard',1)
+    )){
+
+        notify('Нет свободного слота');
+
+        return;
+
+    }
+
+    save();
+
+    refreshUI();
+
+    notify(
+        'Зелёная карточка: 2 использования'
+    );
+
+}
+
+// НАЗВАНИЯ НОВЫХ ОБЪЕКТОВ
+
+const v14RoomTarget=targetName;
+
+targetName=function(t){
+
+    if(t?.kind==='v14Door'){
+
+        return 'Зелёная дверь | E — карточка';
+
+    }
+
+    if(t?.kind==='v14Shop'){
+
+        return 'Терминал | E — карточка за 50 скрапа';
+
+    }
+
+    return v14RoomTarget(t);
+
+};
+
+// ВЗАИМОДЕЙСТВИЕ
+
+const v14RoomInteract=interact;
+
+interact=function(){
+
+    if(!canControl())return;
+
+    const t=getTarget(4.5);
+
+    if(t?.kind==='v14Door'){
+
+        return v14OpenRoom(t.room);
+
+    }
+
+    if(t?.kind==='v14Shop'){
+
+        return v14BuyCard();
+
+    }
+
+    return v14RoomInteract();
+
+};
+
+// СОЗДАНИЕ КОМНАТ И ТЕРМИНАЛА
+
+const v14RoomInit=initLandscape;
+
+initLandscape=function(){
+
+    const s=v14Sites.sphere;
+
+    const b=state.v13BasePosition;
+
+    v14CreateRoom(
+        'sphere-room',s.x,s.z
+    );
+
+    if(b){
+
+        v14CreateRoom(
+            'base-room',b.x,b.z
+        );
+
+    }
+
+    v14CreateTerminal();
+
+    v14RoomInit();
+
+};
+
+const v14RoomUpdate=updateDevices;
+
+updateDevices=function(dt,time){
+
+    v14RoomUpdate(dt,time);
+
+    v14UpdateRooms();
+
+};
+
+// RUST ISLAND V14 — КОНЕЦ ЧАСТИ 4
+
+    
+// RUST ISLAND V14 — ЧАСТЬ 5
+
+function v14CreateStation(){
+
+    const s=v14Sites.station;
+
+    const g=v14Group(s.x,s.y,s.z);
+
+    box(g,v14Concrete,0,.04,0,
+        42,.08,33);
+
+    // ЗДАНИЕ ЗАПРАВКИ
+
+    for(const x of [-4,14]){
+
+        box(g,stationWallMat,x,1.9,-7,
+            .25,3.8,14);
+
+        collider(
+            s.x+x,s.z-7,.25,14,'wall'
+        );
+
+    }
+
+    box(g,stationWallMat,5,1.9,-14,
+        18,3.8,.25);
+
+    collider(
+        s.x+5,s.z-14,18,.25,'wall'
+    );
+
+    box(g,stationRoofMat,5,3.95,-7,
+        19,.3,15);
+
+    for(const x of [-.5,10.5]){
+
+        box(g,stationWallMat,x,1.9,0,
+            7,3.8,.25);
+
+        collider(
+            s.x+x,s.z,7,.25,'wall'
+        );
+
+    }
+
+    // НАВЕС
+
+    for(const x of [-16,-8]){
+
+        for(const z of [-10,10]){
+
+            box(g,v14Steel,x,2.1,z,
+                .3,4.2,.3);
+
+            collider(
+                s.x+x,s.z+z,.35,.35
+            );
+
+        }
+
+    }
+
+    box(g,stationRoofMat,-12,4.35,0,
+        12,.35,24);
+
+    // БЕНЗОКОЛОНКИ
+
+    for(const z of [-6,6]){
+
+        box(g,v14Steel,-12,.15,z,
+            4,.3,1.7);
+
+        for(const x of [-13,-11]){
+
+            box(g,v14Rust,x,.95,z,
+                .7,1.6,.6);
+
+            box(g,mat.black,x,1.35,z+.32,
+                .43,.36,.05);
+
+            collider(
+                s.x+x,s.z+z,.75,.7
+            );
+
+        }
+
+    }
+
+    // ЯЩИКИ ЗАПРАВКИ
+
+    for(let i=0;i<5;i++){
+
+        v14AddCrate(
+            'station2-'+i,
+            s.x-3+i*3,
+            s.y,
+            s.z+5,
+            'normal',8
+        );
+
+    }
+
+    v14AddCrate(
+        'station2-military',
+        s.x+12,s.y,s.z+11,
+        'military',15
+    );
+
+}
+
+// ОХРАННИКИ СФЕРЫ
+
+state.v14GuardReady??={};
+
+const v14Guards=[];
+
+const v14KevlarMat=
+    material(0x343c38);
+
+const v14GuardMetal=
+    material(0x7d898b,.35);
+
+function v14SpawnGuard(i){
+
+    const id='sphere-guard-'+i;
+
+    if(
+        v14Guards.some(n=>n.id===id)||
+        Date.now()<
+            (state.v14GuardReady[id]||0)
+    )return;
+
+    const s=v14Sites.sphere;
+
+    const a=i*Math.PI*2/10;
+
+    const x=s.x+Math.cos(a)*29;
+
+    const z=s.z+Math.sin(a)*29;
+
+    const g=v14Group(
+        x,height(x,z),z
+    );
+
+    const m=i<2
+        ?v14KevlarMat
+        :v14GuardMetal;
+
+    // МОДЕЛЬ ИГРОВОГО NPC
+
+    box(g,m,0,1.15,0,
+        .65,.73,.36);
+
+    sphere(g,m,0,1.68,0,
+        .23,.25,.22);
+
+    const legs=[];
+
+    for(const side of [-1,1]){
+
+        const leg=new THREE.Group();
+
+        leg.position.set(
+            side*.16,.74,0
+        );
+
+        g.add(leg);
+
+        box(leg,m,0,-.31,0,
+            .25,.62,.27);
+
+        box(leg,mat.black,0,-.65,.055,
+            .28,.17,.37);
+
+        legs.push(leg);
+
+        box(g,m,side*.43,1.12,.04,
+            .2,.54,.24);
+
+    }
+
+    box(g,mat.black,0,1.03,.34,
+        .55,.12,.13);
+
+    const npc={
+
+        id,
+
+        kind:'animal',
+
+        npc:true,
+
+        armored:true,
+
+        v14Guard:true,
+
+        weapon:'ak',
+
+        hp:100,
+
+        maxHP:100,
+
+        object:g,
+
+        legs,
+
+        a,
+
+        timer:2,
+
+        config:{
+
+            name:i<2
+
+                ?'Охранник в кевларе (АК)'
+
+                :'Охранник в металле (АК)'
+
+        }
+
+    };
+
+    bindTarget(g,npc);
+
+    v14Guards.push(npc);
+
+}
+
+// ИГРОВЫЕ ОЧКИ ЗДОРОВЬЯ
+
+const v14GuardDamage=damageAnimal;
+
+damageAnimal=function(target,amount){
+
+    if(
+        ['hqmAxe','hqmPick'].includes(
+            selectedItem()
+        )
+    ){
+
+        amount=1;
+
+    }
+
+    if(!target?.v14Guard){
+
+        return v14GuardDamage(
+            target,amount
+        );
+
+    }
+
+    if(!v14Guards.includes(target))return;
+
+    target.hp=Math.max(
+        0,target.hp-amount
+    );
+
+    if(target.hp>0){
+
+        notify(
+            target.config.name+
+            ' '+target.hp+'/100 HP'
+        );
+
+        return;
+
+    }
+
+    const p=target.object.position;
+
+    dropItem(
+        p.x,p.z,'scrap',15
+    );
+
+    dropItem(
+        p.x+.5,p.z,
+        'rifleAmmo',
+        10+Math.floor(Math.random()*6)
+    );
+
+    removeWorld(target.object);
+
+    v14Guards.splice(
+        v14Guards.indexOf(target),1
+    );
+
+    state.v14GuardReady[target.id]=
+        Date.now()+900000;
+
+    save();
+
+};
+
+// ДВИЖЕНИЕ NPC
+
+function v14UpdateGuards(dt){
+
+    for(let i=0;i<10;i++){
+
+        v14SpawnGuard(i);
+
+    }
+
+    const s=v14Sites.sphere;
+
+    for(const n of v14Guards){
+
+        const p=n.object.position;
+
+        if(
+            Math.hypot(
+                p.x-camera.position.x,
+                p.z-camera.position.z
+            )>150
+        )continue;
+
+        n.a+=dt*.055;
+
+        const x=s.x+Math.cos(n.a)*29;
+
+        const z=s.z+Math.sin(n.a)*29;
+
+        if(canMove(x,z,.3)){
+
+            n.object.rotation.y=
+                Math.atan2(
+                    x-p.x,z-p.z
+                );
+
+            p.set(
+                x,height(x,z),z
+            );
+
+        }
+
+        n.legs.forEach((l,i)=>{
+
+            l.rotation.x=
+
+                Math.sin(
+                    n.a*75+i*Math.PI
+                )*.26;
+
+        });
+
+        // УСЛОВНЫЙ ИГРОВОЙ УРОН
+
+        if(
+            Math.hypot(
+                p.x-camera.position.x,
+                p.z-camera.position.z
+            )<12
+        ){
+
+            n.timer-=dt;
+
+            if(n.timer<=0){
+
+                damagePlayer(4);
+
+                n.timer=2;
+
+            }
+
+        }else{
+
+            n.timer=2;
+
+        }
+
+    }
+
+}
+
+// ПОДКЛЮЧЕНИЕ К ИГРЕ
+
+const v14StationInit=initLandscape;
+
+initLandscape=function(){
+
+    v14CreateStation();
+
+    v14StationInit();
+
+    v14UpdateGuards(0);
+
+};
+
+const v14GuardUpdate=updateDevices;
+
+updateDevices=function(dt,time){
+
+    v14GuardUpdate(dt,time);
+
+    v14UpdateGuards(dt);
+
+};
+
+// RUST ISLAND V14 — КОНЕЦ ЧАСТИ 5
+
+    
+// RUST ISLAND V14 — ЧАСТЬ 6
+
+const v14PickupKinds=new Set([
+
+    'furnace',
+
+    'workbench',
+
+    'chest',
+
+    'bigChest',
+
+    'cupboard',
+
+    'planter',
+
+    'camp'
+
+]);
+
+// ПОДБОР УСТАНОВЛЕННЫХ ПРЕДМЕТОВ
+
+function v14PickDevice(t){
+
+    const d=t?.data;
+
+    if(
+        !d||
+        !v14PickupKinds.has(d.kind)
+    ){
+
+        notify(
+            'Наведи киянку на установленный предмет'
+        );
+
+        return;
+
+    }
+
+    const i=devices.findIndex(
+        e=>e.data===d||
+        e.data.id===d.id
+    );
+
+    if(
+        i<0||
+        !state.devices.some(
+            o=>o.id===d.id
+        )
+    ){
+
+        notify(
+            'Этот объект нельзя подобрать'
+        );
+
+        return;
+
+    }
+
+    // ЗАЩИТА СОДЕРЖИМОГО
+
+    if(
+        d.slots?.some(Boolean)||
+        d.plantedAt||
+        d.lit
+    ){
+
+        notify(
+            'Сначала освободи предмет и выключи его'
+        );
+
+        return;
+
+    }
+
+    if(!addItem(d.kind,1)){
+
+        notify('Инвентарь заполнен');
+
+        return;
+
+    }
+
+    const e=devices[i];
+
+    if(e.col){
+
+        e.col.active=false;
+
+    }
+
+    removeWorld(e.g);
+
+    devices.splice(i,1);
+
+    state.devices=
+
+        state.devices.filter(
+            o=>o.id!==d.id
+        );
+
+    if(currentDevice===d){
+
+        currentDevice=null;
+
+        moving=null;
+
+    }
+
+    grassX=Infinity;
+
+    swing=1;
+
+    sound('hit');
+
+    save();
+
+    refreshUI();
+
+    notify(
+        NAMES[d.kind]+' подобран'
+    );
+
+}
+
+// ДЕЙСТВИЕ КИЯНКИ
+
+const v14MalletAction=performAction;
+
+performAction=function(repeated=false){
+
+    if(selectedItem()!=='mallet'){
+
+        return v14MalletAction(
+            repeated
+        );
+
+    }
+
+    if(
+        !canControl()||
+        repeated||
+        performance.now()-lastAction<450
+    )return;
+
+    lastAction=performance.now();
+
+    v14PickDevice(
+        getTarget(4.5)
+    );
+
+};
+
+// ПОДСКАЗКА ПОД ПРИЦЕЛОМ
+
+const v14MalletTarget=targetName;
+
+targetName=function(t){
+
+    const text=v14MalletTarget(t);
+
+    if(
+        selectedItem()==='mallet'&&
+        t?.kind==='device'&&
+        v14PickupKinds.has(t.data.kind)
+    ){
+
+        return text+
+            ' | ЛКМ — подобрать';
+
+    }
+
+    return text;
+
+};
+
+// МОБИЛЬНОЕ УПРАВЛЕНИЕ
+
+$('interact').onclick=()=>interact();
+
+$('jump').onclick=()=>jump();
+
+$('rotate').onclick=()=>rotateOrReload();
+
+// НОВАЯ ВЕРСИЯ ИГРЫ
+
+document.title='RUST ISLAND V14';
+
+$('logo').textContent=
+    'RUST ISLAND V14';
+
+document.querySelector(
+    '.menuBox p'
+).textContent=
+
+    'V14 — ISLAND EXPANSION';
+
+$('hint').textContent=
+
+    'WASD — движение | Shift — бег | '+
+
+    'Space — прыжок | Q — инвентарь | '+
+
+    'M — карта | E — открыть | '+
+
+    'ЛКМ — действие';
+
+state.gameVersion=14;
+
+console.log(
+
+    'RUST ISLAND V14: обновление подключено'
+
+);
+
+// RUST ISLAND V14 — КОНЕЦ ЧАСТИ 6
+
+}
+    
 for(const data of state.houses){
 
     createHouse(data);
