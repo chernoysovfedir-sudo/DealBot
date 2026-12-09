@@ -8,25 +8,47 @@
 <style>
 * {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
     margin: 0;
     background: #172722;
     color: white;
-    font: 16px Arial;
+    font: 16px Arial, sans-serif;
     overflow: hidden;
     touch-action: none;
+    user-select: none;
 }
 
 canvas {
     display: block;
 }
 
+button, input {
+    font: inherit;
+    padding: 12px;
+    border: 1px solid #68746a;
+    color: white;
+    background: #36423e;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:active {
+    background: #657e53;
+}
+
+.hidden {
+    display: none !important;
+}
+
 #menu, #settings, #detail {
     position: fixed;
     inset: 0;
-    z-index: 3;
+    z-index: 20;
     background: #101a1cbb;
     display: flex;
     align-items: center;
@@ -47,22 +69,6 @@ h1 {
     margin: 0 0 24px;
 }
 
-button, input {
-    font: inherit;
-    padding: 13px;
-    border: 1px solid #66746a;
-    color: white;
-    background: #36423e;
-}
-
-button {
-    cursor: pointer;
-}
-
-button:active {
-    background: #657e53;
-}
-
 .green {
     background: #537b36;
     width: 100%;
@@ -77,13 +83,25 @@ button:active {
     text-align: left;
 }
 
-.hidden {
-    display: none !important;
+small {
+    color: #b8c7bb;
 }
+
+input {
+    width: 100%;
+    margin: 10px 0;
+}
+
+#status {
+    color: #d4b68a;
+}
+
+/* ИГРОВОЙ ИНТЕРФЕЙС */
 
 #hud {
     position: fixed;
     inset: 0;
+    z-index: 5;
     pointer-events: none;
 }
 
@@ -93,8 +111,8 @@ button:active {
     top: 15px;
     border: 2px solid #ffffff99;
     border-radius: 50%;
-    width: 140px;
-    height: 140px;
+    width: 130px;
+    height: 130px;
 }
 
 #cross {
@@ -102,7 +120,8 @@ button:active {
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    font-size: 24px;
+    font-size: 20px;
+    color: #ffffffdd;
 }
 
 #exit {
@@ -110,14 +129,196 @@ button:active {
     left: 12px;
     top: 12px;
     pointer-events: auto;
+    background: #0006;
 }
 
 #hint {
     position: absolute;
-    bottom: 20px;
+    bottom: 8px;
     width: 100%;
     text-align: center;
+    font-size: 12px;
     text-shadow: 0 1px 4px black;
+}
+
+#inventoryButton {
+    position: absolute;
+    top: 160px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: #0004;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#inventoryButton svg {
+    width: 30px;
+    height: 30px;
+}
+
+/* ХОТБАР */
+
+#hotbar {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    width: min(440px, 58vw);
+    pointer-events: auto;
+}
+
+.hotSlot {
+    position: relative;
+    aspect-ratio: 1;
+    background: #262b2580;
+    border: 2px solid #a3a69655;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+}
+
+.hotSlot.active {
+    background: #548cb7aa;
+    border-color: #8bc5ef;
+}
+
+.slotNumber {
+    position: absolute;
+    left: 5px;
+    top: 3px;
+    font-size: 11px;
+    color: #ffffff99;
+}
+
+/* ИНВЕНТАРЬ */
+
+#inventory {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: #111015b8;
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 25px;
+}
+
+#inventoryContent {
+    width: min(1000px, 94vw);
+    display: grid;
+    grid-template-columns: 38% 58%;
+    gap: 4%;
+}
+
+.inventoryTitle {
+    font-size: clamp(14px, 2vw, 23px);
+    font-weight: bold;
+    margin-bottom: 10px;
+    text-shadow: 0 2px 3px black;
+}
+
+#characterPanel {
+    background: #252525bb;
+    border: 4px solid #42423d88;
+    display: grid;
+    grid-template-columns: 1fr 28%;
+    height: 100%;
+    min-height: 220px;
+}
+
+#characterView {
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    min-height: 200px;
+}
+
+#characterView canvas {
+    width: 100%;
+    height: 100%;
+}
+
+#armorSlots {
+    display: grid;
+    grid-template-rows: repeat(4, 1fr);
+    gap: 4px;
+    padding: 4px;
+}
+
+.armorSlot {
+    background: #171719aa;
+    border: 2px solid #49494388;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff44;
+    font-size: 10px;
+}
+
+#inventorySlots {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 4px;
+    padding: 5px;
+    background: #353531bb;
+}
+
+.inventorySlot {
+    position: relative;
+    aspect-ratio: 1;
+    background: #1b1b1dcc;
+    border: 2px solid #4c4b4688;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.inventorySlot.selected,
+.hotSlot.selected {
+    border-color: #d7cf98;
+    background: #74734a99;
+}
+
+#closeInventory {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    border: none;
+    background: transparent;
+    font-size: 52px;
+    line-height: 1;
+    padding: 0 10px;
+}
+
+#inventoryHotbar {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    width: min(440px, 65vw);
+}
+
+/* МОБИЛЬНОЕ УПРАВЛЕНИЕ */
+
+#mobile {
+    display: none;
 }
 
 #stick {
@@ -126,7 +327,7 @@ button:active {
     bottom: 32px;
     width: 120px;
     height: 120px;
-    border: 2px solid #fff7;
+    border: 3px solid #fff9;
     border-radius: 50%;
     background: #0003;
     pointer-events: auto;
@@ -134,12 +335,12 @@ button:active {
 
 #knob {
     position: absolute;
-    left: 38px;
-    top: 38px;
+    left: 37px;
+    top: 37px;
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: #fff8;
+    background: #fffd;
 }
 
 #jump, #run {
@@ -147,18 +348,16 @@ button:active {
     right: 25px;
     bottom: 40px;
     border-radius: 50%;
-    width: 76px;
-    height: 76px;
+    width: 70px;
+    height: 70px;
     pointer-events: auto;
-    background: #0006;
+    background: #0005;
+    border: 3px solid white;
+    font-size: 25px;
 }
 
 #run {
-    bottom: 130px;
-}
-
-#mobile {
-    display: none;
+    bottom: 125px;
 }
 
 @media (pointer: coarse) {
@@ -171,29 +370,59 @@ button:active {
     }
 
     #map {
-        width: 100px;
-        height: 100px;
+        width: 85px;
+        height: 85px;
+    }
+
+    #inventoryButton {
+        top: 115px;
+        right: 20px;
+    }
+
+    #hotbar {
+        bottom: 12px;
+        width: 49vw;
     }
 }
 
-#status {
-    color: #d4b68a;
-}
+@media (max-height: 500px) {
+    #inventoryContent {
+        width: min(760px, 85vw);
+        grid-template-columns: 36% 60%;
+    }
 
-small {
-    color: #b8c7bb;
-}
+    #characterPanel {
+        min-height: 140px;
+    }
 
-input {
-    width: 100%;
-    margin: 10px 0;
+    #characterView {
+        min-height: 140px;
+    }
+
+    #inventoryHotbar {
+        width: 260px;
+        bottom: 5px;
+    }
+
+    #inventory {
+        padding-bottom: 65px;
+    }
+
+    #stick {
+        width: 100px;
+        height: 100px;
+        bottom: 15px;
+    }
+
+    #knob {
+        left: 27px;
+        top: 27px;
+    }
 }
 </style>
 </head>
 
 <body>
-
-<!-- ГЛАВНОЕ МЕНЮ -->
 
 <div id="menu">
     <div class="panel">
@@ -211,11 +440,9 @@ input {
             <span>Тестовый мир</span>
         </button>
 
-        <small>Первая версия • одиночный прототип</small>
+        <small>Island Survival • Alpha</small>
     </div>
 </div>
-
-<!-- ПОДКЛЮЧЕНИЕ К СЕРВЕРУ -->
 
 <div id="detail" class="hidden">
     <div class="panel">
@@ -231,13 +458,11 @@ input {
     </div>
 </div>
 
-<!-- НАСТРОЙКИ -->
-
 <div id="settings" class="hidden">
     <div class="panel">
         <h2>Настройки сервера</h2>
 
-        <p>Вайп создаёт новый остров для всех подключённых клиентов.</p>
+        <p>Вайп создаёт новый остров.</p>
 
         <input id="password"
                type="password"
@@ -250,8 +475,6 @@ input {
     </div>
 </div>
 
-<!-- ИГРОВОЙ ИНТЕРФЕЙС -->
-
 <div id="hud" class="hidden">
 
     <button id="exit">☰ Меню</button>
@@ -260,18 +483,72 @@ input {
 
     <div id="cross">+</div>
 
+    <button id="inventoryButton" aria-label="Инвентарь">
+        <svg viewBox="0 0 32 32"
+             fill="none"
+             stroke="white"
+             stroke-width="2">
+            <rect x="6" y="8" width="20" height="22" rx="5"/>
+            <path d="M12 8V5Q16 0 20 5V8"/>
+            <rect x="10" y="19" width="12" height="8" rx="2"/>
+            <path d="M6 15H26"/>
+        </svg>
+    </button>
+
+    <div id="hotbar"></div>
+
     <div id="hint">
-        WASD — движение • Shift — бег • Пробел — прыжок • Esc — меню
+        WASD — движение • Shift — бег • Пробел — прыжок • Tab — инвентарь • 1–6 — предметы
     </div>
 
     <div id="mobile">
+
         <div id="stick">
             <div id="knob"></div>
         </div>
 
-        <button id="jump">Прыжок</button>
-        <button id="run">Бег</button>
+        <button id="jump">⬆</button>
+        <button id="run">➤</button>
+
     </div>
+
+</div>
+
+<!-- ИНВЕНТАРЬ -->
+
+<div id="inventory" class="hidden">
+
+    <button id="closeInventory">×</button>
+
+    <div id="inventoryContent">
+
+        <div>
+            <div class="inventoryTitle">CHARACTER</div>
+
+            <div id="characterPanel">
+
+                <div id="characterView"></div>
+
+                <div id="armorSlots">
+
+                    <div class="armorSlot" title="Голова"></div>
+                    <div class="armorSlot" title="Тело"></div>
+                    <div class="armorSlot" title="Ноги"></div>
+                    <div class="armorSlot" title="Обувь"></div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <div>
+            <div class="inventoryTitle">INVENTORY</div>
+            <div id="inventorySlots"></div>
+        </div>
+
+    </div>
+
+    <div id="inventoryHotbar"></div>
 
 </div>
 
@@ -285,8 +562,6 @@ const show = (id, on) => {
     $(id).classList.toggle('hidden', !on);
 };
 
-// РАЗМЕРЫ МИРА
-
 const SIZE = 8080;
 const HALF = SIZE / 2;
 const N = 320;
@@ -296,15 +571,24 @@ let seed = 123;
 let version = '';
 let terrain;
 let playing = false;
+let inventoryOpen = false;
+
 let yaw = 0;
 let pitch = 0;
 let vy = 0;
+
 let grounded = true;
 let run = false;
+
 let joyX = 0;
 let joyY = 0;
 
-// СОЗДАНИЕ 3D СЦЕНЫ
+const EYE_HEIGHT = 1.75;
+
+const coarse = matchMedia('(pointer:coarse)').matches;
+const keys = new Set();
+
+/* 3D СЦЕНА */
 
 const scene = new THREE.Scene();
 
@@ -315,8 +599,6 @@ scene.fog = new THREE.FogExp2(
     0.00055
 );
 
-// КАМЕРА
-
 const camera = new THREE.PerspectiveCamera(
     75,
     innerWidth / innerHeight,
@@ -326,21 +608,21 @@ const camera = new THREE.PerspectiveCamera(
 
 camera.rotation.order = 'YXZ';
 
-// РЕНДЕР
+scene.add(camera);
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true
 });
 
-renderer.setSize(innerWidth, innerHeight);
-
 renderer.setPixelRatio(
     Math.min(devicePixelRatio, 1.5)
 );
 
+renderer.setSize(innerWidth, innerHeight);
+
 document.body.prepend(renderer.domElement);
 
-// ОСВЕЩЕНИЕ
+/* ОСВЕЩЕНИЕ */
 
 scene.add(
     new THREE.HemisphereLight(
@@ -359,7 +641,7 @@ sun.position.set(1000, 1800, 700);
 
 scene.add(sun);
 
-// ОКЕАН
+/* ОКЕАН */
 
 const water = new THREE.Mesh(
     new THREE.PlaneGeometry(50000, 50000),
@@ -376,12 +658,45 @@ water.position.y = 0;
 
 scene.add(water);
 
-// ГЕНЕРАЦИЯ ОСТРОВА И ХОЛМОВ
+/* ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ */
 
-function height(x, z) {
+function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+}
+
+function smooth(min, max, value) {
+
+    const t = clamp(
+        (value - min) / (max - min),
+        0,
+        1
+    );
+
+    return t * t * (3 - 2 * t);
+}
+
+function randomGenerator(initial) {
+
+    let state = initial >>> 0;
+
+    return function() {
+
+        state = (
+            Math.imul(state, 1664525)
+            + 1013904223
+        ) >>> 0;
+
+        return state / 4294967296;
+    };
+}
+
+/* БЕРЕГОВАЯ ЛИНИЯ */
+
+function coastDistance(x, z) {
 
     const a = Math.atan2(z, x);
     const r = Math.hypot(x, z);
+
     const s = seed * 0.017;
 
     const coast =
@@ -390,38 +705,61 @@ function height(x, z) {
         + 130 * Math.cos(a * 5 - s)
         + 80 * Math.sin(a * 9 + s);
 
-    const d = coast - r;
+    return coast - r;
+}
 
-    const inland = Math.max(
-        0,
-        Math.min(1, (d - 110) / 650)
+/* ГЕНЕРАЦИЯ ЗЕМЛИ БЕЗ ВНУТРЕННИХ ОЗЁР */
+
+function height(x, z) {
+
+    const d = coastDistance(x, z);
+    const s = seed * 0.017;
+
+    // Подводная часть острова.
+
+    if (d <= 0) {
+        return Math.max(-35, d * 0.075);
+    }
+
+    // Плавный подъём от океана.
+
+    const beach = Math.min(
+        14,
+        d * 0.075
     );
 
+    // Холмы не могут уходить ниже уровня моря.
+
     const hills =
-        35
+        65
         + 26 * Math.sin(x / 330 + s)
              * Math.cos(z / 380 - s)
         + 18 * Math.sin((x + z) / 190 + s)
         + 12 * Math.cos(z / 125 + x / 210 + s);
 
-    return Math.max(
-        -35,
-        Math.min(12, d * 0.075)
-    ) + inland * hills;
+    const inland = smooth(
+        110,
+        750,
+        d
+    );
+
+    return beach + inland * Math.max(8, hills);
 }
 
-// ВЫСОТА ЗЕМЛИ ПОД ИГРОКОМ
+/* ТОЧНАЯ ВЫСОТА ПОД НОГАМИ */
 
 function ground(x, z) {
 
-    const u = Math.max(
+    const u = clamp(
+        (x + HALF) / STEP,
         0,
-        Math.min(N - 0.00001, (x + HALF) / STEP)
+        N - 0.00001
     );
 
-    const v = Math.max(
+    const v = clamp(
+        (z + HALF) / STEP,
         0,
-        Math.min(N - 0.00001, (z + HALF) / STEP)
+        N - 0.00001
     );
 
     const i = Math.floor(u);
@@ -451,12 +789,180 @@ function ground(x, z) {
     );
 
     return a + b <= 1
-        ? h00 + a * (h10 - h00) + b * (h01 - h00)
+        ? h00 + a * (h10 - h00)
+              + b * (h01 - h00)
+
         : h11 + (1 - a) * (h01 - h11)
               + (1 - b) * (h10 - h11);
 }
 
-// МИНИ-КАРТА
+/* ТЕКСТУРА ТРАВЫ В СТИЛЕ 2021 */
+
+function createGroundTexture() {
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 512;
+    canvas.height = 512;
+
+    const ctx = canvas.getContext('2d');
+    const rnd = randomGenerator(78121);
+
+    ctx.fillStyle = '#85865a';
+    ctx.fillRect(0, 0, 512, 512);
+
+    const greenColors = [
+        '#777d50',
+        '#858a58',
+        '#919465',
+        '#686f46',
+        '#7e8455',
+        '#999b6b'
+    ];
+
+    const dryColors = [
+        '#a6a071',
+        '#b0a87b',
+        '#96916a',
+        '#b7ae82'
+    ];
+
+    function wrappedRect(x, y, w, h) {
+
+        for (let ox = -1; ox <= 1; ox++) {
+            for (let oy = -1; oy <= 1; oy++) {
+
+                ctx.fillRect(
+                    x + ox * 512,
+                    y + oy * 512,
+                    w,
+                    h
+                );
+            }
+        }
+    }
+
+    // Мелкие неоднородности поверхности.
+
+    for (let i = 0; i < 12000; i++) {
+
+        const x = rnd() * 512;
+        const y = rnd() * 512;
+
+        const palette =
+            rnd() < 0.75
+                ? greenColors
+                : dryColors;
+
+        ctx.fillStyle =
+            palette[Math.floor(rnd() * palette.length)];
+
+        ctx.globalAlpha = 0.18 + rnd() * 0.3;
+
+        wrappedRect(
+            x,
+            y,
+            2 + rnd() * 8,
+            1 + rnd() * 5
+        );
+    }
+
+    // Зелёные и сухие травинки вперемешку.
+
+    for (let i = 0; i < 65000; i++) {
+
+        const palette =
+            rnd() < 0.75
+                ? greenColors
+                : dryColors;
+
+        ctx.fillStyle =
+            palette[Math.floor(rnd() * palette.length)];
+
+        ctx.globalAlpha = 0.2 + rnd() * 0.45;
+
+        wrappedRect(
+            rnd() * 512,
+            rnd() * 512,
+            1 + rnd() * 3,
+            1 + rnd() * 2
+        );
+    }
+
+    ctx.globalAlpha = 1;
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+
+    texture.repeat.set(1010, 1010);
+
+    texture.anisotropy = Math.min(
+        8,
+        renderer.capabilities.getMaxAnisotropy()
+    );
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    return texture;
+}
+
+/* ОТДЕЛЬНАЯ ТЕКСТУРА ПЕСКА */
+
+function createSandTexture() {
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 256;
+    canvas.height = 256;
+
+    const ctx = canvas.getContext('2d');
+    const rnd = randomGenerator(7654);
+
+    ctx.fillStyle = '#c8b58b';
+    ctx.fillRect(0, 0, 256, 256);
+
+    for (let i = 0; i < 24000; i++) {
+
+        ctx.globalAlpha = rnd() * 0.25;
+
+        ctx.fillStyle =
+            rnd() > 0.5
+                ? '#e1d1aa'
+                : '#9b8866';
+
+        ctx.fillRect(
+            rnd() * 256,
+            rnd() * 256,
+            1 + rnd() * 2,
+            1 + rnd() * 2
+        );
+    }
+
+    ctx.globalAlpha = 1;
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+
+    texture.repeat.set(1010, 1010);
+
+    texture.anisotropy = Math.min(
+        8,
+        renderer.capabilities.getMaxAnisotropy()
+    );
+
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    return texture;
+}
+
+const groundTexture = createGroundTexture();
+const sandTexture = createSandTexture();
+
+/* МИНИ-КАРТА */
 
 const map = $('map');
 const ctx = map.getContext('2d');
@@ -468,130 +974,14 @@ mapBase.height = 160;
 
 const mc = mapBase.getContext('2d');
 
-// СОЗДАНИЕ МИРА
-
-    
-function createGroundTexture() {
-    const n = 512;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = n;
-    const ctx = canvas.getContext('2d');
-    const image = ctx.createImageData(n, n);
-
-    // Одинаковая бесшовная текстура у всех игроков.
-    let state = 184273;
-    function random() {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        return state / 4294967296;
-    }
-
-    function noiseGrid(size) {
-        const data = new Float32Array(size * size);
-        for (let i = 0; i < data.length; i++) data[i] = random();
-        return { size, data };
-    }
-
-    function sample(grid, x, y) {
-        const size = grid.size;
-        const u = x * size / n;
-        const v = y * size / n;
-        const i = Math.floor(u);
-        const j = Math.floor(v);
-        let a = u - i;
-        let b = v - j;
-        a = a * a * (3 - 2 * a);
-        b = b * b * (3 - 2 * b);
-        const at = (xx, yy) => grid.data[
-            ((yy % size + size) % size) * size + ((xx % size + size) % size)
-        ];
-        const top = at(i, j) * (1 - a) + at(i + 1, j) * a;
-        const bottom = at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a;
-        return top * (1 - b) + bottom * b;
-    }
-
-    const broad = noiseGrid(12);
-    const medium = noiseGrid(48);
-    const fine = noiseGrid(128);
-    const detail = noiseGrid(256);
-    const dryField = new Float32Array(n * n);
-
-    // Сухая трава вперемешку с зелёной на масштабе сантиметров,
-    // без больших жёлтых островков и резких границ.
-    for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-            dryField[y * n + x] =
-                0.12 * sample(medium, x, y) +
-                0.50 * sample(fine, x, y) +
-                0.38 * sample(detail, x, y);
-        }
-    }
-    const ranked = dryField.slice().sort();
-    const threshold = ranked[Math.floor(ranked.length * 0.75)];
-    const green = [118, 123, 77];
-    const straw = [149, 143, 96];
-
-    for (let y = 0; y < n; y++) {
-        for (let x = 0; x < n; x++) {
-            const i = y * n + x;
-            // Около 75% зелёной основы, 25% сухих вкраплений.
-            let mix = Math.max(0, Math.min(1,
-                (dryField[i] - threshold + 0.035) / 0.07));
-            mix = mix * mix * (3 - 2 * mix);
-            const shade =
-                (sample(broad, x, y) - 0.5) * 10 +
-                (sample(medium, x, y) - 0.5) * 12 +
-                (sample(fine, x, y) - 0.5) * 15 +
-                (random() - 0.5) * 18;
-            for (let k = 0; k < 3; k++) {
-                image.data[i * 4 + k] =
-                    green[k] * (1 - mix) + straw[k] * mix + shade;
-            }
-            image.data[i * 4 + 3] = 255;
-        }
-    }
-    ctx.putImageData(image, 0, 0);
-
-    // Тонкие короткие травинки, вписанные в общий оливковый цвет.
-    ctx.lineWidth = 0.8;
-    for (let i = 0; i < 32000; i++) {
-        const x = Math.floor(random() * n);
-        const y = Math.floor(random() * n);
-        const dry = dryField[y * n + x] >= threshold;
-        const length = 1.0 + random() * 3.2;
-        const angle = random() * Math.PI * 2;
-        const dx = Math.cos(angle) * length;
-        const dy = Math.sin(angle) * length;
-        ctx.strokeStyle = dry
-            ? 'rgba(190,177,123,0.30)'
-            : (random() > 0.45 ? 'rgba(148,152,97,0.25)' : 'rgba(77,87,48,0.20)');
-        // Перенос штрихов на противоположный край для бесшовности.
-        const xs = x + dx < 0 ? [0, n] : x + dx >= n ? [0, -n] : [0];
-        const ys = y + dy < 0 ? [0, n] : y + dy >= n ? [0, -n] : [0];
-        for (const ox of xs) {
-            for (const oy of ys) {
-                ctx.beginPath();
-                ctx.moveTo(x + ox, y + oy);
-                ctx.lineTo(x + dx + ox, y + dy + oy);
-                ctx.stroke();
-            }
-        }
-    }
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    // Один тайл около 6.3 метра, без крупных цветовых пятен.
-    texture.repeat.set(1280, 1280);
-    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-}
-
-const groundTexture = createGroundTexture();
+/* СОЗДАНИЕ ОСТРОВА */
 
 function build() {
 
     if (terrain) {
+
         scene.remove(terrain);
+
         terrain.geometry.dispose();
         terrain.material.dispose();
     }
@@ -606,10 +996,10 @@ function build() {
     g.rotateX(-Math.PI / 2);
 
     const p = g.attributes.position;
-    const colors = [];
 
-    const sand = new THREE.Color(0xe5d4ad);
-    const grass = new THREE.Color(0xffffff);
+    const colors = [];
+    const beachMix = [];
+
     const c = new THREE.Color();
 
     for (let i = 0; i < p.count; i++) {
@@ -618,16 +1008,27 @@ function build() {
         const z = p.getZ(i);
 
         const h = height(x, z);
+        const d = coastDistance(x, z);
 
         p.setY(i, h);
 
-        c.copy(sand).lerp(
-            grass,
-            Math.max(0, Math.min(1, (h - 5) / 15))
-        );
+        // Песок зависит от расстояния до берега,
+        // а не от высоты холмов.
 
-        c.multiplyScalar(
-            0.97 + 0.03 * Math.sin(x * 0.014 + z * 0.011)
+        const sandAmount =
+            1 - smooth(65, 150, d);
+
+        beachMix.push(sandAmount);
+
+        const variation =
+            0.96 + 0.04 * Math.sin(
+                x * 0.015 + z * 0.012
+            );
+
+        c.setRGB(
+            variation,
+            variation,
+            variation
         );
 
         colors.push(c.r, c.g, c.b);
@@ -635,44 +1036,100 @@ function build() {
 
     g.setAttribute(
         'color',
-        new THREE.Float32BufferAttribute(colors, 3)
+        new THREE.Float32BufferAttribute(
+            colors,
+            3
+        )
+    );
+
+    g.setAttribute(
+        'beachMix',
+        new THREE.Float32BufferAttribute(
+            beachMix,
+            1
+        )
     );
 
     g.computeVertexNormals();
 
-    terrain = new THREE.Mesh(
-        g,
-       new THREE.MeshLambertMaterial({
-    map: groundTexture,
-    vertexColors: true
-})
-    );
+    const material = new THREE.MeshLambertMaterial({
+        map: groundTexture,
+        vertexColors: true
+    });
 
-    terrain.material.onBeforeCompile = shader => {
-        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGroundHeight;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundHeight = position.y;');
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGroundHeight;').replace('#include <map_fragment>', `
-            vec4 groundSample = texture2D(map, vMapUv);
-            diffuseColor *= mix(vec4(1.0), groundSample, smoothstep(5.0, 20.0, vGroundHeight));
-        `);
+    // Плавное смешивание травы и песка.
+
+    material.onBeforeCompile = shader => {
+
+        shader.uniforms.sandMap = {
+            value: sandTexture
+        };
+
+        shader.vertexShader =
+            'attribute float beachMix;\n' +
+            'varying float vBeachMix;\n' +
+            shader.vertexShader;
+
+        shader.vertexShader =
+            shader.vertexShader.replace(
+                '#include <begin_vertex>',
+
+                '#include <begin_vertex>\n' +
+                'vBeachMix = beachMix;'
+            );
+
+        shader.fragmentShader =
+            'uniform sampler2D sandMap;\n' +
+            'varying float vBeachMix;\n' +
+            shader.fragmentShader;
+
+        shader.fragmentShader =
+            shader.fragmentShader.replace(
+                '#include <map_fragment>',
+
+                `
+                vec4 grassColor =
+                    texture2D(map, vMapUv);
+
+                vec4 sandColor =
+                    texture2D(sandMap, vMapUv);
+
+                diffuseColor *= mix(
+                    grassColor,
+                    sandColor,
+                    clamp(vBeachMix, 0.0, 1.0)
+                );
+                `
+            );
     };
 
+    terrain = new THREE.Mesh(
+        g,
+        material
+    );
+
     scene.add(terrain);
+
+    // Мини-карта без внутренних озёр.
 
     for (let y = 0; y < 160; y++) {
 
         for (let x = 0; x < 160; x++) {
 
-            const h = height(
-                (x / 160 - 0.5) * SIZE,
-                (y / 160 - 0.5) * SIZE
-            );
+            const wx =
+                (x / 160 - 0.5) * SIZE;
+
+            const wz =
+                (y / 160 - 0.5) * SIZE;
+
+            const d = coastDistance(wx, wz);
 
             mc.fillStyle =
-                h < 0
-                ? '#267fa8'
-                : h < 12
-                ? '#d2bc85'
-                : '#858656';
+                d <= 0
+                    ? '#267fa8'
+                    : d < 110
+                    ? '#c8b58b'
+                    : '#85865a';
 
             mc.fillRect(x, y, 1, 1);
         }
@@ -680,7 +1137,7 @@ function build() {
 
     camera.position.set(
         0,
-        ground(0, 0) + 1.75,
+        ground(0, 0) + EYE_HEIGHT,
         0
     );
 
@@ -688,9 +1145,718 @@ function build() {
     grounded = true;
 }
 
-build();
+/* ПЕРСОНАЖ В ИНВЕНТАРЕ */
 
-// СИНХРОНИЗАЦИЯ С СЕРВЕРОМ
+const characterScene = new THREE.Scene();
+
+const characterCamera =
+    new THREE.PerspectiveCamera(
+        32,
+        1,
+        0.1,
+        100
+    );
+
+characterCamera.position.set(
+    0,
+    1.0,
+    4.5
+);
+
+characterCamera.lookAt(
+    0,
+    0.92,
+    0
+);
+
+const characterRenderer =
+    new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: true
+    });
+
+characterRenderer.setPixelRatio(
+    Math.min(devicePixelRatio, 1.5)
+);
+
+characterRenderer.setClearColor(
+    0x000000,
+    0
+);
+
+$('characterView').appendChild(
+    characterRenderer.domElement
+);
+
+characterScene.add(
+    new THREE.HemisphereLight(
+        0xffeee0,
+        0x55483d,
+        2.2
+    )
+);
+
+const characterLight =
+    new THREE.DirectionalLight(
+        0xffe2c3,
+        2
+    );
+
+characterLight.position.set(
+    2,
+    4,
+    3
+);
+
+characterScene.add(characterLight);
+
+const character = new THREE.Group();
+
+characterScene.add(character);
+
+const skin = new THREE.MeshStandardMaterial({
+    color: 0xb88765,
+    roughness: 0.95
+});
+
+const skinDark = new THREE.MeshStandardMaterial({
+    color: 0x956b50,
+    roughness: 1
+});
+
+const cloth = new THREE.MeshStandardMaterial({
+    color: 0x8f8051,
+    roughness: 1
+});
+
+const eyeWhite = new THREE.MeshStandardMaterial({
+    color: 0xcfc8b6
+});
+
+const eyeDark = new THREE.MeshStandardMaterial({
+    color: 0x3c3026
+});
+
+function bodyPart(
+    geometry,
+    material,
+    x,
+    y,
+    z
+) {
+
+    const mesh = new THREE.Mesh(
+        geometry,
+        material
+    );
+
+    mesh.position.set(x, y, z);
+
+    character.add(mesh);
+
+    return mesh;
+}
+
+function oval(
+    x, y, z,
+    sx, sy, sz,
+    material = skin
+) {
+
+    const mesh = bodyPart(
+        new THREE.SphereGeometry(
+            1,
+            20,
+            16
+        ),
+        material,
+        x, y, z
+    );
+
+    mesh.scale.set(sx, sy, sz);
+
+    return mesh;
+}
+
+function limb(
+    start,
+    end,
+    r1,
+    r2,
+    material = skin
+) {
+
+    const a = new THREE.Vector3(...start);
+    const b = new THREE.Vector3(...end);
+
+    const direction = b.clone().sub(a);
+
+    const center = a.clone()
+        .add(b)
+        .multiplyScalar(0.5);
+
+    const mesh = bodyPart(
+
+        new THREE.CylinderGeometry(
+            r2,
+            r1,
+            direction.length(),
+            16
+        ),
+
+        material,
+
+        center.x,
+        center.y,
+        center.z
+    );
+
+    mesh.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        direction.normalize()
+    );
+
+    return mesh;
+}
+
+// Туловище.
+
+oval(
+    0, 1.32, 0,
+    0.225, 0.255, 0.125
+);
+
+oval(
+    0, 1.12, 0,
+    0.155, 0.19, 0.105
+);
+
+// Грудные мышцы.
+
+oval(
+    -0.092, 1.38, 0.068,
+    0.108, 0.095, 0.073
+);
+
+oval(
+    0.092, 1.38, 0.068,
+    0.108, 0.095, 0.073
+);
+
+// Шея.
+
+limb(
+    [0, 1.48, 0],
+    [0, 1.64, 0],
+    0.065,
+    0.067
+);
+
+// Голова.
+
+oval(
+    0, 1.73, 0,
+    0.092, 0.125, 0.092
+);
+
+// Челюсть.
+
+oval(
+    0, 1.675, 0.024,
+    0.075, 0.065, 0.071
+);
+
+// Нос.
+
+oval(
+    0, 1.718, 0.092,
+    0.019, 0.033, 0.025
+);
+
+// Глаза.
+
+for (const side of [-1, 1]) {
+
+    oval(
+        side * 0.035,
+        1.751,
+        0.080,
+        0.022,
+        0.010,
+        0.009,
+        eyeWhite
+    );
+
+    oval(
+        side * 0.035,
+        1.751,
+        0.088,
+        0.009,
+        0.009,
+        0.005,
+        eyeDark
+    );
+
+    // Уши.
+
+    oval(
+        side * 0.092,
+        1.725,
+        0,
+        0.017,
+        0.033,
+        0.019
+    );
+}
+
+// Рот.
+
+oval(
+    0, 1.674, 0.088,
+    0.027, 0.005, 0.004,
+    skinDark
+);
+
+// Набедренная повязка.
+
+oval(
+    0, 0.94, 0,
+    0.185, 0.155, 0.13,
+    cloth
+);
+
+bodyPart(
+    new THREE.CylinderGeometry(
+        0.162,
+        0.18,
+        0.06,
+        20
+    ),
+    cloth,
+    0, 1.015, 0
+);
+
+// Руки и ноги.
+
+for (const side of [-1, 1]) {
+
+    // Плечи.
+
+    oval(
+        side * 0.224,
+        1.42,
+        0,
+        0.079,
+        0.095,
+        0.085
+    );
+
+    // Верхняя часть руки.
+
+    limb(
+        [side * 0.224, 1.42, 0],
+        [side * 0.295, 1.16, 0.012],
+        0.073,
+        0.045
+    );
+
+    // Локоть.
+
+    oval(
+        side * 0.295,
+        1.16,
+        0.012,
+        0.045,
+        0.055,
+        0.045
+    );
+
+    // Предплечье.
+
+    limb(
+        [side * 0.295, 1.16, 0.012],
+        [side * 0.325, 0.94, 0.035],
+        0.048,
+        0.027
+    );
+
+    // Кисть.
+
+    oval(
+        side * 0.325,
+        0.895,
+        0.035,
+        0.032,
+        0.067,
+        0.022
+    );
+
+    // Бедро.
+
+    limb(
+        [side * 0.093, 0.91, 0],
+        [side * 0.112, 0.49, 0.012],
+        0.091,
+        0.053
+    );
+
+    // Колено.
+
+    oval(
+        side * 0.112,
+        0.49,
+        0.012,
+        0.053,
+        0.062,
+        0.056
+    );
+
+    // Голень.
+
+    limb(
+        [side * 0.112, 0.49, 0.012],
+        [side * 0.135, 0.095, 0],
+        0.056,
+        0.031
+    );
+
+    // Стопа.
+
+    oval(
+        side * 0.135,
+        0.055,
+        0.055,
+        0.047,
+        0.043,
+        0.104
+    );
+}
+
+character.rotation.y = -0.12;
+
+function resizeCharacter() {
+
+    const box = $('characterView');
+
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+
+    if (!w || !h) return;
+
+    characterRenderer.setSize(w, h);
+
+    characterCamera.aspect = w / h;
+
+    characterCamera.position.z =
+        Math.max(3.9, 3.5 / characterCamera.aspect);
+
+    characterCamera.updateProjectionMatrix();
+
+    characterRenderer.render(
+        characterScene,
+        characterCamera
+    );
+}
+
+/* СИСТЕМА ИНВЕНТАРЯ */
+
+const inventoryItems = Array(24).fill(null);
+
+const hotbarItems = Array(6).fill(null);
+
+let selectedHotbar = 0;
+let selectedItem = null;
+
+function getItems(type) {
+
+    return type === 'inventory'
+        ? inventoryItems
+        : hotbarItems;
+}
+
+function slotClick(type, index) {
+
+    const items = getItems(type);
+
+    if (!inventoryOpen) {
+
+        if (type === 'hotbar') {
+            selectHotbar(index);
+        }
+
+        return;
+    }
+
+    if (!selectedItem) {
+
+        if (items[index]) {
+
+            selectedItem = {
+                type,
+                index
+            };
+        }
+
+    } else {
+
+        const source = getItems(
+            selectedItem.type
+        );
+
+        const sourceIndex =
+            selectedItem.index;
+
+        const temporary = items[index];
+
+        items[index] = source[sourceIndex];
+
+        source[sourceIndex] = temporary;
+
+        selectedItem = null;
+    }
+
+    renderInventory();
+    updateHeldItem();
+}
+
+function createSlot(
+    parent,
+    type,
+    index,
+    showNumber = false
+) {
+
+    const slot = document.createElement('div');
+
+    slot.className =
+        type === 'inventory'
+            ? 'inventorySlot'
+            : 'hotSlot';
+
+    const items = getItems(type);
+    const item = items[index];
+
+    if (
+        type === 'hotbar' &&
+        index === selectedHotbar
+    ) {
+        slot.classList.add('active');
+    }
+
+    if (
+        selectedItem &&
+        selectedItem.type === type &&
+        selectedItem.index === index
+    ) {
+        slot.classList.add('selected');
+    }
+
+    if (item) {
+
+        const icon = document.createElement('span');
+
+        icon.textContent = item.icon || '■';
+
+        slot.appendChild(icon);
+
+        slot.title = item.name || 'Предмет';
+    }
+
+    if (showNumber) {
+
+        const number = document.createElement('span');
+
+        number.className = 'slotNumber';
+
+        number.textContent = index + 1;
+
+        slot.appendChild(number);
+    }
+
+    slot.onclick = () => {
+        slotClick(type, index);
+    };
+
+    parent.appendChild(slot);
+}
+
+function renderInventory() {
+
+    $('inventorySlots').innerHTML = '';
+    $('hotbar').innerHTML = '';
+    $('inventoryHotbar').innerHTML = '';
+
+    for (let i = 0; i < 24; i++) {
+
+        createSlot(
+            $('inventorySlots'),
+            'inventory',
+            i
+        );
+    }
+
+    for (let i = 0; i < 6; i++) {
+
+        createSlot(
+            $('hotbar'),
+            'hotbar',
+            i,
+            true
+        );
+
+        createSlot(
+            $('inventoryHotbar'),
+            'hotbar',
+            i,
+            true
+        );
+    }
+}
+
+function selectHotbar(index) {
+
+    selectedHotbar = clamp(index, 0, 5);
+
+    renderInventory();
+
+    updateHeldItem();
+}
+
+/* ОСНОВА ДЛЯ ПРЕДМЕТОВ В РУКАХ */
+
+const heldGroup = new THREE.Group();
+
+heldGroup.position.set(
+    0.36,
+    -0.34,
+    -0.85
+);
+
+camera.add(heldGroup);
+
+function updateHeldItem() {
+
+    while (heldGroup.children.length) {
+
+        const object = heldGroup.children[0];
+
+        heldGroup.remove(object);
+
+        if (object.geometry) {
+            object.geometry.dispose();
+        }
+
+        if (object.material) {
+            object.material.dispose();
+        }
+    }
+
+    const item = hotbarItems[selectedHotbar];
+
+    if (!item) return;
+
+    // Временная модель для будущих предметов.
+
+    const mesh = new THREE.Mesh(
+
+        new THREE.BoxGeometry(
+            0.13,
+            0.24,
+            0.13
+        ),
+
+        new THREE.MeshStandardMaterial({
+            color: item.color || 0x777777,
+            roughness: 0.9
+        })
+    );
+
+    mesh.rotation.z = -0.25;
+
+    heldGroup.add(mesh);
+}
+
+// Функция для будущей системы добычи ресурсов.
+
+function addItem(item) {
+
+    const index = inventoryItems.findIndex(
+        value => value === null
+    );
+
+    if (index === -1) return false;
+
+    inventoryItems[index] = item;
+
+    renderInventory();
+
+    return true;
+}
+
+renderInventory();
+
+/* ОТКРЫТИЕ ИНВЕНТАРЯ */
+
+function openInventory() {
+
+    if (!playing || inventoryOpen) return;
+
+    inventoryOpen = true;
+
+    keys.clear();
+
+    joyX = 0;
+    joyY = 0;
+    run = false;
+
+    $('knob').style.transform = 'none';
+    $('run').style.background = '#0005';
+
+    show('inventory', true);
+    show('hud', false);
+
+    if (document.pointerLockElement) {
+        document.exitPointerLock();
+    }
+
+    renderInventory();
+
+    requestAnimationFrame(resizeCharacter);
+}
+
+function closeInventory(lockMouse = true) {
+
+    if (!inventoryOpen) return;
+
+    inventoryOpen = false;
+
+    selectedItem = null;
+
+    show('inventory', false);
+
+    show('hud', playing);
+
+    renderInventory();
+
+    if (
+        lockMouse &&
+        playing &&
+        !coarse
+    ) {
+
+        renderer.domElement.requestPointerLock?.();
+    }
+}
+
+$('inventoryButton').onclick = openInventory;
+
+$('closeInventory').onclick = () => {
+    closeInventory();
+};
+
+/* СИНХРОНИЗАЦИЯ С СЕРВЕРОМ */
+
+build();
 
 async function sync() {
 
@@ -706,10 +1872,24 @@ async function sync() {
 
     if (version !== w.version) {
 
+        const hadWorld = version !== '';
+
         version = w.version;
         seed = w.seed;
 
         build();
+
+        if (hadWorld) {
+
+            inventoryItems.fill(null);
+            hotbarItems.fill(null);
+
+            selectedItem = null;
+            selectedHotbar = 0;
+
+            renderInventory();
+            updateHeldItem();
+        }
     }
 }
 
@@ -720,29 +1900,33 @@ setInterval(
     5000
 );
 
-// КНОПКИ МЕНЮ
+/* ГЛАВНОЕ МЕНЮ */
 
 $('selectServer').onclick = () => {
+
     show('menu', false);
     show('detail', true);
 };
 
 $('back').onclick = () => {
+
     show('detail', false);
     show('menu', true);
 };
 
 $('openSettings').onclick = () => {
+
     show('menu', false);
     show('settings', true);
 };
 
 $('closeSettings').onclick = () => {
+
     show('settings', false);
     show('menu', true);
 };
 
-// ВАЙП МИРА
+/* ВАЙП */
 
 $('wipe').onclick = async () => {
 
@@ -751,6 +1935,7 @@ $('wipe').onclick = async () => {
     try {
 
         const r = await fetch('/api/wipe', {
+
             method: 'POST',
 
             headers: {
@@ -771,25 +1956,24 @@ $('wipe').onclick = async () => {
         await sync();
 
         $('password').value = '';
-        $('status').textContent = 'Мир обновлён';
+
+        $('status').textContent =
+            'Мир обновлён';
 
     } catch (e) {
 
-        $('status').textContent = e.message;
+        $('status').textContent =
+            e.message;
     }
 };
 
-// ЗАПУСК ИГРЫ
-
-const coarse = matchMedia('(pointer:coarse)').matches;
-
-const keys = new Set();
+/* ПОДКЛЮЧЕНИЕ */
 
 function start() {
 
     camera.position.set(
         0,
-        ground(0, 0) + 1.75,
+        ground(0, 0) + EYE_HEIGHT,
         0
     );
 
@@ -801,16 +1985,18 @@ function start() {
     playing = true;
 
     show('detail', false);
+    show('menu', false);
     show('hud', true);
 
     if (!coarse) {
+
         renderer.domElement.requestPointerLock?.();
     }
 }
 
 $('connect').onclick = () => {
 
-    if (version) {
+    if (version !== '') {
 
         start();
 
@@ -824,17 +2010,22 @@ $('connect').onclick = () => {
     }
 };
 
-// ВЫХОД В МЕНЮ
+/* ВЫХОД В МЕНЮ */
 
 function menu() {
 
     playing = false;
+
+    closeInventory(false);
 
     keys.clear();
 
     joyX = 0;
     joyY = 0;
     run = false;
+
+    $('knob').style.transform = 'none';
+    $('run').style.background = '#0005';
 
     show('hud', false);
     show('menu', true);
@@ -846,134 +2037,250 @@ function menu() {
 
 $('exit').onclick = menu;
 
-document.addEventListener('pointerlockchange', () => {
+document.addEventListener(
+    'pointerlockchange',
+    () => {
 
-    if (!coarse && playing && !document.pointerLockElement) {
-        menu();
+        if (
+            !coarse &&
+            playing &&
+            !inventoryOpen &&
+            !document.pointerLockElement
+        ) {
+            menu();
+        }
     }
-});
+);
 
-renderer.domElement.addEventListener('click', () => {
+renderer.domElement.addEventListener(
+    'click',
+    () => {
 
-    if (playing && !coarse && !document.pointerLockElement) {
+        if (
+            playing &&
+            !inventoryOpen &&
+            !coarse &&
+            !document.pointerLockElement
+        ) {
 
-        renderer.domElement.requestPointerLock?.();
+            renderer.domElement.requestPointerLock?.();
+        }
     }
-});
+);
 
-// ПРЫЖОК
+/* ИСПРАВЛЕННЫЙ ПРЫЖОК */
+
+let jumpRequested = false;
 
 function jump() {
 
-    if (playing && grounded) {
-
-        vy = 5.8;
-        grounded = false;
+    if (
+        playing &&
+        !inventoryOpen
+    ) {
+        jumpRequested = true;
     }
 }
 
-// УПРАВЛЕНИЕ НА ПК
+/* УПРАВЛЕНИЕ НА ПК */
 
-document.addEventListener('keydown', e => {
+document.addEventListener(
+    'keydown',
+    e => {
 
-    if (!playing) return;
+        if (!playing) return;
 
-    keys.add(e.code);
+        if (
+            e.code === 'Tab' ||
+            e.code === 'KeyI'
+        ) {
 
-    if (e.code === 'Space') {
+            e.preventDefault();
 
-        e.preventDefault();
-        jump();
+            if (e.repeat) return;
+
+            if (inventoryOpen) {
+                closeInventory();
+            } else {
+                openInventory();
+            }
+
+            return;
+        }
+
+        if (e.code === 'Escape') {
+
+            if (inventoryOpen) {
+                closeInventory();
+            } else {
+                menu();
+            }
+
+            return;
+        }
+
+        if (inventoryOpen) return;
+
+        keys.add(e.code);
+
+        if (e.code === 'Space') {
+
+            e.preventDefault();
+
+            if (!e.repeat) jump();
+        }
+
+        if (/^Digit[1-6]$/.test(e.code)) {
+
+            selectHotbar(
+                Number(e.code.slice(-1)) - 1
+            );
+        }
     }
+);
 
-    if (e.code === 'Escape') {
-        menu();
+document.addEventListener(
+    'keyup',
+    e => {
+        keys.delete(e.code);
     }
-});
+);
 
-document.addEventListener('keyup', e => {
-    keys.delete(e.code);
-});
+window.addEventListener(
+    'blur',
+    () => {
 
-window.addEventListener('blur', () => {
+        keys.clear();
 
-    keys.clear();
+        joyX = 0;
+        joyY = 0;
+        run = false;
 
-    joyX = 0;
-    joyY = 0;
-    run = false;
-});
+        jumpRequested = false;
 
-// ВРАЩЕНИЕ КАМЕРЫ
+        $('knob').style.transform = 'none';
+        $('run').style.background = '#0005';
+    }
+);
+
+renderer.domElement.addEventListener(
+    'wheel',
+    e => {
+
+        if (
+            !playing ||
+            inventoryOpen
+        ) return;
+
+        selectHotbar(
+            (
+                selectedHotbar +
+                (e.deltaY > 0 ? 1 : 5)
+            ) % 6
+        );
+    },
+    { passive: true }
+);
+
+/* ВРАЩЕНИЕ КАМЕРЫ */
 
 function look(dx, dy) {
 
     yaw -= dx * 0.0025;
 
-    pitch = Math.max(
+    pitch = clamp(
+        pitch - dy * 0.0025,
         -1.48,
-        Math.min(1.48, pitch - dy * 0.0025)
+        1.48
     );
 }
 
-document.addEventListener('mousemove', e => {
+document.addEventListener(
+    'mousemove',
+    e => {
 
-    if (playing && document.pointerLockElement) {
+        if (
+            playing &&
+            !inventoryOpen &&
+            document.pointerLockElement
+        ) {
 
-        look(e.movementX, e.movementY);
+            look(
+                e.movementX,
+                e.movementY
+            );
+        }
     }
-});
+);
 
-// ОБЗОР НА ТЕЛЕФОНЕ
+/* ОБЗОР НА ТЕЛЕФОНЕ */
 
 let lookId = null;
+
 let lx = 0;
 let ly = 0;
 
-renderer.domElement.addEventListener('pointerdown', e => {
+renderer.domElement.addEventListener(
+    'pointerdown',
+    e => {
 
-    if (
-        playing &&
-        e.pointerType === 'touch' &&
-        lookId === null
-    ) {
+        if (
+            playing &&
+            !inventoryOpen &&
+            e.pointerType === 'touch' &&
+            lookId === null
+        ) {
 
-        lookId = e.pointerId;
+            lookId = e.pointerId;
 
-        lx = e.clientX;
-        ly = e.clientY;
+            lx = e.clientX;
+            ly = e.clientY;
 
-        renderer.domElement.setPointerCapture(
-            e.pointerId
-        );
-    }
-});
-
-renderer.domElement.addEventListener('pointermove', e => {
-
-    if (e.pointerId === lookId) {
-
-        look(
-            e.clientX - lx,
-            e.clientY - ly
-        );
-
-        lx = e.clientX;
-        ly = e.clientY;
-    }
-});
-
-for (const type of ['pointerup', 'pointercancel']) {
-
-    renderer.domElement.addEventListener(type, e => {
-
-        if (e.pointerId === lookId) {
-            lookId = null;
+            renderer.domElement.setPointerCapture(
+                e.pointerId
+            );
         }
-    });
+    }
+);
+
+renderer.domElement.addEventListener(
+    'pointermove',
+    e => {
+
+        if (
+            e.pointerId === lookId &&
+            !inventoryOpen
+        ) {
+
+            look(
+                e.clientX - lx,
+                e.clientY - ly
+            );
+
+            lx = e.clientX;
+            ly = e.clientY;
+        }
+    }
+);
+
+for (const type of [
+    'pointerup',
+    'pointercancel',
+    'lostpointercapture'
+]) {
+
+    renderer.domElement.addEventListener(
+        type,
+        e => {
+
+            if (e.pointerId === lookId) {
+                lookId = null;
+            }
+        }
+    );
 }
 
-// МОБИЛЬНЫЙ ДЖОЙСТИК
+/* МОБИЛЬНЫЙ ДЖОЙСТИК */
 
 let stickId = null;
 
@@ -981,12 +2288,14 @@ function stick(e) {
 
     const r = $('stick').getBoundingClientRect();
 
-    const x = e.clientX - r.left - r.width / 2;
+    const x =
+        e.clientX - r.left - r.width / 2;
 
-    const y = e.clientY - r.top - r.height / 2;
+    const y =
+        e.clientY - r.top - r.height / 2;
 
     const l = Math.max(
-        45,
+        40,
         Math.hypot(x, y)
     );
 
@@ -994,39 +2303,54 @@ function stick(e) {
     joyY = -y / l;
 
     $('knob').style.transform =
-        `translate(${joyX * 42}px, ${-joyY * 42}px)`;
+        `translate(${joyX * 35}px, ${-joyY * 35}px)`;
 }
 
 $('stick').onpointerdown = e => {
 
+    if (inventoryOpen) return;
+
     stickId = e.pointerId;
 
-    $('stick').setPointerCapture(e.pointerId);
+    $('stick').setPointerCapture(
+        e.pointerId
+    );
 
     stick(e);
 };
 
 $('stick').onpointermove = e => {
 
-    if (e.pointerId === stickId) {
+    if (
+        e.pointerId === stickId &&
+        !inventoryOpen
+    ) {
         stick(e);
     }
 };
 
-for (const type of ['pointerup', 'pointercancel']) {
+for (const type of [
+    'pointerup',
+    'pointercancel',
+    'lostpointercapture'
+]) {
 
-    $('stick').addEventListener(type, e => {
+    $('stick').addEventListener(
+        type,
+        e => {
 
-        if (e.pointerId === stickId) {
+            if (e.pointerId === stickId) {
 
-            stickId = null;
+                stickId = null;
 
-            joyX = 0;
-            joyY = 0;
+                joyX = 0;
+                joyY = 0;
 
-            $('knob').style.transform = 'none';
+                $('knob').style.transform =
+                    'none';
+            }
         }
-    });
+    );
 }
 
 $('jump').onpointerdown = jump;
@@ -1036,10 +2360,10 @@ $('run').onclick = () => {
     run = !run;
 
     $('run').style.background =
-        run ? '#537b36' : '#0006';
+        run ? '#537b36' : '#0005';
 };
 
-// ИГРОВОЙ ЦИКЛ
+/* ИГРОВОЙ ЦИКЛ */
 
 let last = performance.now();
 
@@ -1054,7 +2378,7 @@ function frame(t) {
 
     last = t;
 
-    if (playing) {
+    if (playing && !inventoryOpen) {
 
         let x =
             joyX
@@ -1071,20 +2395,57 @@ function frame(t) {
             Math.hypot(x, z)
         );
 
-        const sprint = (
-    run ||
-    keys.has('ShiftLeft') ||
-    keys.has('ShiftRight')
-) && z > 0.5 && Math.abs(x) < 0.1;
+        // Быстрый бег только вперёд.
 
-const speed = sprint ? 11 : 5.5;
+        const sprint = (
+
+            run ||
+            keys.has('ShiftLeft') ||
+            keys.has('ShiftRight')
+
+        ) && z > 0.5 && Math.abs(x) < 0.1;
+
+        const speed = sprint ? 11 : 5.5;
 
         x /= l;
         z /= l;
 
         const p = camera.position;
 
-        p.x = THREE.MathUtils.clamp(
+        const oldFloor =
+            Math.max(
+                -0.3,
+                ground(p.x, p.z)
+            ) + EYE_HEIGHT;
+
+        // Проверка контакта с землёй до движения.
+
+        if (
+            vy <= 0 &&
+            p.y <= oldFloor + 0.18
+        ) {
+
+            grounded = true;
+            p.y = oldFloor;
+            vy = 0;
+        }
+
+        // Прыжок разрешён при движении по склону.
+
+        if (jumpRequested && grounded) {
+
+            vy = 6.5;
+
+            grounded = false;
+        }
+
+        jumpRequested = false;
+
+        const wasGrounded = grounded;
+
+        // Горизонтальное движение.
+
+        p.x = clamp(
 
             p.x + (
                 x * Math.cos(yaw)
@@ -1095,7 +2456,7 @@ const speed = sprint ? 11 : 5.5;
             HALF - 2
         );
 
-        p.z = THREE.MathUtils.clamp(
+        p.z = clamp(
 
             p.z + (
                 -x * Math.sin(yaw)
@@ -1106,16 +2467,16 @@ const speed = sprint ? 11 : 5.5;
             HALF - 2
         );
 
-        const floor = Math.max(
-            -0.3,
-            ground(p.x, p.z)
-        ) + 1.75;
+        const floor =
+            Math.max(
+                -0.3,
+                ground(p.x, p.z)
+            ) + EYE_HEIGHT;
 
-        vy -= 18 * dt;
+        // Игрок следует поверхности холма,
+        // пока находится на земле.
 
-        p.y += vy * dt;
-
-        if (p.y <= floor) {
+        if (wasGrounded && vy <= 0) {
 
             p.y = floor;
 
@@ -1125,7 +2486,24 @@ const speed = sprint ? 11 : 5.5;
 
         } else {
 
-            grounded = false;
+            // Физика прыжка и падения.
+
+            vy -= 18 * dt;
+
+            p.y += vy * dt;
+
+            if (p.y <= floor) {
+
+                p.y = floor;
+
+                vy = 0;
+
+                grounded = true;
+
+            } else {
+
+                grounded = false;
+            }
         }
 
         camera.rotation.set(
@@ -1135,67 +2513,100 @@ const speed = sprint ? 11 : 5.5;
             'YXZ'
         );
 
-        // ОБНОВЛЕНИЕ МИНИ-КАРТЫ
+        // Небольшое движение предмета в руке.
+
+        const moving =
+            Math.abs(x) + Math.abs(z) > 0.1;
+
+        heldGroup.position.y =
+            -0.34 +
+            (
+                moving && grounded
+                    ? Math.sin(
+                        t * (sprint ? 0.014 : 0.009)
+                    ) * 0.025
+                    : 0
+            );
+
+        /* ОБНОВЛЕНИЕ МИНИ-КАРТЫ */
 
         ctx.drawImage(mapBase, 0, 0);
 
-        ctx.fillStyle = '#fff';
+        ctx.save();
+
+        ctx.translate(
+            (p.x / SIZE + 0.5) * 160,
+            (p.z / SIZE + 0.5) * 160
+        );
+
+        ctx.rotate(-yaw);
+
+        ctx.fillStyle = '#ffffff';
 
         ctx.beginPath();
 
-        ctx.arc(
-            (p.x / SIZE + 0.5) * 160,
-            (p.z / SIZE + 0.5) * 160,
-            3,
-            0,
-            Math.PI * 2
-        );
+        ctx.moveTo(0, -5);
+        ctx.lineTo(3.5, 4);
+        ctx.lineTo(-3.5, 4);
+
+        ctx.closePath();
 
         ctx.fill();
 
-    } else {
+        ctx.restore();
 
-        // ДВИЖЕНИЕ КАМЕРЫ В ГЛАВНОМ МЕНЮ
+    } else if (!playing) {
+
+        // Камера главного меню.
 
         camera.position.set(
+
             Math.sin(t * 0.000035) * 4400,
+
             1000,
+
             Math.cos(t * 0.000035) * 4400
         );
 
-        camera.lookAt(0, 0, 0);
+        camera.lookAt(
+            0,
+            0,
+            0
+        );
     }
 
-    renderer.render(scene, camera);
+    heldGroup.visible =
+        playing && !inventoryOpen;
+
+    renderer.render(
+        scene,
+        camera
+    );
 }
 
 requestAnimationFrame(frame);
 
-// АДАПТАЦИЯ ПОД РАЗМЕР ЭКРАНА
+/* АДАПТАЦИЯ ЭКРАНА */
 
-window.addEventListener('resize', () => {
+window.addEventListener(
+    'resize',
+    () => {
 
-    camera.aspect = innerWidth / innerHeight;
+        camera.aspect =
+            innerWidth / innerHeight;
 
-    camera.updateProjectionMatrix();
+        camera.updateProjectionMatrix();
 
-    renderer.setSize(innerWidth, innerHeight);
-});
+        renderer.setSize(
+            innerWidth,
+            innerHeight
+        );
 
-$('connect').addEventListener('click', () => {
-
-    camera.position.set(
-        0,
-        ground(0, 0) + 1.75,
-        0
-    );
-
-    yaw = 0;
-    pitch = 0;
-    vy = 0;
-
-    grounded = true;
-});
+        if (inventoryOpen) {
+            resizeCharacter();
+        }
+    }
+);
 
 </script>
 
