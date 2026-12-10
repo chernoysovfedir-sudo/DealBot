@@ -1582,5 +1582,276 @@ window.addEventListener('resize',()=>{
 });
 
 </script>
+ /* БОЛЬШАЯ КАРТА ОСТРОВА */
+
+let bigMapOpen = false;
+
+const bigMapStyle = document.createElement('style');
+
+bigMapStyle.textContent = `
+#bigMapOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: #101719c9;
+    backdrop-filter: blur(5px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+#bigMapCanvas {
+    width: min(82vw, 78vh);
+    height: min(82vw, 78vh);
+    border: 3px solid #909784;
+    box-shadow: 0 0 25px #0009;
+}
+
+#bigMapClose {
+    position: absolute;
+    right: 20px;
+    top: 15px;
+    font-size: 40px;
+    background: transparent;
+    border: none;
+}
+
+#bigMapTitle {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+#bigMapCoords {
+    margin-top: 8px;
+    color: #ddd;
+    font-size: 13px;
+}
+
+#map {
+    pointer-events: auto;
+    cursor: pointer;
+}
+`;
+
+document.head.appendChild(bigMapStyle);
+
+const bigMapOverlay = document.createElement('div');
+
+bigMapOverlay.id = 'bigMapOverlay';
+bigMapOverlay.className = 'hidden';
+
+bigMapOverlay.innerHTML = `
+    <button id="bigMapClose">×</button>
+
+    <div id="bigMapTitle">
+        КАРТА ОСТРОВА
+    </div>
+
+    <canvas id="bigMapCanvas"
+            width="800"
+            height="800">
+    </canvas>
+
+    <div id="bigMapCoords"></div>
+`;
+
+document.body.appendChild(bigMapOverlay);
+
+const bigMapCanvas = $('bigMapCanvas');
+const bigCtx = bigMapCanvas.getContext('2d');
+
+function drawBigMap() {
+
+    const s = bigMapCanvas.width;
+
+    bigCtx.clearRect(0, 0, s, s);
+
+    // Карта текущего острова.
+
+    bigCtx.drawImage(mapBase, 0, 0, s, s);
+
+    // Координатная сетка.
+
+    const cells = 10;
+    const cellSize = s / cells;
+
+    bigCtx.strokeStyle = '#ffffff33';
+    bigCtx.lineWidth = 1;
+
+    for (let i = 0; i <= cells; i++) {
+
+        bigCtx.beginPath();
+
+        bigCtx.moveTo(i * cellSize, 0);
+        bigCtx.lineTo(i * cellSize, s);
+
+        bigCtx.moveTo(0, i * cellSize);
+        bigCtx.lineTo(s, i * cellSize);
+
+        bigCtx.stroke();
+    }
+
+    // Буквы и цифры.
+
+    bigCtx.font = 'bold 16px Arial';
+    bigCtx.fillStyle = '#ffffff';
+    bigCtx.textAlign = 'center';
+
+    for (let i = 0; i < cells; i++) {
+
+        bigCtx.fillText(
+            String.fromCharCode(65 + i),
+            i * cellSize + cellSize / 2,
+            20
+        );
+
+        bigCtx.fillText(
+            i + 1,
+            15,
+            i * cellSize + cellSize / 2
+        );
+    }
+
+    // Местоположение игрока.
+
+    const p = camera.position;
+
+    const px = (p.x / SIZE + 0.5) * s;
+    const pz = (p.z / SIZE + 0.5) * s;
+
+    bigCtx.save();
+
+    bigCtx.translate(px, pz);
+    bigCtx.rotate(-yaw);
+
+    bigCtx.beginPath();
+    bigCtx.arc(0, 0, 15, 0, Math.PI * 2);
+    bigCtx.fillStyle = '#ffffff33';
+    bigCtx.fill();
+
+    // Стрелка направления игрока.
+
+    bigCtx.beginPath();
+
+    bigCtx.moveTo(0, -13);
+    bigCtx.lineTo(9, 10);
+    bigCtx.lineTo(0, 5);
+    bigCtx.lineTo(-9, 10);
+
+    bigCtx.closePath();
+
+    bigCtx.fillStyle = '#ffffff';
+    bigCtx.fill();
+
+    bigCtx.strokeStyle = '#222222';
+    bigCtx.lineWidth = 2;
+    bigCtx.stroke();
+
+    bigCtx.restore();
+
+    bigCtx.font = 'bold 14px Arial';
+    bigCtx.fillStyle = '#ffffff';
+
+    bigCtx.fillText(
+        'ВЫ',
+        px,
+        pz + 30
+    );
+
+    // Текущий квадрат карты.
+
+    const col = clamp(
+        Math.floor(px / cellSize), 0, 9
+    );
+
+    const row = clamp(
+        Math.floor(pz / cellSize), 0, 9
+    );
+
+    $('bigMapCoords').textContent =
+        'Квадрат: ' +
+        String.fromCharCode(65 + col) +
+        (row + 1) +
+        ' | X: ' + Math.round(p.x) +
+        ' | Z: ' + Math.round(p.z);
+}
+
+/* ОТКРЫТИЕ КАРТЫ */
+
+function openBigMap() {
+
+    if (!playing || inventoryOpen) return;
+
+    bigMapOpen = true;
+    inventoryOpen = true;
+
+    resetControls();
+
+    show('hud', false);
+    show('bigMapOverlay', true);
+
+    if (document.pointerLockElement) {
+        document.exitPointerLock();
+    }
+
+    drawBigMap();
+}
+
+/* ЗАКРЫТИЕ КАРТЫ */
+
+function closeBigMap() {
+
+    if (!bigMapOpen) return;
+
+    bigMapOpen = false;
+    inventoryOpen = false;
+
+    show('bigMapOverlay', false);
+    show('hud', true);
+
+    lockMouse();
+}
+
+/* КНОПКИ */
+
+$('map').onclick = openBigMap;
+
+$('bigMapClose').onclick = closeBigMap;
+
+document.addEventListener('keydown', e => {
+
+    if (!playing) return;
+
+    if (bigMapOpen) {
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        if (
+            !e.repeat &&
+            (e.code === 'KeyM' ||
+             e.code === 'Escape')
+        ) {
+            closeBigMap();
+        }
+
+        return;
+    }
+
+    if (e.code === 'KeyM') {
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        if (!e.repeat) {
+            openBigMap();
+        }
+    }
+
+}, true);
+
+/* КОНЕЦ БОЛЬШОЙ КАРТЫ */
 </body>
 </html>
