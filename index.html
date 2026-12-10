@@ -5898,6 +5898,2640 @@ setInterval(()=>{
 }
 
 boot().catch(reportError);
+ /* =========================================
+   ISLAND SURVIVAL V10
+   ЖИВОТНЫЕ, ЛУК, РЕСУРСЫ, НОВЫЙ КРАФТ
+========================================= */
+
+const V10 = {
+ bearCount:500,
+ wolfCount:350,
+ deerCount:300,
+ plantCount:1200,
+
+ bearHealth:100,
+ wolfHealth:100,
+ deerHealth:100,
+
+ bearDamage:25,
+ wolfDamage:15,
+
+ bearSpeed:16.5,
+ wolfSpeed:22,
+ deerSpeed:13,
+
+ bearDetection:65,
+ wolfDetection:85,
+ deerDetection:35,
+
+ respawnTime:300000,
+ animalDrawDistance:180,
+ plantDrawDistance:100,
+
+ bowCooldown:900,
+ bowRange:90,
+ seedChance:.05
+};
+
+/* НАЗВАНИЯ НОВЫХ ПРЕДМЕТОВ */
+
+Object.assign(NAMES,{
+ fat:'Животный жир',
+ leather:'Кожа',
+ cloth:'Ткань',
+ meat:'Мясо',
+ fiberSeed:'Семечко',
+ bow:'Деревянный лук',
+ arrow:'Стрелы'
+});
+
+/* НОВЫЕ РЕЦЕПТЫ */
+
+Object.assign(RECIPES,{
+ bow:{
+  name:'Деревянный лук',
+  description:'Игровой лук для охоты на животных.',
+  costs:{
+   wood:50,
+   cloth:20
+  },
+  time:5000,
+  output:1
+ },
+
+ arrow:{
+  name:'Стрелы',
+  description:'Создаёт 5 игровых стрел.',
+  costs:{
+   wood:5,
+   rock:2
+  },
+  time:2000,
+  output:5
+ }
+});
+
+/* ИСПРАВЛЕНИЕ РАЗМЕРОВ ПРЕДМЕТОВ */
+
+const v10OldItemModel=itemModel;
+const v10OldStackLimit=stackLimit;
+
+stackLimit=function(id){
+
+ if(id==='bow')return 1;
+
+ if(id==='arrow')return 1000;
+
+ return v10OldStackLimit(id);
+};
+
+/* МАТЕРИАЛЫ */
+
+const v10Material=color=>
+ new THREE.MeshStandardMaterial({
+  color,
+  roughness:.95
+ });
+
+const fatMat=v10Material(0xe9d6a1);
+const leatherMat=v10Material(0x69503a);
+const clothMat=v10Material(0xc1b185);
+const meatMat=v10Material(0x9b4836);
+const seedMat=v10Material(0x665538);
+
+const bowWoodMat=new THREE.MeshStandardMaterial({
+ map:toolWoodMaterial.map,
+ color:0xc3a67d,
+ roughness:.92
+});
+
+const bowStringMat=v10Material(0x514b40);
+const bowGripMat=v10Material(0x68594a);
+
+const furBear=new THREE.MeshStandardMaterial({
+ map:weathered(
+  '#594638',
+  ['#665342','#493b32','#79604b']
+ ),
+ roughness:1
+});
+
+const furWolf=new THREE.MeshStandardMaterial({
+ map:weathered(
+  '#858783',
+  ['#686c69','#a0a29b','#777a75']
+ ),
+ roughness:1
+});
+
+const furDeer=new THREE.MeshStandardMaterial({
+ map:weathered(
+  '#98714b',
+  ['#b18b61','#805f42','#ab8052']
+ ),
+ roughness:1
+});
+
+const furLight=v10Material(0xb5ad98);
+const muzzleMat=v10Material(0x393832);
+const eyeMat=v10Material(0x282923);
+const hoofMat=v10Material(0x4e4238);
+const antlerMat=v10Material(0xa39576);
+
+const plantStemMat=v10Material(0x55713b);
+const plantLeafMat=v10Material(0x638443);
+const plantLightMat=v10Material(0x829e50);
+
+/* ОБЩИЕ ГЕОМЕТРИИ */
+
+const v10Sphere=new THREE.SphereGeometry(
+ 1,14,10
+);
+
+const v10SmallSphere=new THREE.SphereGeometry(
+ 1,10,7
+);
+
+const v10Cylinder=new THREE.CylinderGeometry(
+ 1,1,1,10
+);
+
+const v10Cone=new THREE.ConeGeometry(
+ 1,1,8
+);
+
+function v10Oval(
+ group,mat,
+ x,y,z,
+ sx,sy,sz
+){
+
+ const mesh=new THREE.Mesh(
+  v10Sphere,mat
+ );
+
+ mesh.position.set(x,y,z);
+ mesh.scale.set(sx,sy,sz);
+
+ group.add(mesh);
+
+ return mesh;
+}
+
+function v10Segment(
+ group,mat,
+ start,end,radius
+){
+
+ const a=new THREE.Vector3(...start);
+ const b=new THREE.Vector3(...end);
+
+ const delta=b.clone().sub(a);
+
+ const mesh=new THREE.Mesh(
+  v10Cylinder,mat
+ );
+
+ mesh.position.copy(
+  a.clone().add(b).multiplyScalar(.5)
+ );
+
+ mesh.scale.set(
+  radius,
+  delta.length(),
+  radius
+ );
+
+ mesh.quaternion.setFromUnitVectors(
+  new THREE.Vector3(0,1,0),
+  delta.normalize()
+ );
+
+ group.add(mesh);
+
+ return mesh;
+}
+
+/* =========================================
+   МОДЕЛИ НОВЫХ ПРЕДМЕТОВ
+========================================= */
+
+function createFatModel(){
+
+ const g=new THREE.Group();
+
+ const r=rng(8162);
+
+ v10Oval(
+  g,leatherMat,
+  0,-.06,0,
+  .25,.055,.18
+ );
+
+ for(let i=0;i<12;i++){
+
+  v10Oval(
+   g,fatMat,
+   (r()-.5)*.35,
+   r()*.10,
+   (r()-.5)*.23,
+
+   .055+r()*.065,
+   .05+r()*.07,
+   .05+r()*.055
+  );
+ }
+
+ return g;
+}
+
+function createLeatherModel(){
+
+ const g=new THREE.Group();
+
+ const shape=new THREE.Shape();
+
+ shape.moveTo(-.24,.08);
+ shape.lineTo(-.17,.24);
+ shape.lineTo(.03,.13);
+ shape.lineTo(.23,.19);
+ shape.lineTo(.17,-.03);
+ shape.lineTo(.25,-.19);
+ shape.lineTo(.02,-.14);
+ shape.lineTo(-.19,-.23);
+ shape.lineTo(-.15,-.04);
+ shape.closePath();
+
+ const geo=new THREE.ExtrudeGeometry(
+  shape,{
+   depth:.018,
+   bevelEnabled:false
+  }
+ );
+
+ const mesh=new THREE.Mesh(
+  geo,leatherMat
+ );
+
+ mesh.rotation.x=-.5;
+
+ g.add(mesh);
+
+ return g;
+}
+
+function createClothModel(){
+
+ const g=new THREE.Group();
+
+ for(let i=0;i<4;i++){
+
+  const geo=new THREE.BoxGeometry(
+   .20,.025,.32
+  );
+
+  const mesh=new THREE.Mesh(
+   geo,clothMat
+  );
+
+  mesh.position.set(
+   (i-1.5)*.055,
+   i*.022,
+   i*.025
+  );
+
+  mesh.rotation.y=i*.18;
+  mesh.rotation.z=-.10+i*.06;
+
+  g.add(mesh);
+ }
+
+ return g;
+}
+
+function createMeatModel(){
+
+ const g=new THREE.Group();
+
+ v10Oval(
+  g,meatMat,
+  0,0,0,
+  .23,.10,.16
+ );
+
+ v10Oval(
+  g,fatMat,
+  -.03,.06,-.05,
+  .18,.025,.08
+ );
+
+ return g;
+}
+
+function createSeedModel(){
+
+ const g=new THREE.Group();
+
+ for(let i=0;i<5;i++){
+
+  const mesh=new THREE.Mesh(
+   v10SmallSphere,seedMat
+  );
+
+  mesh.position.set(
+   Math.cos(i*2.4)*.09,
+   0,
+   Math.sin(i*2.4)*.09
+  );
+
+  mesh.scale.set(
+   .035,.024,.048
+  );
+
+  g.add(mesh);
+ }
+
+ return g;
+}
+
+/* СТИЛИЗОВАННАЯ ИГРОВАЯ МОДЕЛЬ ЛУКА */
+
+const bowCurve=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(0,-.62,.17),
+ new THREE.Vector3(0,-.43,-.03),
+ new THREE.Vector3(0,-.21,-.12),
+ new THREE.Vector3(0,0,-.15),
+ new THREE.Vector3(0,.21,-.12),
+ new THREE.Vector3(0,.43,-.03),
+ new THREE.Vector3(0,.62,.17)
+]);
+
+const bowGeometry=new THREE.TubeGeometry(
+ bowCurve,32,.029,8,false
+);
+
+function createBowModel(){
+
+ const g=new THREE.Group();
+
+ const wood=new THREE.Mesh(
+  bowGeometry,bowWoodMat
+ );
+
+ g.add(wood);
+
+ v10Segment(
+  g,bowStringMat,
+  [0,-.62,.17],
+  [0,.62,.17],
+  .006
+ );
+
+ v10Segment(
+  g,bowGripMat,
+  [0,-.095,-.15],
+  [0,.095,-.15],
+  .040
+ );
+
+ return g;
+}
+
+function createArrowModel(){
+
+ const g=new THREE.Group();
+
+ v10Segment(
+  g,bowWoodMat,
+  [0,-.31,0],
+  [0,.27,0],
+  .012
+ );
+
+ const tip=new THREE.Mesh(
+  v10Cone,materials.starter
+ );
+
+ tip.position.y=.29;
+ tip.scale.set(.036,.09,.036);
+
+ g.add(tip);
+
+ for(let i=0;i<3;i++){
+
+  const feather=new THREE.Mesh(
+   new THREE.BoxGeometry(
+    .045,.10,.008
+   ),
+   clothMat
+  );
+
+  feather.position.y=-.23;
+  feather.rotation.y=i*Math.PI*2/3;
+
+  g.add(feather);
+ }
+
+ return g;
+}
+
+/* ПОДКЛЮЧЕНИЕ НОВЫХ МОДЕЛЕЙ */
+
+itemModel=function(id){
+
+ switch(id){
+
+  case 'fat':
+   return createFatModel();
+
+  case 'leather':
+   return createLeatherModel();
+
+  case 'cloth':
+   return createClothModel();
+
+  case 'meat':
+   return createMeatModel();
+
+  case 'fiberSeed':
+   return createSeedModel();
+
+  case 'bow':
+   return createBowModel();
+
+  case 'arrow':
+   return createArrowModel();
+
+  default:
+   return v10OldItemModel(id);
+ }
+};
+
+/* =========================================
+   ИСПРАВЛЕНИЕ РУК И ИНСТРУМЕНТОВ
+========================================= */
+
+updateHeld=function(){
+
+ held.clear();
+
+ const item=hotbar[selected];
+
+ if(!item)return;
+
+ const id=item.id;
+ const model=itemModel(id);
+
+ const tool=
+  id==='stoneAxe'||
+  id==='stonePickaxe';
+
+ if(tool){
+
+  model.scale.setScalar(.85);
+
+  // Дополнительный поворот на 180°.
+
+  model.rotation.set(
+   -.12,
+   Math.PI*1.5,
+   -.10
+  );
+
+  model.position.set(
+   .01,.03,0
+  );
+
+ }else if(id==='bow'){
+
+  model.scale.setScalar(.78);
+
+  model.rotation.set(
+   -.10,-.15,-.78
+  );
+
+  model.position.set(
+   .02,.08,-.04
+  );
+
+ }else if(id==='starter'){
+
+  // Исправление огромного стартового камня.
+
+  model.scale.setScalar(.19);
+
+  model.rotation.set(
+   .30,.50,-.20
+  );
+
+  model.position.set(
+   0,.02,0
+  );
+
+ }else{
+
+  // Сохраняем исходный размер модели.
+
+  model.scale.multiplyScalar(.78);
+
+  model.rotation.set(
+   .25,.45,-.15
+  );
+ }
+
+ held.add(model);
+
+ const palm=new THREE.Mesh(
+  handGeo,handMaterial
+ );
+
+ palm.scale.set(
+  .80,1.15,.70
+ );
+
+ palm.position.set(
+  .045,-.19,.045
+ );
+
+ held.add(palm);
+
+ if(tool||id==='bow'){
+
+  for(let i=0;i<4;i++){
+
+   const finger=new THREE.Mesh(
+    fingerGeo,handMaterial
+   );
+
+   finger.scale.set(
+    1.7,.75,1
+   );
+
+   finger.position.set(
+    -.025,
+    -.145-i*.041,
+    .063
+   );
+
+   finger.rotation.z=-.20;
+
+   held.add(finger);
+  }
+
+  const thumb=new THREE.Mesh(
+   fingerGeo,handMaterial
+  );
+
+  thumb.scale.set(
+   1.8,.8,.9
+  );
+
+  thumb.position.set(
+   .015,-.10,.08
+  );
+
+  thumb.rotation.z=.55;
+
+  held.add(thumb);
+ }
+
+ const arm=new THREE.Mesh(
+  armGeo,handMaterial
+ );
+
+ arm.position.set(
+  .12,-.32,.14
+ );
+
+ arm.rotation.set(
+  -.55,0,.32
+ );
+
+ held.add(arm);
+};
+
+/* =========================================
+   МОДЕЛИ ЖИВОТНЫХ
+========================================= */
+
+function animalLeg(
+ group,mat,
+ x,y,z,length,width
+){
+
+ const pivot=new THREE.Group();
+
+ pivot.position.set(x,y,z);
+
+ group.add(pivot);
+
+ v10Oval(
+  pivot,mat,
+  0,-length*.25,0,
+  width,length*.37,width
+ );
+
+ v10Oval(
+  pivot,mat,
+  0,-length*.70,0,
+  width*.65,
+  length*.31,
+  width*.65
+ );
+
+ v10Oval(
+  pivot,hoofMat,
+  0,-length*.96,.025,
+  width*.90,
+  width*.60,
+  width*1.1
+ );
+
+ return pivot;
+}
+
+function animalEye(group,x,y,z){
+
+ v10Oval(
+  group,eyeMat,
+  x,y,z,
+  .037,.038,.031
+ );
+}
+
+/* МЕДВЕДЬ */
+
+function createBear(){
+
+ const g=new THREE.Group();
+
+ const legs=[];
+
+ // Корпус.
+
+ v10Oval(
+  g,furBear,
+  0,1.15,-.12,
+  .61,.59,1.02
+ );
+
+ // Плечи.
+
+ v10Oval(
+  g,furBear,
+  0,1.35,.47,
+  .59,.65,.62
+ );
+
+ // Задняя часть.
+
+ v10Oval(
+  g,furBear,
+  0,1.13,-.82,
+  .53,.50,.48
+ );
+
+ // Голова.
+
+ v10Oval(
+  g,furBear,
+  0,1.53,1.02,
+  .38,.37,.41
+ );
+
+ // Морда.
+
+ v10Oval(
+  g,furLight,
+  0,1.39,1.32,
+  .24,.18,.27
+ );
+
+ v10Oval(
+  g,muzzleMat,
+  0,1.48,1.53,
+  .13,.082,.085
+ );
+
+ for(const s of [-1,1]){
+
+  v10Oval(
+   g,furBear,
+   s*.28,1.86,.94,
+   .15,.16,.10
+  );
+
+  animalEye(
+   g,s*.23,1.61,1.31
+  );
+
+  legs.push(
+   animalLeg(
+    g,furBear,
+    s*.39,.95,.52,
+    .85,.20
+   )
+  );
+
+  legs.push(
+   animalLeg(
+    g,furBear,
+    s*.37,.91,-.70,
+    .82,.20
+   )
+  );
+ }
+
+ v10Oval(
+  g,furBear,
+  0,1.15,-1.27,
+  .15,.14,.18
+ );
+
+ g.userData.legs=legs;
+
+ return g;
+}
+
+/* ВОЛК */
+
+function createWolf(){
+
+ const g=new THREE.Group();
+ const legs=[];
+
+ v10Oval(
+  g,furWolf,
+  0,.91,0,
+  .28,.34,.76
+ );
+
+ v10Oval(
+  g,furLight,
+  0,.77,.35,
+  .24,.24,.44
+ );
+
+ v10Oval(
+  g,furWolf,
+  0,1.08,.52,
+  .28,.36,.34
+ );
+
+ v10Oval(
+  g,furWolf,
+  0,1.27,.76,
+  .24,.24,.30
+ );
+
+ v10Oval(
+  g,furLight,
+  0,1.16,1.03,
+  .15,.13,.26
+ );
+
+ v10Oval(
+  g,muzzleMat,
+  0,1.20,1.23,
+  .087,.073,.08
+ );
+
+ for(const s of [-1,1]){
+
+  const ear=new THREE.Mesh(
+   v10Cone,furWolf
+  );
+
+  ear.position.set(
+   s*.14,1.57,.70
+  );
+
+  ear.scale.set(
+   .11,.30,.09
+  );
+
+  ear.rotation.z=s*-.12;
+
+  g.add(ear);
+
+  animalEye(
+   g,s*.16,1.32,.98
+  );
+
+  legs.push(
+   animalLeg(
+    g,furWolf,
+    s*.18,.77,.44,
+    .70,.095
+   )
+  );
+
+  legs.push(
+   animalLeg(
+    g,furWolf,
+    s*.18,.77,-.49,
+    .70,.11
+   )
+  );
+ }
+
+ const tail=v10Oval(
+  g,furWolf,
+  0,.86,-.99,
+  .115,.12,.44
+ );
+
+ tail.rotation.x=-.45;
+
+ g.userData.legs=legs;
+
+ return g;
+}
+
+/* ОЛЕНЬ */
+
+function createDeer(){
+
+ const g=new THREE.Group();
+ const legs=[];
+
+ v10Oval(
+  g,furDeer,
+  0,1.28,0,
+  .33,.39,.76
+ );
+
+ v10Oval(
+  g,furLight,
+  0,1.12,.05,
+  .27,.19,.62
+ );
+
+ const neck=v10Oval(
+  g,furDeer,
+  0,1.62,.51,
+  .19,.52,.21
+ );
+
+ neck.rotation.x=.42;
+
+ v10Oval(
+  g,furDeer,
+  0,1.99,.74,
+  .21,.24,.30
+ );
+
+ v10Oval(
+  g,furDeer,
+  0,1.91,.98,
+  .13,.14,.24
+ );
+
+ v10Oval(
+  g,muzzleMat,
+  0,1.92,1.15,
+  .08,.07,.08
+ );
+
+ for(const s of [-1,1]){
+
+  const ear=v10Oval(
+   g,furDeer,
+   s*.23,2.14,.65,
+   .20,.075,.075
+  );
+
+  ear.rotation.z=s*.38;
+
+  animalEye(
+   g,s*.17,2.03,.91
+  );
+
+  legs.push(
+   animalLeg(
+    g,furDeer,
+    s*.21,1.06,.48,
+    1,.075
+   )
+  );
+
+  legs.push(
+   animalLeg(
+    g,furDeer,
+    s*.23,1.06,-.50,
+    1,.095
+   )
+  );
+
+  v10Segment(
+   g,antlerMat,
+   [s*.12,2.15,.66],
+   [s*.31,2.55,.49],
+   .027
+  );
+
+  v10Segment(
+   g,antlerMat,
+   [s*.31,2.55,.49],
+   [s*.39,2.80,.42],
+   .020
+  );
+
+  v10Segment(
+   g,antlerMat,
+   [s*.24,2.40,.55],
+   [s*.37,2.57,.77],
+   .018
+  );
+ }
+
+ v10Oval(
+  g,furLight,
+  0,1.30,-.78,
+  .15,.17,.18
+ );
+
+ g.userData.legs=legs;
+
+ return g;
+}
+
+/* =========================================
+   ХАРАКТЕРИСТИКИ ЖИВОТНЫХ
+========================================= */
+
+const ANIMAL_TYPES={
+ bear:{
+  name:'Медведь',
+  hp:V10.bearHealth,
+  damage:V10.bearDamage,
+  speed:V10.bearSpeed,
+  detection:V10.bearDetection,
+  radius:1.2,
+  height:1.15,
+  cooldown:1600,
+  loot:{
+   fat:20,
+   leather:20,
+   cloth:10,
+   meat:10
+  }
+ },
+
+ wolf:{
+  name:'Волк',
+  hp:V10.wolfHealth,
+  damage:V10.wolfDamage,
+  speed:V10.wolfSpeed,
+  detection:V10.wolfDetection,
+  radius:.85,
+  height:.90,
+  cooldown:1300,
+  loot:{
+   fat:10,
+   leather:10,
+   cloth:5,
+   meat:5
+  }
+ },
+
+ deer:{
+  name:'Олень',
+  hp:V10.deerHealth,
+  damage:0,
+  speed:V10.deerSpeed,
+  detection:V10.deerDetection,
+  radius:.85,
+  height:1.35,
+  cooldown:0,
+  loot:{
+   fat:10,
+   leather:10,
+   cloth:5,
+   meat:5
+  }
+ }
+};
+
+const animals=[];
+const wolfPacks=[];
+const fiberPlants=[];
+
+let v10WorldVersion=null;
+let v10LastTick=performance.now();
+let v10LastShot=-Infinity;
+let v10DefeatedAnimals=0;
+
+const V10_SAVE_KEY=
+ 'island_survival_v10_wildlife';
+
+/* СЛУЧАЙНЫЕ ТОЧКИ СПАВНА */
+
+function wildlifePosition(random=Math.random){
+
+ for(let i=0;i<3000;i++){
+
+  const x=(random()-.5)*SIZE;
+  const z=(random()-.5)*SIZE;
+
+  if(coast(x,z)<210)continue;
+  if(siteAt(x,z))continue;
+  if(nearRoad(x,z,25))continue;
+
+  if(
+   nearby(x,z).some(r=>
+    Math.hypot(r.x-x,r.z-z)<4
+   )
+  )continue;
+
+  return{
+   x,z,
+   y:ground(x,z)
+  };
+ }
+
+ return{
+  x:0,
+  z:0,
+  y:ground(0,0)
+ };
+}
+
+function createAnimalData(
+ type,position,pack=-1
+){
+
+ return{
+  id:animals.length,
+  type,
+  pack,
+
+  x:position.x,
+  y:position.y,
+  z:position.z,
+
+  hp:ANIMAL_TYPES[type].hp,
+
+  angle:Math.random()*Math.PI*2,
+
+  alive:true,
+  respawnAt:0,
+  lastHit:0,
+  nextThink:0,
+
+  walkAngle:Math.random()*Math.PI*2,
+
+  alertUntil:0,
+  model:null,
+  moving:false
+ };
+}
+
+function makeAnimalVisual(animal){
+
+ if(animal.model)return;
+
+ let model;
+
+ if(animal.type==='bear'){
+
+  model=createBear();
+
+ }else if(animal.type==='wolf'){
+
+  model=createWolf();
+
+ }else{
+
+  model=createDeer();
+ }
+
+ model.position.set(
+  animal.x,
+  animal.y,
+  animal.z
+ );
+
+ model.rotation.y=animal.angle;
+
+ scene.add(model);
+
+ animal.model=model;
+}
+
+function hideAnimalVisual(animal){
+
+ if(!animal.model)return;
+
+ scene.remove(animal.model);
+
+ animal.model=null;
+}
+
+/* =========================================
+   КУСТЫ ДЛЯ СБОРА ТКАНИ
+========================================= */
+
+function createFiberPlant(){
+
+ const g=new THREE.Group();
+
+ v10Segment(
+  g,plantStemMat,
+  [0,0,0],
+  [0,.80,0],
+  .018
+ );
+
+ for(let level=0;level<4;level++){
+
+  const y=.20+level*.16;
+
+  for(let j=0;j<5;j++){
+
+   const angle=
+    j*Math.PI*2/5+
+    level*.60;
+
+   const leaf=new THREE.Mesh(
+    v10Sphere,
+
+    level%2
+     ?plantLeafMat
+     :plantLightMat
+   );
+
+   leaf.position.set(
+    Math.sin(angle)*.14,
+    y,
+    Math.cos(angle)*.14
+   );
+
+   leaf.scale.set(
+    .06,.018,.18
+   );
+
+   leaf.rotation.y=angle;
+   leaf.rotation.x=-.35;
+
+   g.add(leaf);
+  }
+ }
+
+ return g;
+}
+
+function showPlant(plant){
+
+ if(plant.model)return;
+
+ plant.model=createFiberPlant();
+
+ plant.model.position.set(
+  plant.x,plant.y,plant.z
+ );
+
+ scene.add(plant.model);
+}
+
+function hidePlant(plant){
+
+ if(!plant.model)return;
+
+ scene.remove(plant.model);
+
+ plant.model=null;
+}
+
+/* =========================================
+   ГЕНЕРАЦИЯ ЖИВОТНЫХ
+========================================= */
+
+function clearWildlife(){
+
+ for(const animal of animals){
+
+  hideAnimalVisual(animal);
+ }
+
+ for(const plant of fiberPlants){
+
+  hidePlant(plant);
+ }
+
+ animals.length=0;
+ wolfPacks.length=0;
+ fiberPlants.length=0;
+}
+
+function buildWildlife(){
+
+ clearWildlife();
+
+ const random=rng(
+  (Number(seed)+819637)>>>0
+ );
+
+ /* 500 МЕДВЕДЕЙ */
+
+ for(let i=0;i<V10.bearCount;i++){
+
+  animals.push(
+   createAnimalData(
+    'bear',
+    wildlifePosition(random)
+   )
+  );
+ }
+
+ /* 350 ВОЛКОВ В СТАЯХ ПО 2–3 */
+
+ let wolfTotal=0;
+
+ while(wolfTotal<V10.wolfCount){
+
+  const center=wildlifePosition(random);
+
+  let size=random()<.5?2:3;
+
+  const remaining=
+   V10.wolfCount-wolfTotal;
+
+  if(remaining<=3){
+
+   size=remaining;
+
+  }else if(remaining-size===1){
+
+   size=2;
+  }
+
+  const pack={
+   id:wolfPacks.length,
+   members:[],
+   angle:random()*Math.PI*2,
+   nextThink:0
+  };
+
+  wolfPacks.push(pack);
+
+  for(let j=0;j<size;j++){
+
+   const a=j*Math.PI*2/size;
+
+   const x=center.x+Math.cos(a)*2.4;
+   const z=center.z+Math.sin(a)*2.4;
+
+   const animal=createAnimalData(
+    'wolf',
+    {
+     x,
+     z,
+     y:ground(x,z)
+    },
+    pack.id
+   );
+
+   animals.push(animal);
+
+   pack.members.push(animal.id);
+
+   wolfTotal++;
+  }
+ }
+
+ /* 300 ОЛЕНЕЙ */
+
+ for(let i=0;i<V10.deerCount;i++){
+
+  animals.push(
+   createAnimalData(
+    'deer',
+    wildlifePosition(random)
+   )
+  );
+ }
+
+ /* 1200 КУСТОВ */
+
+ for(let i=0;i<V10.plantCount;i++){
+
+  const position=
+   wildlifePosition(random);
+
+  fiberPlants.push({
+   id:i,
+   ...position,
+
+   alive:true,
+   respawnAt:0,
+   model:null
+  });
+ }
+
+ loadWildlife();
+
+ console.log(
+  'V10: животных:',
+  animals.length,
+  'кустов:',
+  fiberPlants.length,
+  'волчьих стай:',
+  wolfPacks.length
+ );
+}
+
+/* =========================================
+   ПЕРЕДВИЖЕНИЕ ЖИВОТНЫХ
+========================================= */
+
+function animalMove(
+ animal,angle,speed,dt
+){
+
+ const oldX=animal.x;
+ const oldZ=animal.z;
+
+ let x=animal.x+
+  Math.sin(angle)*speed*dt;
+
+ let z=animal.z+
+  Math.cos(angle)*speed*dt;
+
+ if(
+  coast(x,z)<160||
+  siteAt(x,z)
+ ){
+
+  animal.walkAngle+=Math.PI*.7;
+
+  return;
+ }
+
+ // Животные не проходят сквозь деревья.
+
+ for(const resource of nearby(x,z)){
+
+  const dx=x-resource.x;
+  const dz=z-resource.z;
+
+  const distance=Math.hypot(dx,dz);
+
+  const radius=isTree(resource)
+   ?resource.scale*.40+.4
+   :resource.scale+.4;
+
+  if(distance>=radius)continue;
+
+  if(distance>.001){
+
+   x=resource.x+dx/distance*radius;
+   z=resource.z+dz/distance*radius;
+
+  }else{
+
+   x=oldX;
+   z=oldZ;
+  }
+ }
+
+ if(
+  coast(x,z)<160||
+  siteAt(x,z)
+ ){
+
+  x=oldX;
+  z=oldZ;
+ }
+
+ animal.x=x;
+ animal.z=z;
+ animal.y=ground(x,z);
+
+ animal.angle=angle;
+
+ animal.moving=
+  Math.hypot(x-oldX,z-oldZ)>.001;
+}
+
+function getPackCenter(pack){
+
+ let x=0,z=0,count=0;
+
+ for(const id of pack.members){
+
+  const animal=animals[id];
+
+  if(!animal?.alive)continue;
+
+  x+=animal.x;
+  z+=animal.z;
+  count++;
+ }
+
+ if(!count)return null;
+
+ return{
+  x:x/count,
+  z:z/count
+ };
+}
+
+function updateAnimalAI(animal,dt,now){
+
+ const config=ANIMAL_TYPES[animal.type];
+
+ const p=camera.position;
+
+ const dx=p.x-animal.x;
+ const dz=p.z-animal.z;
+
+ const distance=Math.hypot(dx,dz);
+
+ const vertical=Math.abs(
+  p.y-EYE-animal.y
+ );
+
+ animal.moving=false;
+
+ const alerted=
+  distance<config.detection||
+  animal.alertUntil>now;
+
+ /* ОЛЕНИ УБЕГАЮТ */
+
+ if(animal.type==='deer'&&alerted){
+
+  animalMove(
+   animal,
+   Math.atan2(-dx,-dz),
+   config.speed,
+   dt
+  );
+
+  return;
+ }
+
+ /* МЕДВЕДИ И ВОЛКИ */
+
+ if(
+  animal.type!=='deer'&&
+  alerted&&
+  vertical<12
+ ){
+
+  if(distance>config.radius+1.1){
+
+   animalMove(
+    animal,
+    Math.atan2(dx,dz),
+    config.speed,
+    dt
+   );
+
+  }else{
+
+   animal.angle=Math.atan2(dx,dz);
+
+   if(
+    vertical<2.5&&
+    now-animal.lastHit>=config.cooldown
+   ){
+
+    animal.lastHit=now;
+
+    damagePlayer(config.damage);
+
+    notice(
+     config.name+
+     ': −'+config.damage+' HP'
+    );
+   }
+  }
+
+  return;
+ }
+
+ /* ВОЛЧЬЯ СТАЯ */
+
+ if(animal.type==='wolf'){
+
+  const pack=wolfPacks[animal.pack];
+
+  if(pack){
+
+   if(now>pack.nextThink){
+
+    pack.nextThink=
+     now+4000+Math.random()*6000;
+
+    pack.angle+=
+     (Math.random()-.5)*1.5;
+   }
+
+   const center=getPackCenter(pack);
+
+   if(center){
+
+    const cx=center.x-animal.x;
+    const cz=center.z-animal.z;
+
+    if(Math.hypot(cx,cz)>5){
+
+     animalMove(
+      animal,
+      Math.atan2(cx,cz),
+      4,
+      dt
+     );
+
+    }else{
+
+     animalMove(
+      animal,
+      pack.angle,
+      2.5,
+      dt
+     );
+    }
+
+    return;
+   }
+  }
+ }
+
+ /* ОБЫЧНАЯ ПРОГУЛКА */
+
+ if(now>animal.nextThink){
+
+  animal.nextThink=
+   now+4000+Math.random()*5000;
+
+  animal.walkAngle+=
+   (Math.random()-.5)*1.8;
+ }
+
+ animalMove(
+  animal,
+  animal.walkAngle,
+
+  animal.type==='bear'
+   ?1.5
+   :2.2,
+
+  dt
+ );
+}
+
+/* =========================================
+   АНИМАЦИЯ ЖИВОТНЫХ
+========================================= */
+
+function animateAnimal(animal,now){
+
+ if(!animal.model)return;
+
+ animal.model.position.set(
+  animal.x,
+  animal.y,
+  animal.z
+ );
+
+ animal.model.rotation.y=
+  animal.angle;
+
+ const legs=
+  animal.model.userData.legs||[];
+
+ const speed=animal.moving
+  ?animal.type==='bear'
+   ?7
+   :10
+  :0;
+
+ const swing=animal.moving
+  ?Math.sin(now/1000*speed)*.45
+  :0;
+
+ legs.forEach((leg,i)=>{
+
+  leg.rotation.x=
+   swing*(i%3===0?1:-1);
+ });
+}
+
+/* =========================================
+   ИГРОВОЙ ЛУТ ЖИВОТНЫХ
+========================================= */
+
+function defeatAnimal(animal){
+
+ if(!animal.alive)return;
+
+ animal.hp=0;
+ animal.alive=false;
+
+ animal.respawnAt=
+  Date.now()+V10.respawnTime;
+
+ hideAnimalVisual(animal);
+
+ const items=Object.entries(
+  ANIMAL_TYPES[animal.type].loot
+ ).map(([id,amount])=>({
+  id,
+  amount
+ }));
+
+ createWorldLoot(
+  items,
+  'bag',
+  animal.x,
+  ground(animal.x,animal.z),
+  animal.z,
+  Date.now()+BAG_LIFETIME
+ );
+
+ v10DefeatedAnimals++;
+
+ notice(
+  ANIMAL_TYPES[animal.type].name+
+  ': лут доступен'
+ );
+
+ saveWildlife();
+ save();
+}
+
+function damageAnimal(animal,amount){
+
+ if(!animal||!animal.alive)return;
+
+ animal.hp=Math.max(
+  0,
+  animal.hp-amount
+ );
+
+ animal.alertUntil=
+  performance.now()+12000;
+
+ if(animal.type==='wolf'){
+
+  const pack=wolfPacks[animal.pack];
+
+  if(pack){
+
+   for(const id of pack.members){
+
+    const member=animals[id];
+
+    if(member?.alive){
+
+     member.alertUntil=
+      performance.now()+12000;
+    }
+   }
+  }
+ }
+
+ if(animal.hp<=0){
+
+  defeatAnimal(animal);
+
+ }else{
+
+  notice(
+   ANIMAL_TYPES[animal.type].name+
+   ' • '+animal.hp+'/100 HP'
+  );
+ }
+
+ saveWildlife();
+}
+
+/* =========================================
+   ВОЗРОЖДЕНИЕ ЖИВОТНЫХ
+========================================= */
+
+function respawnWildlife(){
+
+ const now=Date.now();
+
+ for(const animal of animals){
+
+  if(animal.alive)continue;
+  if(animal.respawnAt>now)continue;
+
+  let position=null;
+
+  if(animal.type==='wolf'){
+
+   const pack=wolfPacks[animal.pack];
+
+   const center=pack
+    ?getPackCenter(pack)
+    :null;
+
+   if(center){
+
+    const a=Math.random()*Math.PI*2;
+
+    const x=center.x+Math.cos(a)*3;
+    const z=center.z+Math.sin(a)*3;
+
+    if(
+     coast(x,z)>170&&
+     !siteAt(x,z)
+    ){
+
+     position={
+      x,z,
+      y:ground(x,z)
+     };
+    }
+   }
+  }
+
+  if(!position){
+
+   position=wildlifePosition();
+  }
+
+  Object.assign(animal,position);
+
+  animal.hp=
+   ANIMAL_TYPES[animal.type].hp;
+
+  animal.alive=true;
+  animal.respawnAt=0;
+  animal.alertUntil=0;
+  animal.lastHit=0;
+ }
+
+ for(const plant of fiberPlants){
+
+  if(plant.alive)continue;
+  if(plant.respawnAt>now)continue;
+
+  Object.assign(
+   plant,
+   wildlifePosition()
+  );
+
+  plant.alive=true;
+  plant.respawnAt=0;
+ }
+}
+
+/* =========================================
+   ПОИСК ЖИВОТНОГО ПОД ПРИЦЕЛОМ
+========================================= */
+
+const v10Ray=new THREE.Ray();
+
+const v10Direction=
+ new THREE.Vector3();
+
+const v10HitPoint=
+ new THREE.Vector3();
+
+const v10AnimalSphere=
+ new THREE.Sphere();
+
+function targetAnimal(range=3.5){
+
+ camera.getWorldDirection(
+  v10Direction
+ );
+
+ v10Ray.set(
+  camera.position,
+  v10Direction
+ );
+
+ let best=null;
+ let bestDistance=range;
+
+ for(const animal of animals){
+
+  if(!animal.alive)continue;
+
+  const config=ANIMAL_TYPES[animal.type];
+
+  if(
+   Math.hypot(
+    animal.x-camera.position.x,
+    animal.z-camera.position.z
+   )>range+3
+  )continue;
+
+  v10AnimalSphere.center.set(
+   animal.x,
+   animal.y+config.height,
+   animal.z
+  );
+
+  v10AnimalSphere.radius=
+   config.radius;
+
+  const hit=v10Ray.intersectSphere(
+   v10AnimalSphere,
+   v10HitPoint
+  );
+
+  if(!hit)continue;
+
+  const distance=hit.distanceTo(
+   camera.position
+  );
+
+  if(distance<bestDistance){
+
+   bestDistance=distance;
+   best=animal;
+  }
+ }
+
+ return best;
+}
+
+/* =========================================
+   ИГРОВАЯ МЕХАНИКА ЛУКА
+========================================= */
+
+function useBow(){
+
+ if(!playing||paused())return;
+
+ if(hotbar[selected]?.id!=='bow')return;
+
+ const now=performance.now();
+
+ if(
+  now-v10LastShot<V10.bowCooldown
+ )return;
+
+ if(countItem('arrow')<=0){
+
+  notice('Нет стрел');
+  return;
+ }
+
+ removeItem('arrow',1);
+
+ v10LastShot=now;
+ swingStart=now;
+
+ const target=targetAnimal(
+  V10.bowRange
+ );
+
+ if(target){
+
+  const damage=
+   target.type==='bear'?6:8;
+
+  damageAnimal(target,damage);
+ }
+
+ renderInventory();
+ save();
+}
+
+/* СОХРАНЯЕМ СТАРУЮ ДОБЫЧУ РЕСУРСОВ */
+
+const v10OldAttack=attack;
+
+attack=function(){
+
+ if(!playing||paused())return;
+
+ const tool=hotbar[selected]?.id;
+
+ if(tool==='bow'){
+
+  useBow();
+  return;
+ }
+
+ v10OldAttack();
+};
+
+/* =========================================
+   СБОР КУСТОВ
+========================================= */
+
+function findFiberPlant(){
+
+ const p=camera.position;
+
+ let best=null;
+ let distance=2.7;
+
+ for(const plant of fiberPlants){
+
+  if(!plant.alive)continue;
+
+  const d=Math.hypot(
+   p.x-plant.x,
+   p.z-plant.z
+  );
+
+  if(
+   Math.abs(p.y-EYE-plant.y)>2
+  )continue;
+
+  if(d<distance){
+
+   best=plant;
+   distance=d;
+  }
+ }
+
+ return best;
+}
+
+function collectFiberPlant(plant){
+
+ if(!plant||!plant.alive)return;
+
+ if(!addItem('cloth',15)){
+
+  notice('Инвентарь заполнен');
+  return;
+ }
+
+ let bonus='';
+
+ if(Math.random()<V10.seedChance){
+
+  if(addItem('fiberSeed',1)){
+
+   bonus=' • +1 семечко';
+  }
+ }
+
+ plant.alive=false;
+
+ plant.respawnAt=
+  Date.now()+V10.respawnTime;
+
+ hidePlant(plant);
+
+ notice(
+  '+15 ткани'+bonus
+ );
+
+ renderInventory();
+
+ saveWildlife();
+ save();
+}
+
+/* ПОДБОР ПРЕДМЕТОВ И РАСТЕНИЙ */
+
+const v10OldInteract=interactLoot;
+
+interactLoot=function(){
+
+ if(!playing||paused())return;
+
+ const loot=findLoot();
+
+ if(loot){
+
+  v10OldInteract();
+  return;
+ }
+
+ const plant=findFiberPlant();
+
+ if(plant){
+
+  collectFiberPlant(plant);
+ }
+};
+
+$('pickup').onclick=()=>interactLoot();
+
+/* =========================================
+   ОБНОВЛЕНИЕ КРАФТА
+========================================= */
+
+updateCraftQueue=function(){
+
+ if(!ready)return;
+
+ let changed=false;
+
+ while(craftQueue.length){
+
+  const job=craftQueue[0];
+
+  if(job.finishAt>Date.now())break;
+
+  const recipe=RECIPES[job.id];
+
+  if(!recipe){
+
+   craftQueue.shift();
+   changed=true;
+
+   continue;
+  }
+
+  const output=recipe.output||1;
+
+  if(!addItem(job.id,output))break;
+
+  craftQueue.shift();
+
+  notice(
+   'Создано: '+
+   NAMES[job.id]+
+   ' ×'+output
+  );
+
+  changed=true;
+ }
+
+ if(changed){
+
+  renderInventory();
+  updateHeld();
+  save();
+
+  if(craftOpen)renderCraft();
+ }
+
+ if(craftOpen){
+
+  renderCraftQueue();
+ }
+};
+
+const v10OldRenderCraft=renderCraft;
+
+renderCraft=function(){
+
+ v10OldRenderCraft();
+
+ const recipe=RECIPES[craftSelected];
+
+ if(!recipe)return;
+
+ $('craftDescription').textContent=
+  recipe.description+
+  ' Выход: '+
+  (recipe.output||1)+
+  ' шт.';
+
+ const timeLabel=
+  $('craftDetails').querySelector('small');
+
+ if(timeLabel){
+
+  timeLabel.textContent=
+   'Время создания: '+
+   recipe.time/1000+
+   ' сек.';
+ }
+};
+
+/* НОВЫЙ ТАЙМЕР КРАФТА */
+
+setInterval(
+ ()=>updateCraftQueue(),
+ 250
+);
+
+/* =========================================
+   СОХРАНЕНИЕ ЖИВОТНЫХ И КУСТОВ
+========================================= */
+
+function saveWildlife(){
+
+ if(!ready||v10WorldVersion===null)return;
+
+ try{
+
+  localStorage.setItem(
+   V10_SAVE_KEY,
+
+   JSON.stringify({
+
+    version,
+    seed,
+
+    defeated:v10DefeatedAnimals,
+
+    animals:animals.map(a=>({
+
+     id:a.id,
+     type:a.type,
+
+     x:a.x,
+     z:a.z,
+     angle:a.angle,
+
+     hp:a.hp,
+     alive:a.alive,
+     respawnAt:a.respawnAt
+    })),
+
+    plants:fiberPlants.map(p=>({
+
+     id:p.id,
+     x:p.x,
+     z:p.z,
+
+     alive:p.alive,
+     respawnAt:p.respawnAt
+    }))
+
+   })
+  );
+
+ }catch(error){
+
+  console.warn(
+   'V10 сохранение:',
+   error
+  );
+ }
+}
+
+function loadWildlife(){
+
+ try{
+
+  const saved=JSON.parse(
+   localStorage.getItem(V10_SAVE_KEY)
+  );
+
+  if(
+   !saved||
+   saved.version!==version||
+   saved.seed!==seed
+  )return;
+
+  v10DefeatedAnimals=
+   saved.defeated||0;
+
+  for(const data of saved.animals||[]){
+
+   const a=animals[data.id];
+
+   if(!a||a.type!==data.type)continue;
+
+   if(
+    !Number.isFinite(data.x)||
+    !Number.isFinite(data.z)
+   )continue;
+
+   a.x=data.x;
+   a.z=data.z;
+
+   a.y=ground(a.x,a.z);
+
+   a.angle=data.angle||0;
+
+   a.hp=clamp(
+    Number(data.hp)||0,
+    0,100
+   );
+
+   a.alive=Boolean(data.alive);
+
+   a.respawnAt=
+    Number(data.respawnAt)||0;
+  }
+
+  for(const data of saved.plants||[]){
+
+   const p=fiberPlants[data.id];
+
+   if(!p)continue;
+
+   if(
+    !Number.isFinite(data.x)||
+    !Number.isFinite(data.z)
+   )continue;
+
+   p.x=data.x;
+   p.z=data.z;
+
+   p.y=ground(p.x,p.z);
+
+   p.alive=Boolean(data.alive);
+
+   p.respawnAt=
+    Number(data.respawnAt)||0;
+  }
+
+ }catch(error){
+
+  console.warn(
+   'V10 загрузка:',
+   error
+  );
+ }
+}
+
+setInterval(saveWildlife,10000);
+
+window.addEventListener(
+ 'pagehide',
+ saveWildlife
+);
+
+/* =========================================
+   СЕРЫЙ АСФАЛЬТ
+========================================= */
+
+function improveRoad(){
+
+ const ctx=
+  roadTexture.image.getContext('2d');
+
+ const size=roadTexture.image.width;
+
+ const ratio=size/SIZE;
+
+ ctx.clearRect(0,0,size,size);
+
+ ctx.globalAlpha=1;
+ ctx.lineCap='round';
+ ctx.lineJoin='round';
+
+ function roadPath(list){
+
+  ctx.beginPath();
+
+  list.forEach((p,i)=>{
+
+   const x=(p.x+HALF)*ratio;
+   const z=(p.z+HALF)*ratio;
+
+   if(i===0){
+
+    ctx.moveTo(x,z);
+
+   }else{
+
+    ctx.lineTo(x,z);
+   }
+  });
+ }
+
+ ctx.strokeStyle='#aaa398';
+ ctx.lineWidth=24*ratio;
+
+ for(const list of roadPoints){
+
+  roadPath(list);
+  ctx.stroke();
+ }
+
+ ctx.strokeStyle='#77797b';
+ ctx.lineWidth=16*ratio;
+
+ for(const list of roadPoints){
+
+  roadPath(list);
+  ctx.stroke();
+ }
+
+ // Более заметные белые полосы.
+
+ ctx.strokeStyle='#efeee7';
+
+ ctx.lineWidth=
+  Math.max(1.4,1.2*ratio);
+
+ ctx.setLineDash([
+  9*ratio,
+  8*ratio
+ ]);
+
+ for(const list of roadPoints){
+
+  roadPath(list);
+  ctx.stroke();
+ }
+
+ ctx.setLineDash([]);
+
+ roadTexture.anisotropy=
+  Math.min(
+   16,
+   renderer.capabilities.getMaxAnisotropy()
+  );
+
+ roadTexture.needsUpdate=true;
+}
+
+/* =========================================
+   ДОПОЛНИТЕЛЬНЫЙ ИГРОВОЙ ИНТЕРФЕЙС
+========================================= */
+
+const wildlifeHud=
+ document.createElement('div');
+
+wildlifeHud.id='wildlifeHud';
+
+wildlifeHud.style.cssText=`
+ position:absolute;
+ left:12px;
+ top:95px;
+ font-size:12px;
+ color:#ffffff;
+ text-shadow:0 1px 3px black;
+ pointer-events:none;
+`;
+
+$('hud').appendChild(wildlifeHud);
+
+function updateWildlifeHud(){
+
+ const item=hotbar[selected];
+
+ if(item?.id==='bow'){
+
+  wildlifeHud.textContent=
+   'Стрелы: '+countItem('arrow');
+
+ }else{
+
+  wildlifeHud.textContent='';
+ }
+}
+
+/* =========================================
+   ОСНОВНОЙ ЦИКЛ V10
+========================================= */
+
+function wildlifeTick(){
+
+ if(!ready)return;
+
+ const worldIdentity=
+  String(version)+':'+String(seed);
+
+ /* Перегенерация после вайпа. */
+
+ if(v10WorldVersion!==worldIdentity){
+
+  v10WorldVersion=worldIdentity;
+
+  v10DefeatedAnimals=0;
+
+  buildWildlife();
+
+  respawnWildlife();
+
+  saveWildlife();
+ }
+
+ const now=performance.now();
+
+ const dt=Math.min(
+  .12,
+  Math.max(
+   0,
+   (now-v10LastTick)/1000
+  )
+ );
+
+ v10LastTick=now;
+
+ respawnWildlife();
+
+ const p=camera.position;
+
+ /* Активируем только ближайших животных. */
+
+ for(const animal of animals){
+
+  if(!animal.alive){
+
+   hideAnimalVisual(animal);
+   continue;
+  }
+
+  const distance=Math.hypot(
+   animal.x-p.x,
+   animal.z-p.z
+  );
+
+  if(
+   !playing||
+   distance>V10.animalDrawDistance
+  ){
+
+   hideAnimalVisual(animal);
+   continue;
+  }
+
+  makeAnimalVisual(animal);
+
+  if(!paused()){
+
+   updateAnimalAI(
+    animal,dt,now
+   );
+  }
+
+  animateAnimal(animal,now);
+ }
+
+ /* Ближайшие кусты. */
+
+ for(const plant of fiberPlants){
+
+  const distance=Math.hypot(
+   plant.x-p.x,
+   plant.z-p.z
+  );
+
+  if(
+   playing&&
+   plant.alive&&
+   distance<V10.plantDrawDistance
+  ){
+
+   showPlant(plant);
+
+  }else{
+
+   hidePlant(plant);
+  }
+ }
+
+ if(!playing||paused())return;
+
+ updateWildlifeHud();
+
+ const heldItem=hotbar[selected]?.id;
+
+ const animal=targetAnimal(
+  heldItem==='bow'
+   ?V10.bowRange
+   :3.5
+ );
+
+ if(animal){
+
+  const config=
+   ANIMAL_TYPES[animal.type];
+
+  show('target',true);
+
+  $('targetText').textContent=
+   config.name+
+   ' • '+animal.hp+
+   '/'+config.hp;
+
+  $('targetFill').style.width=
+   animal.hp/config.hp*100+'%';
+ }
+
+ const plant=findFiberPlant();
+
+ if(plant&&!findLoot()){
+
+  show('pickup',true);
+
+  $('pickup').textContent=
+   'E — Собрать ткань';
+ }
+}
+
+/* ОБНОВЛЯЕМ AI 20 РАЗ В СЕКУНДУ */
+
+setInterval(()=>{
+
+ try{
+
+  wildlifeTick();
+
+ }catch(error){
+
+  console.warn(
+   'Ошибка V10 AI:',
+   error
+  );
+ }
+
+},50);
+
+/* =========================================
+   ОБНОВЛЕНИЕ ИГРОВОГО КАДРА
+========================================= */
+
+const v10OldFrame=frame;
+
+frame=function(t){
+
+ v10OldFrame(t);
+
+ if(!playing||paused())return;
+
+ const item=hotbar[selected]?.id;
+
+ const target=targetAnimal(
+  item==='bow'
+   ?V10.bowRange
+   :3.5
+ );
+
+ if(target){
+
+  const config=
+   ANIMAL_TYPES[target.type];
+
+  show('target',true);
+
+  $('targetText').textContent=
+   config.name+
+   ' • '+target.hp+
+   '/'+config.hp;
+
+  $('targetFill').style.width=
+   target.hp/config.hp*100+'%';
+ }
+
+ const plant=findFiberPlant();
+
+ if(plant&&!findLoot()){
+
+  show('pickup',true);
+
+  $('pickup').textContent=
+   'E — Собрать ткань';
+ }
+
+ if(item==='bow'){
+
+  const age=t-v10LastShot;
+
+  const animation=
+   age>=0&&age<300
+    ?Math.sin(age/300*Math.PI)
+    :0;
+
+  held.rotation.x=
+   -animation*.18;
+
+  held.rotation.z=
+   -animation*.10;
+
+  held.position.z=
+   -.75-animation*.08;
+ }
+};
+
+/* =========================================
+   СОЗДАНИЕ НОВЫХ ИКОНОК
+========================================= */
+
+try{
+
+ createIcons();
+
+}catch(error){
+
+ console.warn(
+  'V10 иконки:',
+  error
+ );
+}
+
+improveRoad();
+
+renderInventory();
+renderCraft();
+updateHeld();
+
+document.title=
+ 'Island Survival V10';
+
+const menuParagraphs=
+ $('menu').querySelectorAll('p');
+
+if(menuParagraphs.length){
+
+ menuParagraphs[0].textContent=
+  'Survival Alpha V10';
+}
+
+console.log(
+ 'Island Survival V10 загружен'
+);
+
+/* =========================================
+   КОНЕЦ ОБНОВЛЕНИЯ V10
+========================================= */
 
 </script>
 </body>
