@@ -4,3242 +4,1581 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Island Survival</title>
-
 <style>
-* {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#172321;color:white;font:16px Arial;touch-action:none}
+canvas{display:block}
+button,input{font:inherit;color:white;background:#34433b;border:1px solid #899184;padding:12px}
+button{cursor:pointer}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#10191dbb;z-index:30;padding:20px}
+.panel{width:min(600px,95vw);background:#202a2bee;padding:25px;border:1px solid #778477}
+.panel input,.wide{width:100%;margin:8px 0}
+.green{background:#557d39}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hp{position:absolute;top:12px;left:12px;width:190px;height:24px;background:#30303099;padding:3px}
+#hpFill{height:100%;background:#a2c64b}
+#hpText{position:absolute;top:4px;left:8px;font-size:14px;font-weight:bold}
+#map{position:absolute;right:15px;top:15px;width:120px;height:120px;border:2px solid #ffffffaa;border-radius:50%}
+#exit{position:absolute;top:45px;left:12px;pointer-events:auto;background:#0005}
+#bag{position:absolute;right:20px;top:150px;pointer-events:auto}
+#cross{position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:50%;background:white;transform:translate(-50%,-50%)}
+#target{position:absolute;top:41%;left:50%;transform:translateX(-50%);width:170px;text-align:center;text-shadow:0 1px 3px black}
+#targetBar{height:5px;background:#222a;margin-top:5px}
+#targetFill{height:100%;background:#a2c64b}
+#notice{position:absolute;right:20px;bottom:120px;color:#c5e68c;text-shadow:0 1px 3px black}
+.hotbar{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:min(420px,55vw);position:absolute;bottom:20px;left:50%;transform:translateX(-50%);pointer-events:auto}
+.slot{aspect-ratio:1;position:relative;background:#24292388;border:2px solid #a8aaa044;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot.active{background:#5089b9aa;border-color:#8bb9d5}
+.slot.selected{border-color:#e1dca5}
+.slot img{width:90%;height:90%;object-fit:contain;pointer-events:none}
+.amount{position:absolute;right:3px;bottom:3px;font-size:12px;text-shadow:0 1px 3px black}
+.number{position:absolute;left:3px;top:3px;font-size:10px;color:#fffa}
+#inventory{position:fixed;inset:0;z-index:20;background:#17212c88;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:15px 15px 85px}
+#inventoryContent{width:min(1000px,92vw);display:grid;grid-template-columns:36% 60%;gap:4%}
+.heading{font-weight:bold;margin-bottom:7px}
+#characterPanel{display:grid;grid-template-columns:72% 28%;background:#30383b88;height:100%;min-height:180px}
+#characterView{min-width:0;min-height:180px;overflow:hidden}
+#armor{display:grid;grid-template-rows:repeat(4,1fr);gap:4px;padding:4px}
+#armor div{background:#24282e99;border:2px solid #ffffff22}
+#slots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:4px;background:#ffffff22}
+#closeInventory{position:absolute;top:5px;right:15px;font-size:42px;background:none;border:none}
+#mobile{display:none}
+.round{position:absolute;width:65px;height:65px;border:3px solid white;border-radius:50%;background:#0003;pointer-events:auto;font-size:24px}
+#stick{position:absolute;left:25px;bottom:25px;width:120px;height:120px;border:4px solid white;border-radius:50%;pointer-events:auto}
+#knob{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:white}
+#jump{right:20px;bottom:25px}
+#attack{right:20px;bottom:105px}
+#run{left:30px;bottom:160px}
+#hint{position:absolute;bottom:3px;width:100%;text-align:center;font-size:11px}
+@media(pointer:coarse){
+#mobile{display:block}
+#hint{display:none}
+#map{width:85px;height:85px}
+#bag{top:110px}
+.hotbar{width:48vw;bottom:10px}
 }
-
-body {
-    margin: 0;
-    background: #182321;
-    color: white;
-    font: 16px Arial, sans-serif;
-    overflow: hidden;
-    touch-action: none;
-    user-select: none;
-}
-
-canvas { display: block; }
-
-button, input {
-    font: inherit;
-    padding: 12px;
-    color: white;
-    border: 1px solid #788077;
-    background: #36423e;
-}
-
-button { cursor: pointer; }
-button:active { background: #657e53; }
-
-.hidden { display: none !important; }
-
-#menu, #settings, #detail {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    background: #101a1cbb;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-}
-
-.panel {
-    background: #20292aee;
-    border: 1px solid #68716a;
-    padding: 24px;
-    width: min(620px, 100%);
-}
-
-h1 { letter-spacing: 4px; }
-
-.green {
-    background: #537b36;
-    width: 100%;
-    margin: 12px 0;
-}
-
-.server {
-    width: 100%;
-    margin: 12px 0;
-    text-align: left;
-}
-
-input {
-    width: 100%;
-    margin: 10px 0;
-}
-
-small { color: #b8c7bb; }
-
-#hud {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 5;
-}
-
-#healthBox {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    width: 190px;
-    height: 25px;
-    padding: 3px;
-    background: #35353588;
-}
-
-#healthFill {
-    height: 100%;
-    width: 100%;
-    background: #9ac447;
-    transition: width .2s;
-}
-
-#healthText {
-    position: absolute;
-    top: 4px;
-    left: 9px;
-    font-weight: bold;
-    font-size: 14px;
-}
-
-#map {
-    position: absolute;
-    right: 15px;
-    top: 15px;
-    width: 125px;
-    height: 125px;
-    border: 2px solid #fff9;
-    border-radius: 50%;
-}
-
-#exit {
-    position: absolute;
-    top: 48px;
-    left: 12px;
-    pointer-events: auto;
-    background: #0005;
-}
-
-#cross {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: white;
-    transform: translate(-50%, -50%);
-}
-
-#target {
-    position: absolute;
-    left: 50%;
-    top: 42%;
-    transform: translateX(-50%);
-    width: 150px;
-    text-align: center;
-    font-size: 13px;
-    text-shadow: 0 1px 3px black;
-}
-
-#treeHealth {
-    height: 5px;
-    background: #2229;
-    margin-top: 5px;
-}
-
-#treeHealthFill {
-    height: 100%;
-    background: #a6c54b;
-}
-
-#notice {
-    position: absolute;
-    right: 20px;
-    bottom: 120px;
-    color: #c4e28d;
-    font-weight: bold;
-    text-shadow: 0 1px 4px black;
-}
-
-#inventoryButton {
-    position: absolute;
-    right: 20px;
-    top: 155px;
-    width: 55px;
-    height: 55px;
-    border-radius: 50%;
-    border: 3px solid white;
-    background: #0004;
-    pointer-events: auto;
-    padding: 10px;
-}
-
-#inventoryButton svg {
-    width: 100%;
-    height: 100%;
-}
-
-#hotbar, #inventoryHotbar {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 4px;
-    width: min(430px, 58vw);
-}
-
-#hotbar {
-    position: absolute;
-    bottom: 25px;
-    left: 50%;
-    transform: translateX(-50%);
-    pointer-events: auto;
-}
-
-.slot {
-    position: relative;
-    aspect-ratio: 1;
-    background: #24292365;
-    border: 2px solid #a8aaa044;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    overflow: hidden;
-}
-
-.slot.active {
-    background: #5089b9aa;
-    border-color: #8bb9d5;
-}
-
-.slot.selected {
-    border-color: #d9d49b;
-    background: #a5a36c66;
-}
-
-.slot img {
-    width: 85%;
-    height: 85%;
-    object-fit: contain;
-    pointer-events: none;
-}
-
-.amount {
-    position: absolute;
-    bottom: 3px;
-    right: 4px;
-    font-size: 12px;
-    text-shadow: 0 1px 3px black;
-}
-
-.number {
-    position: absolute;
-    top: 3px;
-    left: 4px;
-    font-size: 10px;
-    color: #ffffff99;
-}
-
-#inventory {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    background: #17212c77;
-    backdrop-filter: blur(5px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 25px 25px 90px;
-}
-
-#inventoryContent {
-    width: min(1000px, 94vw);
-    display: grid;
-    grid-template-columns: 36% 60%;
-    gap: 4%;
-}
-
-.inventoryTitle {
-    font-weight: bold;
-    font-size: clamp(14px, 2vw, 22px);
-    margin-bottom: 8px;
-    text-shadow: 0 2px 3px black;
-}
-
-#characterPanel {
-    display: grid;
-    grid-template-columns: 72% 28%;
-    background: #30383b77;
-    border: 3px solid #a1a59b33;
-    min-height: 220px;
-    height: 100%;
-}
-
-#characterView {
-    min-width: 0;
-    min-height: 200px;
-    overflow: hidden;
-}
-
-#armorSlots {
-    display: grid;
-    grid-template-rows: repeat(4, 1fr);
-    gap: 4px;
-    padding: 4px;
-}
-
-.armorSlot {
-    background: #24282e88;
-    border: 2px solid #a1a59b33;
-}
-
-#inventorySlots {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 4px;
-    padding: 5px;
-    background: #727a7544;
-}
-
-#inventorySlots .slot {
-    background: #252b3288;
-}
-
-#inventoryHotbar {
-    position: absolute;
-    bottom: 15px;
-    left: 50%;
-    transform: translateX(-50%);
-}
-
-#closeInventory {
-    position: absolute;
-    top: 8px;
-    right: 15px;
-    background: transparent;
-    border: none;
-    font-size: 48px;
-    padding: 0 10px;
-}
-
-#mobile { display: none; }
-
-#stick {
-    position: absolute;
-    bottom: 25px;
-    left: 25px;
-    width: 120px;
-    height: 120px;
-    border: 4px solid white;
-    border-radius: 50%;
-    background: #0002;
-    pointer-events: auto;
-}
-
-#knob {
-    position: absolute;
-    left: 36px;
-    top: 36px;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: white;
-}
-
-.roundButton {
-    position: absolute;
-    width: 66px;
-    height: 66px;
-    border: 3px solid white;
-    border-radius: 50%;
-    background: #0003;
-    font-size: 25px;
-    pointer-events: auto;
-}
-
-#jump { right: 20px; bottom: 30px; }
-#attack { right: 20px; bottom: 110px; }
-#run { left: 30px; bottom: 165px; }
-
-#hint {
-    position: absolute;
-    bottom: 5px;
-    width: 100%;
-    text-align: center;
-    font-size: 12px;
-    text-shadow: 0 1px 3px black;
-}
-
-@media (pointer: coarse) {
-    #mobile { display: block; }
-    #hint { display: none; }
-    #map { width: 85px; height: 85px; }
-    #inventoryButton { top: 110px; }
-    #hotbar { width: 48vw; bottom: 12px; }
-}
-
-@media (max-height: 500px) {
-    #inventoryContent { width: min(700px, 85vw); }
-    #characterPanel { min-height: 140px; }
-    #characterView { min-height: 140px; }
-    #inventoryHotbar { width: 260px; bottom: 5px; }
-    #inventory { padding-bottom: 60px; }
-    #stick { width: 100px; height: 100px; bottom: 15px; }
-    #knob { left: 26px; top: 26px; }
-    #run { bottom: 125px; }
-    .roundButton { width: 55px; height: 55px; }
-    #attack { bottom: 95px; }
+@media(max-height:500px){
+#inventoryContent{width:min(680px,85vw)}
+#characterView,#characterPanel{min-height:140px}
+#inventory{padding-bottom:55px}
+#inventoryHotbar{width:250px;bottom:4px}
 }
 </style>
 </head>
-
 <body>
 
-<div id="menu">
-    <div class="panel">
-        <h1>ISLAND SURVIVAL</h1>
-        <button>СЕРВЕРЫ</button>
-        <button id="openSettings">⚙ Настройки</button>
-
-        <button class="server" id="selectServer">
-            EU • Island Survival #1
-            <br>
-            <small>8080 × 8080 • Survival</small>
-        </button>
-
-        <small>Island Survival • Alpha</small>
-    </div>
+<div id="menu" class="overlay">
+<div class="panel">
+<h1>ISLAND SURVIVAL</h1>
+<button>СЕРВЕРЫ</button>
+<button id="openSettings">⚙ Настройки</button>
+<button id="server" class="wide">EU • Island Survival #1<br>8080 × 8080</button>
+<p>Survival Alpha</p>
+</div>
 </div>
 
-<div id="detail" class="hidden">
-    <div class="panel">
-        <h2>Island Survival #1</h2>
-        <p>Карта 8080 × 8080</p>
-        <p id="connection"></p>
-        <button id="connect" class="green">
-            ПОДКЛЮЧИТЬСЯ
-        </button>
-        <button id="back">Назад</button>
-    </div>
+<div id="detail" class="overlay hidden">
+<div class="panel">
+<h2>Island Survival #1</h2>
+<p>Карта 8080 × 8080</p>
+<p id="connection"></p>
+<button id="connect" class="wide green">ПОДКЛЮЧИТЬСЯ</button>
+<button id="back">Назад</button>
+</div>
 </div>
 
-<div id="settings" class="hidden">
-    <div class="panel">
-        <h2>Настройки сервера</h2>
-        <p>Вайп удаляет текущий мир и прогресс.</p>
-        <input id="password" type="password"
-               placeholder="Пароль администратора">
-        <button id="wipe">ВАЙП МИРА</button>
-        <button id="closeSettings">Назад</button>
-        <p id="status"></p>
-    </div>
+<div id="settings" class="overlay hidden">
+<div class="panel">
+<h2>Настройки</h2>
+<input id="password" type="password" placeholder="Пароль администратора">
+<button id="wipe">ВАЙП МИРА</button>
+<button id="closeSettings">Назад</button>
+<p id="status"></p>
+</div>
 </div>
 
 <div id="hud" class="hidden">
-
-    <div id="healthBox">
-        <div id="healthFill"></div>
-        <div id="healthText">✚ 100</div>
-    </div>
-
-    <button id="exit">☰ Меню</button>
-
-    <canvas id="map" width="160" height="160"></canvas>
-
-    <div id="cross"></div>
-
-    <div id="target" class="hidden">
-        <div id="targetText">Дерево</div>
-        <div id="treeHealth">
-            <div id="treeHealthFill"></div>
-        </div>
-    </div>
-
-    <div id="notice"></div>
-
-    <button id="inventoryButton">
-        <svg viewBox="0 0 32 32"
-             fill="none" stroke="white" stroke-width="2">
-            <rect x="6" y="8" width="20" height="22" rx="5"/>
-            <path d="M12 8V5Q16 0 20 5V8"/>
-            <rect x="10" y="19" width="12" height="8" rx="2"/>
-            <path d="M6 15H26"/>
-        </svg>
-    </button>
-
-    <div id="hotbar"></div>
-
-    <div id="hint">
-        WASD • Shift • Пробел • Tab • ЛКМ — добыча • 1–6
-    </div>
-
-    <div id="mobile">
-        <div id="stick"><div id="knob"></div></div>
-        <button class="roundButton" id="jump">⬆</button>
-        <button class="roundButton" id="attack">✊</button>
-        <button class="roundButton" id="run">➤</button>
-    </div>
-
+<div id="hp"><div id="hpFill"></div><div id="hpText">✚ 100</div></div>
+<button id="exit">☰ Меню</button>
+<canvas id="map" width="160" height="160"></canvas>
+<button id="bag" class="round">▣</button>
+<div id="cross"></div>
+<div id="target" class="hidden">
+<div id="targetText"></div>
+<div id="targetBar"><div id="targetFill"></div></div>
+</div>
+<div id="notice"></div>
+<div id="hotbar" class="hotbar"></div>
+<div id="hint">WASD • Shift • Space • Tab • Удерживать ЛКМ • 1–6</div>
+<div id="mobile">
+<div id="stick"><div id="knob"></div></div>
+<button id="jump" class="round">⬆</button>
+<button id="attack" class="round">✊</button>
+<button id="run" class="round">➤</button>
+</div>
 </div>
 
 <div id="inventory" class="hidden">
-
-    <button id="closeInventory">×</button>
-
-    <div id="inventoryContent">
-
-        <div>
-            <div class="inventoryTitle">CHARACTER</div>
-
-            <div id="characterPanel">
-                <div id="characterView"></div>
-                <div id="armorSlots">
-                    <div class="armorSlot"></div>
-                    <div class="armorSlot"></div>
-                    <div class="armorSlot"></div>
-                    <div class="armorSlot"></div>
-                </div>
-            </div>
-        </div>
-
-        <div>
-            <div class="inventoryTitle">INVENTORY</div>
-            <div id="inventorySlots"></div>
-        </div>
-
-    </div>
-
-    <div id="inventoryHotbar"></div>
-
+<button id="closeInventory">×</button>
+<div id="inventoryContent">
+<div>
+<div class="heading">CHARACTER</div>
+<div id="characterPanel">
+<div id="characterView"></div>
+<div id="armor"><div></div><div></div><div></div><div></div></div>
+</div>
+</div>
+<div>
+<div class="heading">INVENTORY</div>
+<div id="slots"></div>
+</div>
+</div>
+<div id="inventoryHotbar" class="hotbar"></div>
 </div>
 
 <script type="module">
-
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {mergeGeometries} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js/+esm';
 
-const $ = id => document.getElementById(id);
-const show = (id, on) => $(id).classList.toggle('hidden', !on);
+const $=id=>document.getElementById(id);
+const show=(id,v)=>$(id).classList.toggle('hidden',!v);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-const SIZE = 8080;
-const HALF = SIZE / 2;
-const N = 320;
-const STEP = SIZE / N;
+const SIZE=8080;
+const HALF=4040;
+const N=320;
+const STEP=SIZE/N;
+const EYE=1.75;
+const STACK=1000;
+const ATTACK_DELAY=650;
+const RESPAWN=300000;
+const SAVE_KEY='island_survival_v6';
 
-const TREE_COUNT = 5000;
-const TREE_HP = 80;
-const TREE_RESPAWN = 300000;
-const TREE_FALL_TIME = 1500;
-const TREE_REMOVE_TIME = 10000;
-const WOOD_STACK = 1000;
+const TYPES={
+ pine:{count:5950,hp:80,name:'Ель',loot:'wood'},
+ leaf:{count:2550,hp:80,name:'Дерево',loot:'wood'},
+ sulfur:{count:1500,hp:20,name:'Серная руда',loot:'sulfur'},
+ metal:{count:2500,hp:30,name:'Металлическая руда',loot:'metal'},
+ rock:{count:3000,hp:50,name:'Камень',loot:'rock'}
+};
 
-const EYE_HEIGHT = 1.75;
-const SAVE_KEY = 'island_survival_v5';
+const NAMES={
+ starter:'Камень для добычи',
+ wood:'Древесина',
+ rock:'Камень',
+ sulfur:'Сера',
+ metal:'Неплавленый металл',
+ hqm:'НВК'
+};
 
-let seed = 123;
-let version = null;
-let terrain = null;
+let seed=123,version=null,ready=false;
+let playing=false,inventoryOpen=false;
+let yaw=0,pitch=0,vy=0,grounded=true;
+let jumpRequest=false,run=false,attacking=false;
+let joyX=0,joyY=0,health=100,selected=0;
+let lastAttack=-Infinity,swingStart=-Infinity;
+let noticeUntil=0,savedPosition=null;
+let selectedItem=null;
 
-let playing = false;
-let inventoryOpen = false;
+const keys=new Set();
+const coarse=matchMedia('(pointer:coarse)').matches;
+const inventory=Array(24).fill(null);
+const hotbar=Array(6).fill(null);
 
-let yaw = 0;
-let pitch = 0;
-let vy = 0;
-
-let grounded = true;
-let jumpRequested = false;
-let run = false;
-
-let joyX = 0;
-let joyY = 0;
-
-let health = 100;
-let selectedHotbar = 0;
-let selectedItem = null;
-
-let lastAttack = -Infinity;
-let swingStart = -Infinity;
-let noticeUntil = 0;
-
-const coarse = matchMedia('(pointer:coarse)').matches;
-const keys = new Set();
-
-const inventoryItems = Array(24).fill(null);
-const hotbarItems = Array(6).fill(null);
-
-function clamp(v, min, max) {
-    return Math.max(min, Math.min(max, v));
+function rng(initial){
+ let s=initial>>>0;
+ return ()=>{
+ s=(Math.imul(s,1664525)+1013904223)>>>0;
+ return s/4294967296;
+ };
 }
 
-function smooth(min, max, value) {
-    const t = clamp((value - min) / (max - min), 0, 1);
-    return t * t * (3 - 2 * t);
-}
-
-function randomGenerator(initial) {
-    let state = initial >>> 0;
-
-    return function() {
-        state = (
-            Math.imul(state, 1664525) + 1013904223
-        ) >>> 0;
-
-        return state / 4294967296;
-    };
+function smooth(a,b,v){
+ const t=clamp((v-a)/(b-a),0,1);
+ return t*t*(3-2*t);
 }
 
 /* СЦЕНА */
 
-const scene = new THREE.Scene();
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9cc7df);
+scene.fog=new THREE.FogExp2(0x9cc7df,.00075);
 
-scene.background = new THREE.Color(0x9cc7df);
-scene.fog = new THREE.FogExp2(0x9cc7df, 0.00055);
-
-const camera = new THREE.PerspectiveCamera(
-    75, innerWidth / innerHeight, 0.1, 14000
-);
-
-camera.rotation.order = 'YXZ';
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,12000);
+camera.rotation.order='YXZ';
 scene.add(camera);
 
-const renderer = new THREE.WebGLRenderer({
-    antialias: true
-});
-
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
-
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 document.body.prepend(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(
-    0xe5f4ff, 0x53613c, 2
-));
-
-const sun = new THREE.DirectionalLight(
-    0xffe5b5, 2
-);
-
-sun.position.set(1000, 1800, 700);
+scene.add(new THREE.HemisphereLight(0xe5f4ff,0x65734b,1.7));
+const sun=new THREE.DirectionalLight(0xffe8c6,2);
+sun.position.set(1000,1800,700);
 scene.add(sun);
 
-/* ОКЕАН */
-
-const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(50000, 50000),
-    new THREE.MeshPhongMaterial({
-        color: 0x247eaa,
-        shininess: 80,
-        specular: 0x99cde0
-    })
+const water=new THREE.Mesh(
+ new THREE.PlaneGeometry(50000,50000),
+ new THREE.MeshPhongMaterial({color:0x247eaa,shininess:70})
 );
-
-water.rotation.x = -Math.PI / 2;
+water.rotation.x=-Math.PI/2;
 scene.add(water);
 
-/* ОСТРОВ */
+/* ЛАНДШАФТ */
 
-function coastDistance(x, z) {
-    const a = Math.atan2(z, x);
-    const r = Math.hypot(x, z);
-    const s = seed * 0.017;
-
-    const coast =
-        3300
-        + 230 * Math.sin(a * 3 + s)
-        + 130 * Math.cos(a * 5 - s)
-        + 80 * Math.sin(a * 9 + s);
-
-    return coast - r;
+function coast(x,z){
+ const a=Math.atan2(z,x),s=seed*.017;
+ return 3300+230*Math.sin(a*3+s)+130*Math.cos(a*5-s)+80*Math.sin(a*9+s)-Math.hypot(x,z);
 }
 
-function height(x, z) {
-    const d = coastDistance(x, z);
-    const s = seed * 0.017;
-
-    if (d <= 0) {
-        return Math.max(-35, d * 0.075);
-    }
-
-    const beach = Math.min(14, d * 0.075);
-
-    const hills =
-        65
-        + 26 * Math.sin(x / 330 + s)
-             * Math.cos(z / 380 - s)
-        + 18 * Math.sin((x + z) / 190 + s)
-        + 12 * Math.cos(z / 125 + x / 210 + s);
-
-    return beach
-        + smooth(110, 750, d) * Math.max(8, hills);
+function height(x,z){
+ const d=coast(x,z),s=seed*.017;
+ if(d<=0)return Math.max(-35,d*.075);
+ const hills=65+26*Math.sin(x/330+s)*Math.cos(z/380-s)+18*Math.sin((x+z)/190+s)+12*Math.cos(z/125+x/210+s);
+ return Math.min(14,d*.075)+smooth(110,750,d)*Math.max(8,hills);
 }
 
-function ground(x, z) {
-
-    const u = clamp(
-        (x + HALF) / STEP, 0, N - 0.00001
-    );
-
-    const v = clamp(
-        (z + HALF) / STEP, 0, N - 0.00001
-    );
-
-    const i = Math.floor(u);
-    const j = Math.floor(v);
-
-    const a = u - i;
-    const b = v - j;
-
-    const h00 = height(i * STEP - HALF, j * STEP - HALF);
-    const h10 = height((i + 1) * STEP - HALF, j * STEP - HALF);
-    const h01 = height(i * STEP - HALF, (j + 1) * STEP - HALF);
-    const h11 = height((i + 1) * STEP - HALF, (j + 1) * STEP - HALF);
-
-    return a + b <= 1
-        ? h00 + a * (h10 - h00) + b * (h01 - h00)
-        : h11 + (1 - a) * (h01 - h11)
-              + (1 - b) * (h10 - h11);
+function ground(x,z){
+ const u=clamp((x+HALF)/STEP,0,N-.00001);
+ const v=clamp((z+HALF)/STEP,0,N-.00001);
+ const i=Math.floor(u),j=Math.floor(v);
+ const a=u-i,b=v-j;
+ const x0=i*STEP-HALF,z0=j*STEP-HALF;
+ const h00=height(x0,z0);
+ const h10=height(x0+STEP,z0);
+ const h01=height(x0,z0+STEP);
+ const h11=height(x0+STEP,z0+STEP);
+ return a+b<=1?h00+a*(h10-h00)+b*(h01-h00):
+ h11+(1-a)*(h01-h11)+(1-b)*(h10-h11);
 }
 
-/* ТЕКСТУРА ТРАВЫ */
-
-function createGroundTexture() {
-
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 512;
-
-    const ctx = canvas.getContext('2d');
-    const rnd = randomGenerator(78121);
-
-    ctx.fillStyle = '#85865a';
-    ctx.fillRect(0, 0, 512, 512);
-
-    const greenColors = [
-        '#777d50', '#858a58', '#919465',
-        '#686f46', '#7e8455', '#999b6b'
-    ];
-
-    const dryColors = [
-        '#a6a071', '#b0a87b',
-        '#96916a', '#b7ae82'
-    ];
-
-    for (let i = 0; i < 77000; i++) {
-
-        const palette =
-            rnd() < 0.75 ? greenColors : dryColors;
-
-        ctx.fillStyle =
-            palette[Math.floor(rnd() * palette.length)];
-
-        ctx.globalAlpha = 0.2 + rnd() * 0.4;
-
-        const x = rnd() * 512;
-        const y = rnd() * 512;
-        const w = 1 + rnd() * 5;
-        const h = 1 + rnd() * 3;
-
-        ctx.fillRect(x, y, w, h);
-
-        if (x + w > 512) {
-            ctx.fillRect(x - 512, y, w, h);
-        }
-
-        if (y + h > 512) {
-            ctx.fillRect(x, y - 512, w, h);
-        }
-    }
-
-    ctx.globalAlpha = 1;
-
-    const texture = new THREE.CanvasTexture(canvas);
-
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(1010, 1010);
-    texture.colorSpace = THREE.SRGBColorSpace;
-
-    texture.anisotropy = Math.min(
-        8, renderer.capabilities.getMaxAnisotropy()
-    );
-
-    return texture;
+function canvasTexture(w,h,draw){
+ const c=document.createElement('canvas');
+ c.width=w;c.height=h;
+ draw(c.getContext('2d'),w,h);
+ const t=new THREE.CanvasTexture(c);
+ t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ return t;
 }
 
-function createSandTexture() {
-
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 256;
-
-    const ctx = canvas.getContext('2d');
-    const rnd = randomGenerator(7654);
-
-    ctx.fillStyle = '#c8b58b';
-    ctx.fillRect(0, 0, 256, 256);
-
-    for (let i = 0; i < 20000; i++) {
-        ctx.globalAlpha = rnd() * 0.25;
-        ctx.fillStyle =
-            rnd() > 0.5 ? '#e1d1aa' : '#9b8866';
-
-        ctx.fillRect(
-            rnd() * 256,
-            rnd() * 256,
-            1 + rnd() * 2,
-            1 + rnd() * 2
-        );
-    }
-
-    const texture = new THREE.CanvasTexture(canvas);
-
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(1010, 1010);
-    texture.colorSpace = THREE.SRGBColorSpace;
-
-    return texture;
-}
-
-const groundTexture = createGroundTexture();
-const sandTexture = createSandTexture();
-
-const mapCtx = $('map').getContext('2d');
-
-const mapBase = document.createElement('canvas');
-mapBase.width = mapBase.height = 160;
-
-const mc = mapBase.getContext('2d');
-
-function buildTerrain() {
-
-    if (terrain) {
-        scene.remove(terrain);
-        terrain.geometry.dispose();
-        terrain.material.dispose();
-    }
-
-    const g = new THREE.PlaneGeometry(
-        SIZE, SIZE, N, N
-    );
-
-    g.rotateX(-Math.PI / 2);
-
-    const p = g.attributes.position;
-    const beachMix = [];
-
-    for (let i = 0; i < p.count; i++) {
-
-        const x = p.getX(i);
-        const z = p.getZ(i);
-
-        p.setY(i, height(x, z));
-
-        beachMix.push(
-            1 - smooth(65, 150, coastDistance(x, z))
-        );
-    }
-
-    g.setAttribute(
-        'beachMix',
-        new THREE.Float32BufferAttribute(beachMix, 1)
-    );
-
-    g.computeVertexNormals();
-
-    const material = new THREE.MeshLambertMaterial({
-        map: groundTexture
-    });
-
-    material.onBeforeCompile = shader => {
-
-        shader.uniforms.sandMap = {
-            value: sandTexture
-        };
-
-        shader.vertexShader =
-            'attribute float beachMix;\n' +
-            'varying float vBeachMix;\n' +
-            shader.vertexShader;
-
-        shader.vertexShader =
-            shader.vertexShader.replace(
-                '#include <begin_vertex>',
-                '#include <begin_vertex>\nvBeachMix = beachMix;'
-            );
-
-        shader.fragmentShader =
-            'uniform sampler2D sandMap;\n' +
-            'varying float vBeachMix;\n' +
-            shader.fragmentShader;
-
-        shader.fragmentShader =
-            shader.fragmentShader.replace(
-                '#include <map_fragment>',
-                `
-                vec4 grassColor = texture2D(map, vMapUv);
-                vec4 sandColor = texture2D(sandMap, vMapUv);
-
-                diffuseColor *= mix(
-                    grassColor,
-                    sandColor,
-                    clamp(vBeachMix, 0.0, 1.0)
-                );
-                `
-            );
-    };
-
-    terrain = new THREE.Mesh(g, material);
-    scene.add(terrain);
-
-    for (let y = 0; y < 160; y++) {
-        for (let x = 0; x < 160; x++) {
-
-            const d = coastDistance(
-                (x / 160 - 0.5) * SIZE,
-                (y / 160 - 0.5) * SIZE
-            );
-
-            mc.fillStyle =
-                d <= 0 ? '#267fa8'
-                : d < 110 ? '#c8b58b'
-                : '#85865a';
-
-            mc.fillRect(x, y, 1, 1);
-        }
-    }
-}
-
-/* ТЕКСТУРА КОРЫ */
-
-function createBarkTexture() {
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 256;
-
-    const ctx = canvas.getContext('2d');
-    const rnd = randomGenerator(921);
-
-    ctx.fillStyle = '#51483a';
-    ctx.fillRect(0, 0, 128, 256);
-
-    for (let i = 0; i < 1600; i++) {
-
-        ctx.globalAlpha = 0.1 + rnd() * 0.4;
-
-        ctx.fillStyle =
-            rnd() > 0.5 ? '#82715a' : '#292a23';
-
-        ctx.fillRect(
-            rnd() * 128,
-            rnd() * 256,
-            1 + rnd() * 3,
-            4 + rnd() * 45
-        );
-    }
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-
-    return texture;
-}
-
-const barkMaterial = new THREE.MeshLambertMaterial({
-    color: 0xffffff,
-    map: createBarkTexture()
+const grassTexture=canvasTexture(512,512,(ctx,w,h)=>{
+ const r=rng(78121);
+ ctx.fillStyle='#85865a';
+ ctx.fillRect(0,0,w,h);
+ const green=['#777d50','#858a58','#919465','#686f46','#7e8455'];
+ const dry=['#a6a071','#b0a87b','#96916a','#b7ae82'];
+ for(let i=0;i<77000;i++){
+ const p=r()<.75?green:dry;
+ ctx.fillStyle=p[Math.floor(r()*p.length)];
+ ctx.globalAlpha=.2+r()*.4;
+ ctx.fillRect(r()*w,r()*h,1+r()*5,1+r()*3);
+ }
 });
 
-const pineMaterial = new THREE.MeshLambertMaterial({
-    color: 0x435a36,
-    flatShading: true
+const sandTexture=canvasTexture(256,256,(ctx,w,h)=>{
+ const r=rng(234);
+ ctx.fillStyle='#c8b58b';ctx.fillRect(0,0,w,h);
+ for(let i=0;i<20000;i++){
+ ctx.globalAlpha=r()*.3;
+ ctx.fillStyle=r()<.5?'#9c8c6b':'#e4d4ac';
+ ctx.fillRect(r()*w,r()*h,2,2);
+ }
 });
 
-const leafMaterial = new THREE.MeshLambertMaterial({
-    color: 0x6b8144,
-    flatShading: true
-});
-
-/* МОДЕЛИ ДЕРЕВЬЕВ */
-
-const trunkGeometry = new THREE.CylinderGeometry(
-    0.12, 0.34, 10, 7
-);
-
-const pineGeometry = new THREE.ConeGeometry(
-    1, 1, 9, 2
-);
-
-const leafGeometry = new THREE.IcosahedronGeometry(
-    1, 1
-);
-
-const pineLayers = [
-    { y: 4.5, r: 2.5, h: 4.0 },
-    { y: 6.3, r: 2.0, h: 3.7 },
-    { y: 8.0, r: 1.5, h: 3.2 },
-    { y: 9.5, r: 1.0, h: 2.7 },
-    { y: 10.8, r: 0.6, h: 2.0 }
-];
-
-const leafLayers = [
-    { x: 0, y: 8.8, z: 0, r: 2.3 },
-    { x: -1.5, y: 7.7, z: 0, r: 1.8 },
-    { x: 1.5, y: 8.0, z: 0.4, r: 1.9 },
-    { x: 0, y: 7.6, z: -1.4, r: 1.7 },
-    { x: 0.5, y: 8.1, z: 1.5, r: 1.8 }
-];
-
-const trees = [];
-const fallingTrees = [];
-
-let trunkInstances;
-let pineInstances;
-let leafInstances;
-
-const dummy = new THREE.Object3D();
-const emptyMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
-
-const treeGrid = new Map();
-const CELL = 32;
-
-function gridKey(x, z) {
-    return Math.floor(x / CELL) + ':' + Math.floor(z / CELL);
+for(const t of [grassTexture,sandTexture]){
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.repeat.set(1010,1010);
 }
 
-function registerTree(tree) {
+let terrain=null;
+const mapBase=document.createElement('canvas');
+mapBase.width=mapBase.height=160;
+const mc=mapBase.getContext('2d');
+const mapCtx=$('map').getContext('2d');
 
-    const key = gridKey(tree.x, tree.z);
+function buildTerrain(){
+ if(terrain){
+ scene.remove(terrain);
+ terrain.geometry.dispose();
+ terrain.material.dispose();
+ }
+ const g=new THREE.PlaneGeometry(SIZE,SIZE,N,N);
+ g.rotateX(-Math.PI/2);
+ const p=g.attributes.position;
+ const mix=[];
+ for(let i=0;i<p.count;i++){
+ const x=p.getX(i),z=p.getZ(i);
+ p.setY(i,height(x,z));
+ mix.push(1-smooth(65,150,coast(x,z)));
+ }
+ g.setAttribute('beachMix',new THREE.Float32BufferAttribute(mix,1));
+ g.computeVertexNormals();
 
-    if (!treeGrid.has(key)) {
-        treeGrid.set(key, new Set());
-    }
+ const m=new THREE.MeshLambertMaterial({map:grassTexture});
+ m.onBeforeCompile=s=>{
+ s.uniforms.sandMap={value:sandTexture};
+ s.vertexShader='attribute float beachMix;\nvarying float vBeachMix;\n'+s.vertexShader;
+ s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBeachMix=beachMix;');
+ s.fragmentShader='uniform sampler2D sandMap;\nvarying float vBeachMix;\n'+s.fragmentShader;
+ s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+ diffuseColor *= mix(texture2D(map,vMapUv),texture2D(sandMap,vMapUv),clamp(vBeachMix,0.0,1.0));
+ `);
+ };
+ terrain=new THREE.Mesh(g,m);
+ scene.add(terrain);
 
-    treeGrid.get(key).add(tree.id);
+ for(let y=0;y<160;y++){
+ for(let x=0;x<160;x++){
+ const d=coast((x/160-.5)*SIZE,(y/160-.5)*SIZE);
+ mc.fillStyle=d<=0?'#267fa8':d<110?'#c8b58b':'#85865a';
+ mc.fillRect(x,y,1,1);
+ }
+ }
 }
 
-function unregisterTree(tree) {
-
-    const key = gridKey(tree.x, tree.z);
-    const cell = treeGrid.get(key);
-
-    if (cell) {
-        cell.delete(tree.id);
-        if (!cell.size) treeGrid.delete(key);
-    }
-}
-
-function randomTreePosition(rnd = Math.random) {
-
-    for (let i = 0; i < 10000; i++) {
-
-        const x = (rnd() - 0.5) * SIZE;
-        const z = (rnd() - 0.5) * SIZE;
-
-        if (coastDistance(x, z) < 180) continue;
-
-        let occupied = false;
-
-        const cx = Math.floor(x / CELL);
-        const cz = Math.floor(z / CELL);
-
-        for (let dx = -1; dx <= 1; dx++) {
-            for (let dz = -1; dz <= 1; dz++) {
-
-                const cell = treeGrid.get(
-                    (cx + dx) + ':' + (cz + dz)
-                );
-
-                if (!cell) continue;
-
-                for (const id of cell) {
-
-                    const other = trees[id];
-
-                    if (
-                        other &&
-                        other.alive &&
-                        Math.hypot(
-                            x - other.x,
-                            z - other.z
-                        ) < 5
-                    ) {
-                        occupied = true;
-                    }
-                }
-            }
-        }
-
-        if (!occupied) {
-            return { x, z, y: ground(x, z) };
-        }
-    }
-
-    return { x: 0, z: 0, y: ground(0, 0) };
-}
-
-function hideTree(tree) {
-
-    trunkInstances.setMatrixAt(tree.id, emptyMatrix);
-
-    for (let j = 0; j < 5; j++) {
-
-        pineInstances.setMatrixAt(
-            tree.id * 5 + j, emptyMatrix
-        );
-
-        leafInstances.setMatrixAt(
-            tree.id * 5 + j, emptyMatrix
-        );
-    }
-}
-
-function writeTree(tree) {
-
-    hideTree(tree);
-
-    if (!tree.alive) return;
-
-    const s = tree.scale;
-
-    dummy.position.set(
-        tree.x,
-        tree.y + 5 * s,
-        tree.z
-    );
-
-    dummy.rotation.set(0, tree.rotation, 0);
-    dummy.scale.set(s, s, s);
-    dummy.updateMatrix();
-
-    trunkInstances.setMatrixAt(
-        tree.id, dummy.matrix
-    );
-
-    for (let j = 0; j < 5; j++) {
-
-        if (tree.type === 'pine') {
-
-            const layer = pineLayers[j];
-
-            dummy.position.set(
-                tree.x,
-                tree.y + layer.y * s,
-                tree.z
-            );
-
-            dummy.rotation.set(
-                0, tree.rotation + j * 0.4, 0
-            );
-
-            dummy.scale.set(
-                layer.r * s,
-                layer.h * s,
-                layer.r * s
-            );
-
-            dummy.updateMatrix();
-
-            pineInstances.setMatrixAt(
-                tree.id * 5 + j,
-                dummy.matrix
-            );
-
-        } else {
-
-            const layer = leafLayers[j];
-
-            const ox =
-                layer.x * Math.cos(tree.rotation)
-                - layer.z * Math.sin(tree.rotation);
-
-            const oz =
-                layer.x * Math.sin(tree.rotation)
-                + layer.z * Math.cos(tree.rotation);
-
-            dummy.position.set(
-                tree.x + ox * s,
-                tree.y + layer.y * s,
-                tree.z + oz * s
-            );
-
-            dummy.rotation.set(
-                j * 0.2, tree.rotation, 0
-            );
-
-            dummy.scale.set(
-                layer.r * s,
-                layer.r * 1.2 * s,
-                layer.r * s
-            );
-
-            dummy.updateMatrix();
-
-            leafInstances.setMatrixAt(
-                tree.id * 5 + j,
-                dummy.matrix
-            );
-        }
-    }
-}
-
-function refreshTreeMatrices() {
-
-    trunkInstances.instanceMatrix.needsUpdate = true;
-    pineInstances.instanceMatrix.needsUpdate = true;
-    leafInstances.instanceMatrix.needsUpdate = true;
-}
-
-function clearFallingTrees() {
-
-    for (const f of fallingTrees) {
-
-        scene.remove(f.group);
-
-        for (const mat of f.materials) {
-            mat.dispose();
-        }
-    }
-
-    fallingTrees.length = 0;
-}
-
-function buildForest() {
-
-    clearFallingTrees();
-
-    for (const mesh of [
-        trunkInstances,
-        pineInstances,
-        leafInstances
-    ]) {
-        if (mesh) {
-            scene.remove(mesh);
-            mesh.dispose();
-        }
-    }
-
-    trees.length = 0;
-    treeGrid.clear();
-
-    trunkInstances = new THREE.InstancedMesh(
-        trunkGeometry,
-        barkMaterial,
-        TREE_COUNT
-    );
-
-    pineInstances = new THREE.InstancedMesh(
-        pineGeometry,
-        pineMaterial,
-        TREE_COUNT * 5
-    );
-
-    leafInstances = new THREE.InstancedMesh(
-        leafGeometry,
-        leafMaterial,
-        TREE_COUNT * 5
-    );
-
-    for (const mesh of [
-        trunkInstances,
-        pineInstances,
-        leafInstances
-    ]) {
-
-        mesh.instanceMatrix.setUsage(
-            THREE.DynamicDrawUsage
-        );
-
-        mesh.frustumCulled = false;
-        scene.add(mesh);
-    }
-
-    const rnd = randomGenerator(
-        (Number(seed) + 76351) >>> 0
-    );
-
-    for (let i = 0; i < TREE_COUNT; i++) {
-
-        const position = randomTreePosition(rnd);
-
-        const tree = {
-            id: i,
-            ...position,
-            type: rnd() < 0.7 ? 'pine' : 'leaf',
-            scale: 0.75 + rnd() * 0.65,
-            rotation: rnd() * Math.PI * 2,
-            hp: TREE_HP,
-            alive: true,
-            respawnAt: 0,
-            changed: false
-        };
-
-        trees.push(tree);
-        registerTree(tree);
-        writeTree(tree);
-
-        const shade = 0.85 + rnd() * 0.3;
-        const color = new THREE.Color(shade, shade, shade);
-
-        for (let j = 0; j < 5; j++) {
-
-            pineInstances.setColorAt(
-                i * 5 + j, color
-            );
-
-            leafInstances.setColorAt(
-                i * 5 + j, color
-            );
-        }
-    }
-
-    refreshTreeMatrices();
-}
-
-/* АНИМАЦИЯ ПАДЕНИЯ ДЕРЕВА */
-
-function createFallingTree(tree) {
-
-    const group = new THREE.Group();
-
-    group.position.set(tree.x, tree.y, tree.z);
-    group.scale.setScalar(tree.scale);
-
-    const bark = barkMaterial.clone();
-
-    const leaves = (
-        tree.type === 'pine'
-            ? pineMaterial
-            : leafMaterial
-    ).clone();
-
-    const materials = [bark, leaves];
-
-    const trunk = new THREE.Mesh(
-        trunkGeometry, bark
-    );
-
-    trunk.position.y = 5;
-    group.add(trunk);
-
-    if (tree.type === 'pine') {
-
-        for (const layer of pineLayers) {
-
-            const mesh = new THREE.Mesh(
-                pineGeometry, leaves
-            );
-
-            mesh.position.y = layer.y;
-
-            mesh.scale.set(
-                layer.r,
-                layer.h,
-                layer.r
-            );
-
-            group.add(mesh);
-        }
-
-    } else {
-
-        for (const layer of leafLayers) {
-
-            const mesh = new THREE.Mesh(
-                leafGeometry, leaves
-            );
-
-            mesh.position.set(
-                layer.x, layer.y, layer.z
-            );
-
-            mesh.scale.set(
-                layer.r,
-                layer.r * 1.2,
-                layer.r
-            );
-
-            group.add(mesh);
-        }
-    }
-
-    const direction = new THREE.Vector3(
-        tree.x - camera.position.x,
-        0,
-        tree.z - camera.position.z
-    ).normalize();
-
-    const axis = new THREE.Vector3(
-        direction.z,
-        0,
-        -direction.x
-    ).normalize();
-
-    scene.add(group);
-
-    fallingTrees.push({
-        group,
-        materials,
-        axis,
-        start: performance.now()
-    });
-}
-
-function fellTree(tree) {
-
-    unregisterTree(tree);
-
-    tree.alive = false;
-    tree.hp = 0;
-    tree.changed = true;
-
-    tree.respawnAt =
-        Date.now() + TREE_RESPAWN;
-
-    hideTree(tree);
-    refreshTreeMatrices();
-
-    createFallingTree(tree);
-}
-
-function updateFallingTrees(t) {
-
-    for (let i = fallingTrees.length - 1; i >= 0; i--) {
-
-        const f = fallingTrees[i];
-
-        const age = t - f.start;
-
-        const progress = clamp(
-            age / TREE_FALL_TIME, 0, 1
-        );
-
-        f.group.quaternion.setFromAxisAngle(
-            f.axis,
-            progress * progress * Math.PI / 2
-        );
-
-        if (progress >= 1) {
-
-            for (const material of f.materials) {
-
-                material.transparent = true;
-                material.opacity = 0.45;
-                material.depthWrite = false;
-            }
-        }
-
-        if (age >= TREE_FALL_TIME + TREE_REMOVE_TIME) {
-
-            scene.remove(f.group);
-
-            for (const material of f.materials) {
-                material.dispose();
-            }
-
-            fallingTrees.splice(i, 1);
-        }
-    }
-}
-
-/* ВОЗРОЖДЕНИЕ ДЕРЕВЬЕВ */
-
-function respawnTrees() {
-
-    const now = Date.now();
-    let changed = false;
-
-    for (const tree of trees) {
-
-        if (
-            !tree.alive &&
-            tree.respawnAt <= now
-        ) {
-
-            const position = randomTreePosition();
-
-            Object.assign(tree, position);
-
-            tree.hp = TREE_HP;
-            tree.alive = true;
-            tree.respawnAt = 0;
-            tree.changed = true;
-
-            tree.type =
-                Math.random() < 0.7 ? 'pine' : 'leaf';
-
-            tree.scale = 0.75 + Math.random() * 0.65;
-            tree.rotation = Math.random() * Math.PI * 2;
-
-            registerTree(tree);
-            writeTree(tree);
-
-            changed = true;
-        }
-    }
-
-    if (changed) {
-        refreshTreeMatrices();
-        saveGame();
-    }
-}
-
-/* ИКОНКИ ПРЕДМЕТОВ */
-
-function createItemIcon(type) {
-
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
-
-    const ctx = canvas.getContext('2d');
-    const rnd = randomGenerator(12345);
-
-    if (type === 'stone') {
-
-        const points = [
-            [19, 76], [25, 43], [52, 21],
-            [91, 30], [111, 60], [100, 99],
-            [62, 111], [28, 98]
-        ];
-
-        ctx.beginPath();
-
-        points.forEach((p, i) => {
-            if (i === 0) ctx.moveTo(...p);
-            else ctx.lineTo(...p);
-        });
-
-        ctx.closePath();
-
-        const gradient = ctx.createLinearGradient(
-            25, 20, 100, 110
-        );
-
-        gradient.addColorStop(0, '#a4a49d');
-        gradient.addColorStop(0.5, '#62635e');
-        gradient.addColorStop(1, '#292d2c');
-
-        ctx.fillStyle = gradient;
-        ctx.fill();
-        ctx.save();
-        ctx.clip();
-
-        for (let i = 0; i < 3000; i++) {
-
-            ctx.globalAlpha = rnd() * 0.35;
-
-            ctx.fillStyle =
-                rnd() > 0.5 ? '#c3c2b8' : '#262923';
-
-            ctx.fillRect(
-                rnd() * 128,
-                rnd() * 128,
-                1 + rnd() * 5,
-                1 + rnd() * 3
-            );
-        }
-
-        ctx.restore();
-
-    } else if (type === 'wood') {
-
-        ctx.translate(64, 64);
-        ctx.rotate(-0.65);
-
-        for (let j = 0; j < 3; j++) {
-
-            const x = -31 + j * 22;
-            const y = -42 + j * 7;
-
-            ctx.fillStyle = '#65503a';
-            ctx.fillRect(x, y, 22, 85);
-
-            for (let i = 0; i < 40; i++) {
-
-                ctx.fillStyle =
-                    rnd() > 0.5 ? '#8b6e4b' : '#42372a';
-
-                ctx.fillRect(
-                    x + rnd() * 20,
-                    y + rnd() * 70,
-                    2,
-                    10 + rnd() * 10
-                );
-            }
-
-            ctx.fillStyle = '#c7a471';
-            ctx.beginPath();
-            ctx.ellipse(x + 11, y + 85, 11, 7, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = '#96754d';
-
-            for (let r = 3; r < 10; r += 3) {
-
-                ctx.beginPath();
-
-                ctx.ellipse(
-                    x + 11,
-                    y + 85,
-                    r,
-                    r * 0.6,
-                    0, 0, Math.PI * 2
-                );
-
-                ctx.stroke();
-            }
-        }
-    }
-
-    return canvas.toDataURL();
-}
-
-const itemIcons = {
-    stone: createItemIcon('stone'),
-    wood: createItemIcon('wood')
+/* ТЕКСТУРЫ РУДЫ */
+
+const PALETTES={
+ rock:['#777872','#a5a49b','#51534e','#c2beb1','#888982'],
+ sulfur:['#746b43','#d4b72a','#e8d044','#a89420','#49483b'],
+ metal:['#81563a','#a9744b','#6f7c85','#a9b4bd','#424b52'],
+ hqm:['#202b38','#536575','#8998a6','#303c4a','#bac7d0'],
+ starter:['#777872','#a5a49b','#51534e','#c2beb1','#888982']
 };
 
-const itemNames = {
-    stone: 'Камень',
-    wood: 'Древесина'
-};
+function mineralTexture(type){
+ const colors=PALETTES[type];
+ return canvasTexture(512,512,(ctx,w,h)=>{
+ const r=rng(781+type.length*7);
+ ctx.fillStyle=colors[0];
+ ctx.fillRect(0,0,w,h);
 
-/* ИНВЕНТАРЬ И СТАКИ */
+ for(let i=0;i<3500;i++){
+ const x=r()*w,y=r()*h;
+ const size=3+r()*38;
+ ctx.fillStyle=colors[Math.floor(r()*colors.length)];
+ ctx.globalAlpha=.3+r()*.65;
+ ctx.beginPath();
+ for(let j=0;j<6;j++){
+ const a=j*Math.PI/3;
+ const rr=size*(.5+r()*.5);
+ const xx=x+Math.cos(a)*rr;
+ const yy=y+Math.sin(a)*rr;
+ if(j===0)ctx.moveTo(xx,yy);
+ else ctx.lineTo(xx,yy);
+ }
+ ctx.closePath();ctx.fill();
+ }
 
-function getItems(type) {
-    return type === 'inventory'
-        ? inventoryItems
-        : hotbarItems;
+ for(let i=0;i<45000;i++){
+ ctx.globalAlpha=r()*.28;
+ ctx.fillStyle=r()<.5?'#161713':'#eee8d9';
+ ctx.fillRect(r()*w,r()*h,1+r()*3,1+r()*2);
+ }
+
+ ctx.globalAlpha=.3;
+ ctx.strokeStyle='#282925';
+ for(let i=0;i<110;i++){
+ let x=r()*w,y=r()*h;
+ ctx.beginPath();ctx.moveTo(x,y);
+ for(let j=0;j<4;j++){
+ x+=(r()-.5)*35;
+ y+=(r()-.5)*35;
+ ctx.lineTo(x,y);
+ }
+ ctx.lineWidth=.5+r()*1.5;
+ ctx.stroke();
+ }
+ });
 }
 
-function maxStack(id) {
-    return id === 'wood' ? WOOD_STACK : 1;
+/* ЦЕЛЬНАЯ ГЕОМЕТРИЯ КАМНЯ */
+
+function rockGeometry(detail=3){
+ const g=new THREE.IcosahedronGeometry(1,detail);
+ const p=g.attributes.position;
+
+ for(let i=0;i<p.count;i++){
+ const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+
+ // Одинаковые координаты получают одинаковое смещение.
+ // Соседние треугольники больше не разрываются.
+ const noise=
+ Math.sin(x*9.1+y*5.2+z*7.4)*.075+
+ Math.cos(x*17.3-z*11.2+y*8.7)*.045+
+ Math.sin(z*4.5+x*3.7)*.09;
+
+ const f=1+noise;
+ p.setXYZ(i,x*f,y*f*.76,z*f*.87);
+ }
+
+ p.needsUpdate=true;
+ g.computeVertexNormals();
+ g.computeBoundingBox();
+ g.computeBoundingSphere();
+ return g;
 }
 
-function addItem(id, amount) {
+const rockGeo=rockGeometry(3);
+const heldRockGeo=rockGeometry(5);
 
-    let remaining = amount;
+const materials={};
 
-    for (const items of [inventoryItems, hotbarItems]) {
-
-        for (const item of items) {
-
-            if (
-                item &&
-                item.id === id &&
-                item.amount < maxStack(id)
-            ) {
-
-                const add = Math.min(
-                    remaining,
-                    maxStack(id) - item.amount
-                );
-
-                item.amount += add;
-                remaining -= add;
-
-                if (!remaining) {
-                    renderInventory();
-                    return amount;
-                }
-            }
-        }
-    }
-
-    for (const items of [inventoryItems, hotbarItems]) {
-
-        for (let i = 0; i < items.length; i++) {
-
-            if (items[i] !== null) continue;
-
-            const add = Math.min(
-                remaining, maxStack(id)
-            );
-
-            items[i] = { id, amount: add };
-
-            remaining -= add;
-
-            if (!remaining) {
-                renderInventory();
-                return amount;
-            }
-        }
-    }
-
-    renderInventory();
-
-    return amount - remaining;
+for(const type of ['rock','sulfur','metal','hqm','starter']){
+ const texture=mineralTexture(type);
+ materials[type]=new THREE.MeshStandardMaterial({
+ map:texture,
+ bumpMap:texture,
+ bumpScale:type==='starter'?.025:.12,
+ roughness:type==='metal'||type==='hqm'?.65:.95,
+ metalness:type==='metal'||type==='hqm'?.35:0,
+ flatShading:true
+ });
 }
 
-function slotClick(type, index) {
+/* КОРА И ЛИСТВА */
 
-    const items = getItems(type);
-
-    if (!inventoryOpen) {
-
-        if (type === 'hotbar') {
-            selectHotbar(index);
-        }
-
-        return;
-    }
-
-    if (!selectedItem) {
-
-        if (items[index]) {
-            selectedItem = { type, index };
-        }
-
-    } else {
-
-        const source = getItems(selectedItem.type);
-        const sourceIndex = selectedItem.index;
-
-        const from = source[sourceIndex];
-        const to = items[index];
-
-        if (
-            source === items &&
-            sourceIndex === index
-        ) {
-
-            selectedItem = null;
-            renderInventory();
-            return;
-        }
-
-        if (from && to && from.id === to.id) {
-
-            const move = Math.min(
-                from.amount,
-                maxStack(to.id) - to.amount
-            );
-
-            to.amount += move;
-            from.amount -= move;
-
-            if (from.amount <= 0) {
-                source[sourceIndex] = null;
-            }
-
-        } else {
-
-            items[index] = from;
-            source[sourceIndex] = to;
-        }
-
-        selectedItem = null;
-    }
-
-    renderInventory();
-    updateHeldItem();
-    saveGame();
-}
-
-function createSlot(parent, type, index) {
-
-    const slot = document.createElement('div');
-
-    slot.className = 'slot';
-
-    const item = getItems(type)[index];
-
-    if (
-        type === 'hotbar' &&
-        index === selectedHotbar
-    ) {
-        slot.classList.add('active');
-    }
-
-    if (
-        selectedItem &&
-        selectedItem.type === type &&
-        selectedItem.index === index
-    ) {
-        slot.classList.add('selected');
-    }
-
-    if (item) {
-
-        const img = document.createElement('img');
-        img.src = itemIcons[item.id] || '';
-
-        slot.appendChild(img);
-
-        slot.title = itemNames[item.id] || item.id;
-
-        if (item.amount > 1 || item.id === 'wood') {
-
-            const amount = document.createElement('span');
-
-            amount.className = 'amount';
-            amount.textContent = 'x' + item.amount;
-
-            slot.appendChild(amount);
-        }
-    }
-
-    if (type === 'hotbar') {
-
-        const number = document.createElement('span');
-
-        number.className = 'number';
-        number.textContent = index + 1;
-
-        slot.appendChild(number);
-    }
-
-    slot.onclick = () => slotClick(type, index);
-
-    parent.appendChild(slot);
-}
-
-function renderInventory() {
-
-    $('inventorySlots').innerHTML = '';
-    $('hotbar').innerHTML = '';
-    $('inventoryHotbar').innerHTML = '';
-
-    for (let i = 0; i < 24; i++) {
-
-        createSlot(
-            $('inventorySlots'), 'inventory', i
-        );
-    }
-
-    for (let i = 0; i < 6; i++) {
-
-        createSlot($('hotbar'), 'hotbar', i);
-
-        createSlot(
-            $('inventoryHotbar'), 'hotbar', i
-        );
-    }
-}
-
-function selectHotbar(index) {
-
-    selectedHotbar = clamp(index, 0, 5);
-
-    renderInventory();
-    updateHeldItem();
-    saveGame();
-}
-
-/* КАМЕНЬ В РУКАХ */
-
-const heldGroup = new THREE.Group();
-
-heldGroup.position.set(0.37, -0.35, -0.75);
-
-camera.add(heldGroup);
-
-const stoneGeometry = new THREE.IcosahedronGeometry(
-    0.16, 1
-);
-
-const stonePositions = stoneGeometry.attributes.position;
-const stoneRnd = randomGenerator(321);
-
-for (let i = 0; i < stonePositions.count; i++) {
-
-    const x = stonePositions.getX(i);
-    const y = stonePositions.getY(i);
-    const z = stonePositions.getZ(i);
-
-    const f = 0.85 + stoneRnd() * 0.3;
-
-    stonePositions.setXYZ(
-        i, x * f, y * f * 0.75, z * f
-    );
-}
-
-stoneGeometry.computeVertexNormals();
-
-const stoneMaterial = new THREE.MeshStandardMaterial({
-    color: 0x656761,
-    roughness: 1,
-    flatShading: true
+const barkTexture=canvasTexture(128,256,(ctx,w,h)=>{
+ const r=rng(321);
+ ctx.fillStyle='#51483a';ctx.fillRect(0,0,w,h);
+ for(let i=0;i<2000;i++){
+ ctx.globalAlpha=.2+r()*.4;
+ ctx.fillStyle=r()<.5?'#282b24':'#85715a';
+ ctx.fillRect(r()*w,r()*h,1+r()*3,5+r()*45);
+ }
 });
 
-const handMaterial = new THREE.MeshStandardMaterial({
-    color: 0xb88765,
-    roughness: 0.9
+const foliageTexture=canvasTexture(128,128,(ctx,w,h)=>{
+ const r=rng(991);
+ ctx.fillStyle='#687b43';ctx.fillRect(0,0,w,h);
+ for(let i=0;i<7000;i++){
+ ctx.globalAlpha=.25+r()*.6;
+ ctx.fillStyle=['#31452a','#536b35','#80944e','#a1ad6c'][Math.floor(r()*4)];
+ ctx.fillRect(r()*w,r()*h,1+r()*4,1+r()*3);
+ }
 });
 
-function updateHeldItem() {
+materials.bark=new THREE.MeshLambertMaterial({map:barkTexture});
+materials.pine=new THREE.MeshLambertMaterial({map:foliageTexture,color:0x82916d});
+materials.leaf=new THREE.MeshLambertMaterial({map:foliageTexture,color:0xb0bb80});
 
-    heldGroup.clear();
+const trunkGeo=new THREE.CylinderGeometry(.12,.34,10,7);
+trunkGeo.translate(0,5,0);
 
-    const item = hotbarItems[selectedHotbar];
-
-    if (!item) return;
-
-    if (item.id === 'stone') {
-
-        const stone = new THREE.Mesh(
-            stoneGeometry, stoneMaterial
-        );
-
-        stone.rotation.set(0.3, 0.6, -0.2);
-
-        heldGroup.add(stone);
-
-        const hand = new THREE.Mesh(
-            new THREE.SphereGeometry(0.1, 12, 10),
-            handMaterial
-        );
-
-        hand.scale.set(0.8, 1.2, 0.7);
-        hand.position.set(0.04, -0.13, 0.04);
-
-        heldGroup.add(hand);
-
-    } else if (item.id === 'wood') {
-
-        const wood = new THREE.Mesh(
-            trunkGeometry, barkMaterial
-        );
-
-        wood.scale.set(0.35, 0.05, 0.35);
-        wood.rotation.z = 0.5;
-
-        heldGroup.add(wood);
-    }
+function pineCrown(){
+ const parts=[];
+ for(let i=0;i<7;i++){
+ const r=2.7*(1-i/8);
+ const h=3.3-i*.22;
+ const g=new THREE.ConeGeometry(r,h,11,2);
+ const p=g.attributes.position;
+ for(let j=0;j<p.count;j++){
+ const x=p.getX(j),y=p.getY(j),z=p.getZ(j);
+ const a=Math.atan2(z,x);
+ const f=1+.18*Math.sin(a*5+i)+.1*Math.cos(a*3);
+ p.setXYZ(j,x*f,y+.15*Math.sin(a*4),z*f);
+ }
+ g.rotateY(i*.37);
+ g.translate(0,3.6+i*1.2,0);
+ g.computeVertexNormals();
+ parts.push(g);
+ }
+ const merged=mergeGeometries(parts);
+ parts.forEach(g=>g.dispose());
+ return merged;
 }
 
-/* ПОИСК ДЕРЕВА ПЕРЕД ИГРОКОМ */
-
-const aimDirection = new THREE.Vector3();
-
-function findTargetTree() {
-
-    camera.getWorldDirection(aimDirection);
-
-    const p = camera.position;
-
-    const cx = Math.floor(p.x / CELL);
-    const cz = Math.floor(p.z / CELL);
-
-    let best = null;
-    let bestDistance = 3.5;
-
-    for (let dx = -1; dx <= 1; dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
-
-            const cell = treeGrid.get(
-                (cx + dx) + ':' + (cz + dz)
-            );
-
-            if (!cell) continue;
-
-            for (const id of cell) {
-
-                const tree = trees[id];
-
-                if (!tree || !tree.alive) continue;
-
-                const tx = tree.x - p.x;
-                const tz = tree.z - p.z;
-
-                const horizontal =
-                    aimDirection.x ** 2 +
-                    aimDirection.z ** 2;
-
-                if (horizontal < 0.0001) continue;
-
-                const distance = (
-                    tx * aimDirection.x +
-                    tz * aimDirection.z
-                ) / horizontal;
-
-                if (
-                    distance < 0 ||
-                    distance > bestDistance
-                ) continue;
-
-                const rx =
-                    p.x + aimDirection.x * distance;
-
-                const rz =
-                    p.z + aimDirection.z * distance;
-
-                const ry =
-                    p.y + aimDirection.y * distance;
-
-                if (
-                    Math.hypot(
-                        rx - tree.x,
-                        rz - tree.z
-                    ) < 0.45 * tree.scale &&
-                    ry >= tree.y &&
-                    ry <= tree.y + 10 * tree.scale
-                ) {
-
-                    best = tree;
-                    bestDistance = distance;
-                }
-            }
-        }
-    }
-
-    return best;
+function leafCrown(){
+ const parts=[];
+ const r=rng(876);
+ for(let i=0;i<9;i++){
+ const g=new THREE.IcosahedronGeometry(1,1);
+ const a=i*2.4;
+ const radius=i===0?0:1.5+r()*.8;
+ const size=1.25+r()*.8;
+ g.scale(size,size*1.15,size);
+ g.translate(Math.cos(a)*radius,7+r()*2.8,Math.sin(a)*radius);
+ parts.push(g);
+ }
+ const merged=mergeGeometries(parts);
+ parts.forEach(g=>g.dispose());
+ return merged;
 }
 
-/* ДОБЫЧА ДЕРЕВА */
+const pineGeo=pineCrown();
+const leafGeo=leafCrown();
 
-function attack() {
+/* РЕСУРСЫ И ПРОСТРАНСТВЕННАЯ СЕТКА */
 
-    if (!playing || inventoryOpen) return;
+const resources=[];
+const grid=new Map();
+const CELL=32;
+const CHUNK=320;
+const chunks=new Map();
+const falling=[];
+const dummy=new THREE.Object3D();
+const zero=new THREE.Matrix4().makeScale(0,0,0);
 
-    const item = hotbarItems[selectedHotbar];
+function key(x,z,size=CELL){
+ return Math.floor(x/size)+':'+Math.floor(z/size);
+}
 
-    if (!item || item.id !== 'stone') return;
+function isTree(r){
+ return r.type==='pine'||r.type==='leaf';
+}
 
-    const now = performance.now();
+function register(r){
+ const k=key(r.x,r.z);
+ if(!grid.has(k))grid.set(k,new Set());
+ grid.get(k).add(r.id);
+}
 
-    if (now - lastAttack < 650) return;
+function unregister(r){
+ const k=key(r.x,r.z);
+ const cell=grid.get(k);
+ if(cell){
+ cell.delete(r.id);
+ if(!cell.size)grid.delete(k);
+ }
+}
 
-    lastAttack = now;
-    swingStart = now;
+function nearby(x,z,radius=1){
+ const result=[];
+ const cx=Math.floor(x/CELL),cz=Math.floor(z/CELL);
+ for(let dx=-radius;dx<=radius;dx++){
+ for(let dz=-radius;dz<=radius;dz++){
+ const cell=grid.get((cx+dx)+':'+(cz+dz));
+ if(!cell)continue;
+ for(const id of cell){
+ const r=resources[id];
+ if(r&&r.alive)result.push(r);
+ }
+ }
+ }
+ return result;
+}
 
-    const tree = findTargetTree();
+function randomPosition(random=Math.random){
+ for(let i=0;i<20000;i++){
+ const x=(random()-.5)*SIZE;
+ const z=(random()-.5)*SIZE;
+ if(coast(x,z)<170)continue;
+ if(nearby(x,z).some(r=>Math.hypot(r.x-x,r.z-z)<4))continue;
+ return{x,z,y:ground(x,z)};
+ }
+ return{x:0,z:0,y:ground(0,0)};
+}
 
-    if (!tree) return;
+function chunkKey(r){
+ return key(r.x,r.z,CHUNK);
+}
 
-    const received = addItem('wood', 1);
+function addChunk(r){
+ const k=chunkKey(r);
+ if(!chunks.has(k))chunks.set(k,{ids:new Set(),meshes:[],dirty:true});
+ const c=chunks.get(k);
+ c.ids.add(r.id);c.dirty=true;
+}
 
-    if (!received) {
+function removeChunk(r){
+ const c=chunks.get(chunkKey(r));
+ if(c){c.ids.delete(r.id);c.dirty=true;}
+}
 
-        $('notice').textContent = 'Инвентарь заполнен';
-        noticeUntil = now + 1500;
+function dirtyChunk(r){
+ const c=chunks.get(chunkKey(r));
+ if(c)c.dirty=true;
+}
 
-        return;
-    }
+function clearChunkMeshes(c){
+ for(const m of c.meshes){
+ scene.remove(m);m.dispose();
+ }
+ c.meshes.length=0;
+}
 
-    tree.hp = Math.max(0, tree.hp - 1);
-    tree.changed = true;
+function matrixFor(r,tree=false){
+ dummy.position.set(r.x,r.y+(tree?0:r.scale*.42),r.z);
+ dummy.rotation.set(0,r.rotation,0);
+ dummy.scale.setScalar(r.scale);
+ dummy.updateMatrix();
+ return dummy.matrix;
+}
 
-    $('notice').textContent = '+1 Древесина';
-    noticeUntil = now + 1500;
+function makeInstances(c,list,geometry,material,tree){
+ if(!list.length)return;
+ const m=new THREE.InstancedMesh(geometry,material,list.length);
+ list.forEach((r,i)=>{
+ m.setMatrixAt(i,matrixFor(r,tree));
+ const shade=.85+(r.id%17)/80;
+ m.setColorAt(i,new THREE.Color(shade,shade,shade));
+ });
+ m.instanceMatrix.needsUpdate=true;
+ m.computeBoundingSphere();
+ scene.add(m);c.meshes.push(m);
+}
 
-    if (tree.hp <= 0) {
-        fellTree(tree);
-    }
+function rebuildChunk(c){
+ clearChunkMeshes(c);
+ const groups={pine:[],leaf:[],rock:[],sulfur:[],metal:[]};
+ for(const id of c.ids){
+ const r=resources[id];
+ if(r.alive)groups[r.type].push(r);
+ }
+ makeInstances(c,[...groups.pine,...groups.leaf],trunkGeo,materials.bark,true);
+ makeInstances(c,groups.pine,pineGeo,materials.pine,true);
+ makeInstances(c,groups.leaf,leafGeo,materials.leaf,true);
+ for(const type of ['rock','sulfur','metal']){
+ makeInstances(c,groups[type],rockGeo,materials[type],false);
+ }
+ c.dirty=false;
+}
 
-    saveGame();
+function updateChunks(){
+ const p=camera.position;
+ for(const [k,c] of chunks){
+ const [x,z]=k.split(':').map(Number);
+ const distance=Math.hypot((x+.5)*CHUNK-p.x,(z+.5)*CHUNK-p.z);
+ const visible=distance<1700||!playing;
+ if(visible&&c.dirty)rebuildChunk(c);
+ for(const m of c.meshes)m.visible=visible;
+ }
+}
+
+function buildResources(){
+ for(const c of chunks.values())clearChunkMeshes(c);
+ chunks.clear();grid.clear();resources.length=0;
+ for(const f of falling){
+ scene.remove(f.group);
+ f.materials.forEach(m=>m.dispose());
+ }
+ falling.length=0;
+
+ const r=rng((Number(seed)+76351)>>>0);
+
+ for(const [type,config] of Object.entries(TYPES)){
+ for(let i=0;i<config.count;i++){
+ const position=randomPosition(r);
+ const tree=type==='pine'||type==='leaf';
+ const resource={
+ id:resources.length,type,...position,
+ scale:tree?.8+r()*.65:1.25+r()*1.15,
+ rotation:r()*Math.PI*2,
+ hp:config.hp,alive:true,respawnAt:0,changed:false
+ };
+ resources.push(resource);
+ register(resource);addChunk(resource);
+ }
+ }
+}
+
+/* ПАДЕНИЕ ДЕРЕВЬЕВ */
+
+function fallTree(r){
+ const group=new THREE.Group();
+ group.position.set(r.x,r.y,r.z);
+ group.scale.setScalar(r.scale);
+
+ const bark=materials.bark.clone();
+ const crown=materials[r.type].clone();
+
+ group.add(new THREE.Mesh(trunkGeo,bark));
+ group.add(new THREE.Mesh(r.type==='pine'?pineGeo:leafGeo,crown));
+
+ const axis=new THREE.Vector3(r.z-camera.position.z,0,camera.position.x-r.x);
+ if(axis.lengthSq()<.001)axis.set(1,0,0);
+ axis.normalize();
+
+ scene.add(group);
+ falling.push({group,axis,start:performance.now(),materials:[bark,crown]});
+}
+
+function updateFalling(t){
+ for(let i=falling.length-1;i>=0;i--){
+ const f=falling[i];
+ const age=t-f.start;
+ const progress=clamp(age/1500,0,1);
+ f.group.quaternion.setFromAxisAngle(f.axis,progress*progress*Math.PI/2);
+
+ if(progress===1){
+ for(const m of f.materials){
+ m.transparent=true;m.opacity=.45;m.depthWrite=false;
+ }
+ }
+ if(age>=11500){
+ scene.remove(f.group);
+ f.materials.forEach(m=>m.dispose());
+ falling.splice(i,1);
+ }
+ }
+}
+
+function destroyResource(r){
+ unregister(r);
+ r.alive=false;r.hp=0;
+ r.respawnAt=Date.now()+RESPAWN;
+ r.changed=true;
+ dirtyChunk(r);
+ if(isTree(r))fallTree(r);
+}
+
+function respawnResources(){
+ if(!ready)return;
+ let changed=false;
+ for(const r of resources){
+ if(r.alive||r.respawnAt>Date.now())continue;
+ removeChunk(r);
+ Object.assign(r,randomPosition());
+ r.hp=TYPES[r.type].hp;
+ r.alive=true;r.respawnAt=0;r.changed=true;
+ r.rotation=Math.random()*Math.PI*2;
+ register(r);addChunk(r);
+ changed=true;
+ }
+ if(changed)save();
+}
+
+/* ИКОНКИ ИНВЕНТАРЯ ИЗ 3D МОДЕЛЕЙ */
+
+const iconRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+iconRenderer.setSize(128,128);
+iconRenderer.setClearColor(0x000000,0);
+
+const iconScene=new THREE.Scene();
+const iconCamera=new THREE.PerspectiveCamera(35,1,.1,100);
+iconCamera.position.set(3,2.2,4);
+iconCamera.lookAt(0,0,0);
+
+iconScene.add(new THREE.HemisphereLight(0xffffff,0x666666,2.5));
+const iconLight=new THREE.DirectionalLight(0xfff2df,3);
+iconLight.position.set(-3,5,4);
+iconScene.add(iconLight);
+
+const icons={};
+
+for(const type of ['starter','rock','sulfur','metal','hqm']){
+ const mesh=new THREE.Mesh(rockGeo,materials[type]);
+ mesh.rotation.y=.7;
+ iconScene.add(mesh);
+ iconRenderer.render(iconScene,iconCamera);
+ icons[type]=iconRenderer.domElement.toDataURL();
+ iconScene.remove(mesh);
+}
+
+const woodGroup=new THREE.Group();
+for(let i=0;i<3;i++){
+ const m=new THREE.Mesh(
+ new THREE.CylinderGeometry(.23,.26,1.65,10),
+ materials.bark
+ );
+ m.position.set((i-1)*.43,0,0);
+ m.rotation.z=.65;
+ woodGroup.add(m);
+}
+iconScene.add(woodGroup);
+iconRenderer.render(iconScene,iconCamera);
+icons.wood=iconRenderer.domElement.toDataURL();
+iconScene.remove(woodGroup);
+iconRenderer.dispose();
+
+/* ИНВЕНТАРЬ */
+
+function stackLimit(id){
+ return id==='starter'?1:STACK;
+}
+
+function capacity(id){
+ let total=0;
+ for(const items of [inventory,hotbar]){
+ for(const item of items){
+ if(!item)total+=stackLimit(id);
+ else if(item.id===id)total+=stackLimit(id)-item.amount;
+ }
+ }
+ return total;
+}
+
+function addItem(id,amount){
+ for(const items of [inventory,hotbar]){
+ for(const item of items){
+ if(item&&item.id===id){
+ const n=Math.min(amount,stackLimit(id)-item.amount);
+ item.amount+=n;amount-=n;
+ if(!amount)return true;
+ }
+ }
+ }
+ for(const items of [inventory,hotbar]){
+ for(let i=0;i<items.length;i++){
+ if(items[i])continue;
+ const n=Math.min(amount,stackLimit(id));
+ items[i]={id,amount:n};
+ amount-=n;
+ if(!amount)return true;
+ }
+ }
+ return false;
+}
+
+function getItems(type){
+ return type==='inventory'?inventory:hotbar;
+}
+
+function slotClick(type,index){
+ if(!inventoryOpen){
+ if(type==='hotbar')selectSlot(index);
+ return;
+ }
+ const items=getItems(type);
+ if(!selectedItem){
+ if(items[index])selectedItem={type,index};
+ }else{
+ const source=getItems(selectedItem.type);
+ const si=selectedItem.index;
+ if(source===items&&si===index){
+ selectedItem=null;renderInventory();return;
+ }
+ const a=source[si],b=items[index];
+ if(a&&b&&a.id===b.id){
+ const n=Math.min(a.amount,stackLimit(b.id)-b.amount);
+ a.amount-=n;b.amount+=n;
+ if(!a.amount)source[si]=null;
+ }else{
+ source[si]=b;items[index]=a;
+ }
+ selectedItem=null;
+ }
+ renderInventory();updateHeld();save();
+}
+
+function makeSlot(parent,type,i){
+ const slot=document.createElement('div');
+ slot.className='slot';
+ const item=getItems(type)[i];
+ if(type==='hotbar'&&i===selected)slot.classList.add('active');
+ if(selectedItem?.type===type&&selectedItem.index===i)slot.classList.add('selected');
+
+ if(item){
+ const img=document.createElement('img');
+ img.src=icons[item.id];
+ slot.appendChild(img);
+ slot.title=NAMES[item.id];
+ if(item.id!=='starter'){
+ const amount=document.createElement('span');
+ amount.className='amount';
+ amount.textContent='x'+item.amount;
+ slot.appendChild(amount);
+ }
+ }
+
+ if(type==='hotbar'){
+ const number=document.createElement('span');
+ number.className='number';number.textContent=i+1;
+ slot.appendChild(number);
+ }
+ slot.onclick=()=>slotClick(type,i);
+ parent.appendChild(slot);
+}
+
+function renderInventory(){
+ $('slots').innerHTML='';
+ $('hotbar').innerHTML='';
+ $('inventoryHotbar').innerHTML='';
+ for(let i=0;i<24;i++)makeSlot($('slots'),'inventory',i);
+ for(let i=0;i<6;i++){
+ makeSlot($('hotbar'),'hotbar',i);
+ makeSlot($('inventoryHotbar'),'hotbar',i);
+ }
+}
+
+function selectSlot(i){
+ selected=clamp(i,0,5);
+ renderInventory();updateHeld();save();
+}
+
+/* КАМЕНЬ В РУКЕ */
+
+const held=new THREE.Group();
+held.position.set(.37,-.35,-.75);
+camera.add(held);
+
+const handMaterial=new THREE.MeshStandardMaterial({
+ color:0xb88765,roughness:.9
+});
+const handGeo=new THREE.SphereGeometry(.09,16,12);
+
+function updateHeld(){
+ held.clear();
+ const item=hotbar[selected];
+ if(!item)return;
+
+ if(item.id==='wood'){
+ const mesh=new THREE.Mesh(trunkGeo,materials.bark);
+ mesh.scale.set(.35,.045,.35);
+ mesh.rotation.z=.8;
+ held.add(mesh);
+ }else{
+ const mesh=new THREE.Mesh(heldRockGeo,materials[item.id]||materials.rock);
+ mesh.scale.setScalar(.19);
+ mesh.rotation.set(.3,.5,-.2);
+ held.add(mesh);
+ }
+
+ const hand=new THREE.Mesh(handGeo,handMaterial);
+ hand.scale.set(.85,1.6,.8);
+ hand.position.set(.02,-.15,.07);
+ held.add(hand);
+}
+
+/* ПРИЦЕЛ И ДОБЫЧА */
+
+const direction=new THREE.Vector3();
+
+function targetResource(){
+ camera.getWorldDirection(direction);
+ const p=camera.position;
+ let best=null,bestDistance=3.5;
+
+ for(const r of nearby(p.x,p.z)){
+ if(isTree(r)){
+ const horizontal=direction.x**2+direction.z**2;
+ if(horizontal<.0001)continue;
+ const d=((r.x-p.x)*direction.x+(r.z-p.z)*direction.z)/horizontal;
+ if(d<0||d>bestDistance)continue;
+
+ const x=p.x+direction.x*d;
+ const z=p.z+direction.z*d;
+ const y=p.y+direction.y*d;
+
+ if(Math.hypot(x-r.x,z-r.z)<.45*r.scale&&y>=r.y&&y<=r.y+10*r.scale){
+ best=r;bestDistance=d;
+ }
+ }else{
+ const center=new THREE.Vector3(r.x,r.y+r.scale*.42,r.z);
+ const ray=new THREE.Ray(p,direction);
+ const sphere=new THREE.Sphere(center,r.scale*.95);
+ const hit=ray.intersectSphere(sphere,new THREE.Vector3());
+ if(hit){
+ const d=hit.distanceTo(p);
+ if(d<bestDistance){best=r;bestDistance=d;}
+ }
+ }
+ }
+ return best;
+}
+
+function notice(text){
+ $('notice').textContent=text;
+ noticeUntil=performance.now()+1500;
+}
+
+function attack(){
+ if(!playing||inventoryOpen)return;
+ if(hotbar[selected]?.id!=='starter')return;
+
+ const now=performance.now();
+ if(now-lastAttack<ATTACK_DELAY)return;
+ lastAttack=now;swingStart=now;
+
+ const r=targetResource();
+ if(!r)return;
+ const loot=TYPES[r.type].loot;
+
+ // Проверка места для ресурса и бонусного НВК.
+ const bonus=r.type==='metal'&&r.hp===1;
+ const snapshot=JSON.stringify([inventory,hotbar]);
+
+ if(!addItem(loot,1)||(bonus&&!addItem('hqm',1))){
+ const old=JSON.parse(snapshot);
+ inventory.splice(0,24,...old[0]);
+ hotbar.splice(0,6,...old[1]);
+ notice('Инвентарь заполнен');
+ return;
+ }
+
+ r.hp--;r.changed=true;
+ notice('+1 '+NAMES[loot]+(bonus?' • +1 НВК':''));
+
+ if(r.hp<=0)destroyResource(r);
+ renderInventory();save();
+}
+
+/* КОЛЛИЗИИ И ПРЫЖКИ НА КАМНИ */
+
+function rockTop(r,x,z){
+ const dx=(x-r.x)/(r.scale*.95);
+ const dz=(z-r.z)/(r.scale*.83);
+ const d=dx*dx+dz*dz;
+ if(d>=1)return -Infinity;
+ return r.y+r.scale*.42+r.scale*.76*Math.sqrt(1-d);
+}
+
+function support(x,z,feet){
+ let floor=Math.max(-.3,ground(x,z));
+ for(const r of nearby(x,z)){
+ if(isTree(r))continue;
+ const top=rockTop(r,x,z);
+ if(top<=feet+.28)floor=Math.max(floor,top);
+ }
+ return floor+EYE;
+}
+
+function collision(p,oldX,oldZ){
+ for(const r of nearby(p.x,p.z)){
+ const dx=p.x-r.x,dz=p.z-r.z;
+ const d=Math.hypot(dx,dz);
+ const radius=isTree(r)?.34*r.scale+.32:r.scale*.91+.25;
+
+ if(d>=radius)continue;
+
+ if(!isTree(r)){
+ const top=rockTop(r,p.x,p.z);
+ if(p.y-EYE>=top-.25&&p.y-EYE>=r.y+r.scale*.45)continue;
+ }
+
+ if(d>.0001){
+ p.x=r.x+dx/d*radius;
+ p.z=r.z+dz/d*radius;
+ }else{
+ p.x=oldX;p.z=oldZ;
+ }
+ }
 }
 
 /* ЗДОРОВЬЕ */
 
-function updateHealth() {
-
-    $('healthFill').style.width = health + '%';
-
-    $('healthText').textContent =
-        '✚ ' + Math.ceil(health);
+function updateHealth(){
+ $('hpFill').style.width=health+'%';
+ $('hpText').textContent='✚ '+Math.ceil(health);
 }
 
-function damagePlayer(amount) {
-
-    health = clamp(health - amount, 0, 100);
-
-    updateHealth();
-
-    if (health <= 0) {
-
-        inventoryItems.fill(null);
-        hotbarItems.fill(null);
-
-        hotbarItems[0] = {
-            id: 'stone',
-            amount: 1
-        };
-
-        health = 100;
-        selectedHotbar = 0;
-
-        spawnOnBeach();
-
-        renderInventory();
-        updateHeldItem();
-        updateHealth();
-    }
-
-    saveGame();
+function damagePlayer(amount){
+ health=clamp(health-amount,0,100);
+ if(health===0){
+ inventory.fill(null);hotbar.fill(null);
+ hotbar[0]={id:'starter',amount:1};
+ health=100;selected=0;
+ spawnBeach();
+ renderInventory();updateHeld();
+ }
+ updateHealth();save();
 }
 
-/* ЗАГОТОВКА ДЛЯ БУДУЩИХ ЖИВОТНЫХ */
+const STONE_DAMAGE=1;
 
-const STONE_DAMAGE = 1;
+setInterval(()=>{
+ if(playing&&health<100){
+ health=Math.min(100,health+1);
+ updateHealth();save();
+ }
+},5000);
 
-/* РЕГЕНЕРАЦИЯ 1 HP / 5 СЕКУНД */
+/* ПЕРСОНАЖ */
 
-setInterval(() => {
+const charScene=new THREE.Scene();
+const charCamera=new THREE.PerspectiveCamera(32,1,.1,100);
+const charRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+charRenderer.setClearColor(0x000000,0);
+$('characterView').appendChild(charRenderer.domElement);
+charScene.add(new THREE.HemisphereLight(0xffeee0,0x55483d,2.2));
 
-    if (playing && health < 100) {
+const charLight=new THREE.DirectionalLight(0xffe2c3,2);
+charLight.position.set(2,4,3);
+charScene.add(charLight);
 
-        health = Math.min(100, health + 1);
+const character=new THREE.Group();
+charScene.add(character);
+const skin=new THREE.MeshStandardMaterial({color:0xb88765,roughness:.95});
+const cloth=new THREE.MeshStandardMaterial({color:0x8f8051,roughness:1});
+const sphereGeo=new THREE.SphereGeometry(1,20,16);
 
-        updateHealth();
-        saveGame();
-    }
+function oval(x,y,z,sx,sy,sz,mat=skin){
+ const m=new THREE.Mesh(sphereGeo,mat);
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ character.add(m);
+}
 
-}, 5000);
+function limb(start,end,r1,r2){
+ const a=new THREE.Vector3(...start);
+ const b=new THREE.Vector3(...end);
+ const d=b.clone().sub(a);
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),16),skin);
+ m.position.copy(a.clone().add(b).multiplyScalar(.5));
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+ character.add(m);
+}
 
-/* ПЕРСОНАЖ В ИНВЕНТАРЕ */
+oval(0,1.32,0,.225,.255,.125);
+oval(0,1.12,0,.155,.19,.105);
+oval(0,1.73,0,.092,.125,.092);
+oval(0,1.718,.092,.019,.033,.025);
+oval(0,.94,0,.185,.155,.13,cloth);
+limb([0,1.48,0],[0,1.64,0],.065,.067);
 
-const characterScene = new THREE.Scene();
+for(const s of [-1,1]){
+ oval(s*.092,1.38,.068,.108,.095,.073);
+ oval(s*.224,1.42,0,.079,.095,.085);
+ limb([s*.224,1.42,0],[s*.295,1.16,.012],.073,.045);
+ limb([s*.295,1.16,.012],[s*.325,.94,.035],.048,.027);
+ oval(s*.325,.895,.035,.032,.067,.022);
+ limb([s*.093,.91,0],[s*.112,.49,.012],.091,.053);
+ limb([s*.112,.49,.012],[s*.135,.095,0],.056,.031);
+ oval(s*.135,.055,.055,.047,.043,.104);
+}
 
-const characterCamera =
-    new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+function renderCharacter(){
+ const box=$('characterView');
+ const w=box.clientWidth,h=box.clientHeight;
+ if(!w||!h)return;
+ charRenderer.setSize(w,h);
+ charCamera.aspect=w/h;
+ charCamera.position.set(0,.95,Math.max(3.9,3.5/charCamera.aspect));
+ charCamera.lookAt(0,.92,0);
+ charCamera.updateProjectionMatrix();
+ charRenderer.render(charScene,charCamera);
+}
 
-characterCamera.position.set(0, 0.95, 4.5);
-characterCamera.lookAt(0, 0.92, 0);
+/* СПАВН */
 
-const characterRenderer =
-    new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true
-    });
+function spawnBeach(){
+ const a=Math.random()*Math.PI*2,s=seed*.017;
+ const radius=3300+230*Math.sin(a*3+s)+130*Math.cos(a*5-s)+80*Math.sin(a*9+s)-45;
+ const x=Math.cos(a)*radius,z=Math.sin(a)*radius;
+ camera.position.set(x,ground(x,z)+EYE,z);
+ yaw=Math.atan2(x,z);
+ pitch=0;vy=0;grounded=true;
+}
 
-characterRenderer.setClearColor(0x000000, 0);
+/* СОХРАНЕНИЕ */
 
-characterRenderer.setPixelRatio(
-    Math.min(devicePixelRatio, 1.5)
-);
+function save(){
+ if(!ready)return;
+ try{
+ if(playing){
+ savedPosition={
+ x:camera.position.x,z:camera.position.z,
+ y:camera.position.y,yaw,pitch
+ };
+ }
+ localStorage.setItem(SAVE_KEY,JSON.stringify({
+ version,seed,health,inventory,hotbar,selected,
+ position:savedPosition,
+ resources:resources.filter(r=>r.changed).map(r=>({...r}))
+ }));
+ }catch(e){console.warn('Ошибка сохранения',e);}
+}
 
-$('characterView').appendChild(
-    characterRenderer.domElement
-);
+function restorePosition(){
+ if(!savedPosition){spawnBeach();return;}
+ const x=clamp(savedPosition.x,-HALF+2,HALF-2);
+ const z=clamp(savedPosition.z,-HALF+2,HALF-2);
+ camera.position.set(x,Math.max(ground(x,z)+EYE,savedPosition.y||0),z);
+ yaw=savedPosition.yaw||0;
+ pitch=savedPosition.pitch||0;
+ vy=0;grounded=false;
+}
 
-characterScene.add(
-    new THREE.HemisphereLight(
-        0xffeee0, 0x55483d, 2.2
-    )
-);
+function load(){
+ try{
+ const s=JSON.parse(localStorage.getItem(SAVE_KEY));
+ if(!s||s.version!==version||s.seed!==seed)return false;
+ health=clamp(s.health||100,1,100);
+ selected=clamp(s.selected||0,0,5);
+ for(let i=0;i<24;i++)inventory[i]=s.inventory?.[i]||null;
+ for(let i=0;i<6;i++)hotbar[i]=s.hotbar?.[i]||null;
+ savedPosition=s.position;
 
-const characterLight = new THREE.DirectionalLight(
-    0xffe2c3, 2
-);
+ for(const state of s.resources||[]){
+ const r=resources[state.id];
+ if(!r||r.type!==state.type)continue;
+ unregister(r);removeChunk(r);
+ Object.assign(r,state);
+ if(r.alive)register(r);
+ addChunk(r);
+ }
+ restorePosition();
+ return true;
+ }catch{return false;}
+}
 
-characterLight.position.set(2, 4, 3);
-characterScene.add(characterLight);
+function resetProgress(){
+ inventory.fill(null);hotbar.fill(null);
+ hotbar[0]={id:'starter',amount:1};
+ health=100;selected=0;
+ spawnBeach();
+ savedPosition={
+ x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw,pitch
+ };
+}
 
-const character = new THREE.Group();
-characterScene.add(character);
-
-const skin = new THREE.MeshStandardMaterial({
-    color: 0xb88765,
-    roughness: 0.95
+setInterval(save,3000);
+setInterval(respawnResources,1000);
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){attacking=false;save();}
 });
 
-const cloth = new THREE.MeshStandardMaterial({
-    color: 0x8f8051,
-    roughness: 1
-});
-
-const darkSkin = new THREE.MeshStandardMaterial({
-    color: 0x79553d
-});
-
-function oval(x, y, z, sx, sy, sz, material = skin) {
-
-    const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(1, 20, 16),
-        material
-    );
-
-    mesh.position.set(x, y, z);
-    mesh.scale.set(sx, sy, sz);
-
-    character.add(mesh);
-
-    return mesh;
-}
-
-function limb(start, end, r1, r2) {
-
-    const a = new THREE.Vector3(...start);
-    const b = new THREE.Vector3(...end);
-
-    const direction = b.clone().sub(a);
-
-    const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(
-            r2, r1, direction.length(), 16
-        ),
-        skin
-    );
-
-    mesh.position.copy(
-        a.clone().add(b).multiplyScalar(0.5)
-    );
-
-    mesh.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        direction.normalize()
-    );
-
-    character.add(mesh);
-}
-
-oval(0, 1.32, 0, 0.225, 0.255, 0.125);
-oval(0, 1.12, 0, 0.155, 0.19, 0.105);
-
-oval(-0.092, 1.38, 0.068, 0.108, 0.095, 0.073);
-oval(0.092, 1.38, 0.068, 0.108, 0.095, 0.073);
-
-limb([0, 1.48, 0], [0, 1.64, 0], 0.065, 0.067);
-
-oval(0, 1.73, 0, 0.092, 0.125, 0.092);
-oval(0, 1.675, 0.024, 0.075, 0.065, 0.071);
-oval(0, 1.718, 0.092, 0.019, 0.033, 0.025);
-
-oval(0, 0.94, 0, 0.185, 0.155, 0.13, cloth);
-
-for (const side of [-1, 1]) {
-
-    oval(side * 0.035, 1.751, 0.088,
-         0.012, 0.007, 0.006, darkSkin);
-
-    oval(side * 0.092, 1.725, 0,
-         0.017, 0.033, 0.019);
-
-    oval(side * 0.224, 1.42, 0,
-         0.079, 0.095, 0.085);
-
-    limb(
-        [side * 0.224, 1.42, 0],
-        [side * 0.295, 1.16, 0.012],
-        0.073, 0.045
-    );
-
-    limb(
-        [side * 0.295, 1.16, 0.012],
-        [side * 0.325, 0.94, 0.035],
-        0.048, 0.027
-    );
-
-    oval(side * 0.325, 0.895, 0.035,
-         0.032, 0.067, 0.022);
-
-    limb(
-        [side * 0.093, 0.91, 0],
-        [side * 0.112, 0.49, 0.012],
-        0.091, 0.053
-    );
-
-    oval(side * 0.112, 0.49, 0.012,
-         0.053, 0.062, 0.056);
-
-    limb(
-        [side * 0.112, 0.49, 0.012],
-        [side * 0.135, 0.095, 0],
-        0.056, 0.031
-    );
-
-    oval(side * 0.135, 0.055, 0.055,
-         0.047, 0.043, 0.104);
-}
-
-character.rotation.y = -0.12;
-
-function resizeCharacter() {
-
-    const box = $('characterView');
-
-    const w = box.clientWidth;
-    const h = box.clientHeight;
-
-    if (!w || !h) return;
-
-    characterRenderer.setSize(w, h);
-
-    characterCamera.aspect = w / h;
-
-    characterCamera.position.z = Math.max(
-        3.9, 3.5 / characterCamera.aspect
-    );
-
-    characterCamera.updateProjectionMatrix();
-
-    characterRenderer.render(
-        characterScene, characterCamera
-    );
-}
-
-/* СЛУЧАЙНЫЙ СПАВН НА ПЛЯЖЕ */
-
-function spawnOnBeach() {
-
-    const angle = Math.random() * Math.PI * 2;
-    const s = seed * 0.017;
-
-    const coast =
-        3300
-        + 230 * Math.sin(angle * 3 + s)
-        + 130 * Math.cos(angle * 5 - s)
-        + 80 * Math.sin(angle * 9 + s);
-
-    const radius =
-        coast - (35 + Math.random() * 25);
-
-    const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
-
-    camera.position.set(
-        x, ground(x, z) + EYE_HEIGHT, z
-    );
-
-    yaw = Math.atan2(x, z);
-    pitch = 0;
-    vy = 0;
-    grounded = true;
-}
-
-/* СОХРАНЕНИЕ ПРОГРЕССА */
-
-let worldReady = false;
-let savedPosition = null;
-
-function saveGame() {
-
-    if (!worldReady || version === null) return;
-
-    try {
-
-        if (playing) {
-
-            savedPosition = {
-                x: camera.position.x,
-                y: camera.position.y,
-                z: camera.position.z,
-                yaw,
-                pitch
-            };
-        }
-
-        const changedTrees = trees
-            .filter(tree => tree.changed)
-            .map(tree => ({
-                id: tree.id,
-                x: tree.x,
-                y: tree.y,
-                z: tree.z,
-                type: tree.type,
-                scale: tree.scale,
-                rotation: tree.rotation,
-                hp: tree.hp,
-                alive: tree.alive,
-                respawnAt: tree.respawnAt
-            }));
-
-        localStorage.setItem(
-            SAVE_KEY,
-            JSON.stringify({
-                version,
-                seed,
-                health,
-                position: savedPosition,
-                inventory: inventoryItems,
-                hotbar: hotbarItems,
-                selectedHotbar,
-                trees: changedTrees
-            })
-        );
-
-    } catch (error) {
-
-        console.warn('Ошибка сохранения:', error);
-    }
-}
-
-function loadGame() {
-
-    let saved;
-
-    try {
-
-        saved = JSON.parse(
-            localStorage.getItem(SAVE_KEY)
-        );
-
-    } catch {
-        return false;
-    }
-
-    if (
-        !saved ||
-        saved.version !== version ||
-        saved.seed !== seed
-    ) {
-        return false;
-    }
-
-    health = clamp(
-        Number(saved.health) || 100,
-        1, 100
-    );
-
-    for (let i = 0; i < 24; i++) {
-        inventoryItems[i] = saved.inventory?.[i] || null;
-    }
-
-    for (let i = 0; i < 6; i++) {
-        hotbarItems[i] = saved.hotbar?.[i] || null;
-    }
-
-    selectedHotbar = clamp(
-        saved.selectedHotbar || 0, 0, 5
-    );
-
-    savedPosition = saved.position || null;
-
-    for (const state of saved.trees || []) {
-
-        const tree = trees[state.id];
-
-        if (!tree) continue;
-
-        unregisterTree(tree);
-
-        Object.assign(tree, state);
-
-        tree.changed = true;
-
-        if (tree.alive) {
-            registerTree(tree);
-        }
-
-        writeTree(tree);
-    }
-
-    refreshTreeMatrices();
-
-    return true;
-}
-
-function resetProgress() {
-
-    inventoryItems.fill(null);
-    hotbarItems.fill(null);
-
-    hotbarItems[0] = {
-        id: 'stone',
-        amount: 1
-    };
-
-    selectedHotbar = 0;
-    selectedItem = null;
-
-    health = 100;
-
-    spawnOnBeach();
-
-    savedPosition = {
-        x: camera.position.x,
-        y: camera.position.y,
-        z: camera.position.z,
-        yaw,
-        pitch
-    };
-
-    renderInventory();
-    updateHeldItem();
-    updateHealth();
-}
-
-function restorePosition() {
-
-    if (!savedPosition) {
-        spawnOnBeach();
-        return;
-    }
-
-    const x = clamp(
-        savedPosition.x, -HALF + 2, HALF - 2
-    );
-
-    const z = clamp(
-        savedPosition.z, -HALF + 2, HALF - 2
-    );
-
-    camera.position.set(
-        x,
-        Math.max(-0.3, ground(x, z)) + EYE_HEIGHT,
-        z
-    );
-
-    yaw = savedPosition.yaw || 0;
-    pitch = savedPosition.pitch || 0;
-
-    vy = 0;
-    grounded = true;
-}
-
-setInterval(saveGame, 3000);
-
-window.addEventListener('pagehide', saveGame);
-
-document.addEventListener('visibilitychange', () => {
-
-    if (document.hidden) {
-        saveGame();
-    }
-});
-
-/* СИНХРОНИЗАЦИЯ С СЕРВЕРОМ */
-
-let syncPromise = null;
-
-function sync() {
-
-    if (syncPromise) return syncPromise;
-
-    syncPromise = (async () => {
-
-        const r = await fetch('/api/world', {
-            cache: 'no-store'
-        });
-
-        if (!r.ok) {
-            throw Error('Сервер недоступен');
-        }
-
-        const w = await r.json();
-
-        if (!worldReady || version !== w.version) {
-
-            const previousWorld = worldReady;
-
-            worldReady = false;
-
-            version = w.version;
-            seed = w.seed;
-
-            buildTerrain();
-            buildForest();
-
-            if (previousWorld || !loadGame()) {
-
-                localStorage.removeItem(SAVE_KEY);
-
-                resetProgress();
-
-            } else {
-
-                restorePosition();
-            }
-
-            worldReady = true;
-
-            renderInventory();
-            updateHeldItem();
-            updateHealth();
-
-            respawnTrees();
-            saveGame();
-        }
-
-    })().finally(() => {
-        syncPromise = null;
-    });
-
-    return syncPromise;
+/* СЕРВЕР И ВАЙП */
+
+let syncPromise=null;
+
+function sync(){
+ if(syncPromise)return syncPromise;
+ syncPromise=(async()=>{
+ const response=await fetch('/api/world',{cache:'no-store'});
+ if(!response.ok)throw Error('Сервер недоступен');
+ const world=await response.json();
+
+ if(!ready||version!==world.version){
+ const previous=ready;
+ ready=false;
+ version=world.version;seed=world.seed;
+ buildTerrain();buildResources();
+
+ if(previous||!load()){
+ localStorage.removeItem(SAVE_KEY);
+ resetProgress();
+ }
+
+ ready=true;
+ renderInventory();updateHeld();updateHealth();
+ respawnResources();save();
+ }
+ })().finally(()=>syncPromise=null);
+ return syncPromise;
 }
 
 buildTerrain();
-
 sync().catch(console.warn);
+setInterval(()=>sync().catch(console.warn),5000);
 
-setInterval(() => {
-
-    sync().catch(console.warn);
-
-}, 5000);
-
-setInterval(() => {
-
-    if (worldReady) {
-        respawnTrees();
-    }
-
-}, 1000);
-
-/* МЕНЮ */
-
-$('selectServer').onclick = () => {
-
-    show('menu', false);
-    show('detail', true);
+$('server').onclick=()=>{
+ show('menu',false);show('detail',true);
+};
+$('back').onclick=()=>{
+ show('detail',false);show('menu',true);
+};
+$('openSettings').onclick=()=>{
+ show('menu',false);show('settings',true);
+};
+$('closeSettings').onclick=()=>{
+ show('settings',false);show('menu',true);
 };
 
-$('back').onclick = () => {
-
-    show('detail', false);
-    show('menu', true);
+$('wipe').onclick=async()=>{
+ if(!confirm('Удалить мир и весь прогресс?'))return;
+ try{
+ const r=await fetch('/api/wipe',{
+ method:'POST',
+ headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({password:$('password').value})
+ });
+ const w=await r.json();
+ if(!r.ok)throw Error(w.error||'Ошибка вайпа');
+ await sync();
+ $('status').textContent='Вайп выполнен';
+ $('password').value='';
+ }catch(e){$('status').textContent=e.message;}
 };
 
-$('openSettings').onclick = () => {
+function lockMouse(){
+ if(coarse)return;
+ try{
+ renderer.domElement.requestPointerLock()?.catch?.(()=>{});
+ }catch{}
+}
 
-    show('menu', false);
-    show('settings', true);
+function start(){
+ restorePosition();
+ playing=true;inventoryOpen=false;
+ show('menu',false);show('detail',false);show('hud',true);
+ updateChunks();lockMouse();
+}
+
+$('connect').onclick=()=>{
+ if(ready)start();
+ else{
+ $('connection').textContent='Загрузка мира...';
+ sync().then(start).catch(e=>$('connection').textContent=e.message);
+ }
 };
 
-$('closeSettings').onclick = () => {
-
-    show('settings', false);
-    show('menu', true);
-};
-
-/* ВАЙП */
-
-$('wipe').onclick = async () => {
-
-    if (!confirm('Удалить весь прогресс и создать новый мир?')) {
-        return;
-    }
-
-    try {
-
-        const r = await fetch('/api/wipe', {
-
-            method: 'POST',
-
-            headers: {
-                'Content-Type': 'application/json'
-            },
-
-            body: JSON.stringify({
-                password: $('password').value
-            })
-        });
-
-        const w = await r.json();
-
-        if (!r.ok) {
-            throw Error(w.error || 'Ошибка вайпа');
-        }
-
-        await sync();
-
-        $('password').value = '';
-        $('status').textContent = 'Мир обновлён';
-
-    } catch (error) {
-
-        $('status').textContent = error.message;
-    }
-};
-
-/* ПОДКЛЮЧЕНИЕ */
-
-function lockMouse() {
-
-    if (!coarse) {
-
-        try {
-
-            const result =
-                renderer.domElement.requestPointerLock?.();
-
-            result?.catch?.(() => {});
-
-        } catch {}
-    }
+function resetControls(){
+ keys.clear();attacking=false;
+ joyX=joyY=0;run=false;jumpRequest=false;
+ $('knob').style.transform='none';
+ $('run').style.background='#0003';
 }
 
-function start() {
-
-    restorePosition();
-
-    playing = true;
-    inventoryOpen = false;
-
-    show('detail', false);
-    show('menu', false);
-    show('hud', true);
-
-    lockMouse();
+function menu(){
+ save();playing=false;inventoryOpen=false;
+ resetControls();
+ show('inventory',false);show('hud',false);show('menu',true);
+ if(document.pointerLockElement)document.exitPointerLock();
 }
 
-$('connect').onclick = () => {
+$('exit').onclick=menu;
 
-    if (worldReady) {
-
-        start();
-
-    } else {
-
-        $('connection').textContent = 'Загрузка мира...';
-
-        sync().then(start).catch(error => {
-
-            $('connection').textContent =
-                error.message;
-        });
-    }
-};
-
-function resetControls() {
-
-    keys.clear();
-
-    joyX = 0;
-    joyY = 0;
-    run = false;
-
-    jumpRequested = false;
-
-    $('knob').style.transform = 'none';
-    $('run').style.background = '#0003';
+function openInventory(){
+ if(!playing)return;
+ inventoryOpen=true;
+ resetControls();
+ show('inventory',true);show('hud',false);
+ if(document.pointerLockElement)document.exitPointerLock();
+ renderInventory();
+ requestAnimationFrame(renderCharacter);
 }
 
-function menu() {
-
-    saveGame();
-
-    playing = false;
-    inventoryOpen = false;
-
-    resetControls();
-
-    show('inventory', false);
-    show('hud', false);
-    show('menu', true);
-
-    if (document.pointerLockElement) {
-        document.exitPointerLock();
-    }
+function closeInventory(){
+ inventoryOpen=false;selectedItem=null;
+ show('inventory',false);show('hud',playing);
+ renderInventory();save();lockMouse();
 }
 
-$('exit').onclick = menu;
+$('bag').onclick=openInventory;
+$('closeInventory').onclick=closeInventory;
 
-/* ИНВЕНТАРЬ */
+/* УПРАВЛЕНИЕ ПК */
 
-function openInventory() {
+document.addEventListener('keydown',e=>{
+ if(!playing)return;
 
-    if (!playing || inventoryOpen) return;
+ if(e.code==='Tab'||e.code==='KeyI'){
+ e.preventDefault();
+ if(e.repeat)return;
+ if(inventoryOpen)closeInventory();
+ else openInventory();
+ return;
+ }
 
-    inventoryOpen = true;
+ if(e.code==='Escape'){
+ if(inventoryOpen)closeInventory();
+ else menu();
+ return;
+ }
 
-    resetControls();
+ if(inventoryOpen)return;
+ keys.add(e.code);
 
-    show('inventory', true);
-    show('hud', false);
+ if(e.code==='Space'){
+ e.preventDefault();
+ if(!e.repeat)jumpRequest=true;
+ }
 
-    if (document.pointerLockElement) {
-        document.exitPointerLock();
-    }
-
-    renderInventory();
-
-    requestAnimationFrame(resizeCharacter);
-}
-
-function closeInventory() {
-
-    inventoryOpen = false;
-    selectedItem = null;
-
-    show('inventory', false);
-    show('hud', playing);
-
-    renderInventory();
-
-    if (playing) lockMouse();
-
-    saveGame();
-}
-
-$('inventoryButton').onclick = openInventory;
-$('closeInventory').onclick = closeInventory;
-
-/* УПРАВЛЕНИЕ */
-
-document.addEventListener('keydown', e => {
-
-    if (!playing) return;
-
-    if (e.code === 'Tab' || e.code === 'KeyI') {
-
-        e.preventDefault();
-
-        if (e.repeat) return;
-
-        if (inventoryOpen) closeInventory();
-        else openInventory();
-
-        return;
-    }
-
-    if (e.code === 'Escape') {
-
-        if (inventoryOpen) closeInventory();
-        else menu();
-
-        return;
-    }
-
-    if (inventoryOpen) return;
-
-    keys.add(e.code);
-
-    if (e.code === 'Space') {
-
-        e.preventDefault();
-
-        if (!e.repeat) {
-            jumpRequested = true;
-        }
-    }
-
-    if (/^Digit[1-6]$/.test(e.code)) {
-
-        selectHotbar(
-            Number(e.code.slice(-1)) - 1
-        );
-    }
+ if(/^Digit[1-6]$/.test(e.code))selectSlot(Number(e.code.slice(-1))-1);
 });
 
-document.addEventListener('keyup', e => {
+document.addEventListener('keyup',e=>keys.delete(e.code));
 
-    keys.delete(e.code);
+renderer.domElement.addEventListener('mousedown',e=>{
+ if(!playing||inventoryOpen||coarse||e.button!==0)return;
+ if(!document.pointerLockElement){lockMouse();return;}
+ attacking=true;attack();
 });
 
-window.addEventListener('blur', resetControls);
-
-renderer.domElement.addEventListener('mousedown', e => {
-
-    if (
-        !playing ||
-        inventoryOpen ||
-        coarse ||
-        e.button !== 0
-    ) return;
-
-    if (!document.pointerLockElement) {
-        lockMouse();
-        return;
-    }
-
-    attack();
+document.addEventListener('mouseup',e=>{
+ if(e.button===0)attacking=false;
 });
 
-renderer.domElement.addEventListener('wheel', e => {
+document.addEventListener('pointerlockchange',()=>{
+ if(!document.pointerLockElement)attacking=false;
+});
 
-    if (!playing || inventoryOpen) return;
+window.addEventListener('blur',resetControls);
 
-    selectHotbar(
-        (selectedHotbar + (e.deltaY > 0 ? 1 : 5)) % 6
-    );
-
-}, { passive: true });
-
-function look(dx, dy) {
-
-    yaw -= dx * 0.0025;
-
-    pitch = clamp(
-        pitch - dy * 0.0025,
-        -1.48, 1.48
-    );
+function look(dx,dy){
+ yaw-=dx*.0025;
+ pitch=clamp(pitch-dy*.0025,-1.48,1.48);
 }
 
-document.addEventListener('mousemove', e => {
-
-    if (
-        playing &&
-        !inventoryOpen &&
-        document.pointerLockElement
-    ) {
-
-        look(e.movementX, e.movementY);
-    }
+document.addEventListener('mousemove',e=>{
+ if(playing&&!inventoryOpen&&document.pointerLockElement)
+ look(e.movementX,e.movementY);
 });
 
-/* МОБИЛЬНЫЙ ОБЗОР */
+renderer.domElement.addEventListener('wheel',e=>{
+ if(playing&&!inventoryOpen)
+ selectSlot((selected+(e.deltaY>0?1:5))%6);
+},{passive:true});
 
-let lookId = null;
-let lx = 0;
-let ly = 0;
+/* УПРАВЛЕНИЕ ТЕЛЕФОНА */
 
-renderer.domElement.addEventListener('pointerdown', e => {
+let lookId=null,lx=0,ly=0,stickId=null;
 
-    if (
-        playing &&
-        !inventoryOpen &&
-        e.pointerType === 'touch' &&
-        lookId === null
-    ) {
-
-        lookId = e.pointerId;
-
-        lx = e.clientX;
-        ly = e.clientY;
-
-        renderer.domElement.setPointerCapture(e.pointerId);
-    }
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!playing||inventoryOpen||e.pointerType!=='touch'||lookId!==null)return;
+ lookId=e.pointerId;lx=e.clientX;ly=e.clientY;
+ renderer.domElement.setPointerCapture(e.pointerId);
 });
 
-renderer.domElement.addEventListener('pointermove', e => {
-
-    if (e.pointerId === lookId && !inventoryOpen) {
-
-        look(e.clientX - lx, e.clientY - ly);
-
-        lx = e.clientX;
-        ly = e.clientY;
-    }
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(e.pointerId===lookId){
+ look(e.clientX-lx,e.clientY-ly);
+ lx=e.clientX;ly=e.clientY;
+ }
 });
 
-for (const type of [
-    'pointerup', 'pointercancel', 'lostpointercapture'
-]) {
-
-    renderer.domElement.addEventListener(type, e => {
-
-        if (e.pointerId === lookId) {
-            lookId = null;
-        }
-    });
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ renderer.domElement.addEventListener(type,e=>{
+ if(e.pointerId===lookId)lookId=null;
+ });
 }
 
-/* ДЖОЙСТИК */
-
-let stickId = null;
-
-function stick(e) {
-
-    const r = $('stick').getBoundingClientRect();
-
-    const x = e.clientX - r.left - r.width / 2;
-    const y = e.clientY - r.top - r.height / 2;
-
-    const l = Math.max(40, Math.hypot(x, y));
-
-    joyX = x / l;
-    joyY = -y / l;
-
-    $('knob').style.transform =
-        `translate(${joyX * 35}px, ${-joyY * 35}px)`;
+function moveStick(e){
+ const r=$('stick').getBoundingClientRect();
+ const x=e.clientX-r.left-r.width/2;
+ const y=e.clientY-r.top-r.height/2;
+ const l=Math.max(40,Math.hypot(x,y));
+ joyX=x/l;joyY=-y/l;
+ $('knob').style.transform=`translate(${joyX*35}px,${-joyY*35}px)`;
 }
 
-$('stick').onpointerdown = e => {
-
-    stickId = e.pointerId;
-
-    $('stick').setPointerCapture(e.pointerId);
-
-    stick(e);
+$('stick').onpointerdown=e=>{
+ stickId=e.pointerId;
+ $('stick').setPointerCapture(e.pointerId);
+ moveStick(e);
+};
+$('stick').onpointermove=e=>{
+ if(e.pointerId===stickId)moveStick(e);
 };
 
-$('stick').onpointermove = e => {
-
-    if (e.pointerId === stickId) {
-        stick(e);
-    }
-};
-
-for (const type of [
-    'pointerup', 'pointercancel', 'lostpointercapture'
-]) {
-
-    $('stick').addEventListener(type, e => {
-
-        if (e.pointerId === stickId) {
-
-            stickId = null;
-
-            joyX = 0;
-            joyY = 0;
-
-            $('knob').style.transform = 'none';
-        }
-    });
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ $('stick').addEventListener(type,e=>{
+ if(e.pointerId===stickId){
+ stickId=null;joyX=joyY=0;
+ $('knob').style.transform='none';
+ }
+ });
 }
 
-$('jump').onpointerdown = () => {
-    jumpRequested = true;
+$('jump').onpointerdown=()=>jumpRequest=true;
+
+$('attack').onpointerdown=e=>{
+ $('attack').setPointerCapture(e.pointerId);
+ attacking=true;attack();
 };
 
-$('attack').onpointerdown = attack;
-
-$('run').onclick = () => {
-
-    run = !run;
-
-    $('run').style.background =
-        run ? '#537b36' : '#0003';
-};
-
-/* СТОЛКНОВЕНИЯ СО СТВОЛАМИ */
-
-function resolveTreeCollision(p) {
-
-    const cx = Math.floor(p.x / CELL);
-    const cz = Math.floor(p.z / CELL);
-
-    for (let dx = -1; dx <= 1; dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
-
-            const cell = treeGrid.get(
-                (cx + dx) + ':' + (cz + dz)
-            );
-
-            if (!cell) continue;
-
-            for (const id of cell) {
-
-                const tree = trees[id];
-
-                if (!tree.alive) continue;
-
-                const x = p.x - tree.x;
-                const z = p.z - tree.z;
-
-                const distance = Math.hypot(x, z);
-
-                const radius =
-                    0.34 * tree.scale + 0.35;
-
-                if (
-                    distance < radius &&
-                    distance > 0.0001
-                ) {
-
-                    p.x = tree.x + x / distance * radius;
-                    p.z = tree.z + z / distance * radius;
-                }
-            }
-        }
-    }
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ $('attack').addEventListener(type,()=>attacking=false);
 }
+
+$('run').onclick=()=>{
+ run=!run;
+ $('run').style.background=run?'#537b36':'#0003';
+};
 
 /* ИГРОВОЙ ЦИКЛ */
 
-let last = performance.now();
+let last=performance.now();
+let lastChunkUpdate=0;
 
-function frame(t) {
+function frame(t){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.05,(t-last)/1000);
+ last=t;
 
-    requestAnimationFrame(frame);
+ updateFalling(t);
 
-    const dt = Math.min(
-        0.05, (t - last) / 1000
-    );
+ if(playing&&!inventoryOpen){
+ let x=joyX+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0);
+ let z=joyY+(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0);
 
-    last = t;
+ const length=Math.max(1,Math.hypot(x,z));
+ const sprint=(run||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&z>.5&&Math.abs(x)<.1;
+ const speed=sprint?11:5.5;
 
-    updateFallingTrees(t);
+ x/=length;z/=length;
 
-    if (playing && !inventoryOpen) {
+ const p=camera.position;
+ const oldX=p.x,oldZ=p.z;
 
-        let x =
-            joyX
-            + (keys.has('KeyD') ? 1 : 0)
-            - (keys.has('KeyA') ? 1 : 0);
+ const oldFloor=support(p.x,p.z,p.y-EYE);
 
-        let z =
-            joyY
-            + (keys.has('KeyW') ? 1 : 0)
-            - (keys.has('KeyS') ? 1 : 0);
+ if(vy<=0&&p.y<=oldFloor+.18){
+ grounded=true;p.y=oldFloor;vy=0;
+ }
 
-        const l = Math.max(1, Math.hypot(x, z));
+ if(jumpRequest&&grounded){
+ vy=8.5;grounded=false;
+ }
+ jumpRequest=false;
 
-        const sprint = (
-            run ||
-            keys.has('ShiftLeft') ||
-            keys.has('ShiftRight')
-        ) && z > 0.5 && Math.abs(x) < 0.1;
+ const wasGrounded=grounded;
 
-        const speed = sprint ? 11 : 5.5;
+ p.x=clamp(p.x+(x*Math.cos(yaw)-z*Math.sin(yaw))*speed*dt,-HALF+2,HALF-2);
+ p.z=clamp(p.z+(-x*Math.sin(yaw)-z*Math.cos(yaw))*speed*dt,-HALF+2,HALF-2);
 
-        x /= l;
-        z /= l;
+ collision(p,oldX,oldZ);
 
-        const p = camera.position;
+ const floor=support(p.x,p.z,p.y-EYE);
 
-        const oldFloor =
-            Math.max(-0.3, ground(p.x, p.z))
-            + EYE_HEIGHT;
+ if(wasGrounded&&vy<=0&&Math.abs(floor-p.y)<.45){
+ p.y=floor;vy=0;grounded=true;
+ }else{
+ vy-=18*dt;p.y+=vy*dt;
+ if(p.y<=floor&&vy<=0){
+ p.y=floor;vy=0;grounded=true;
+ }else grounded=false;
+ }
 
-        if (vy <= 0 && p.y <= oldFloor + 0.18) {
+ camera.rotation.set(pitch,yaw,0,'YXZ');
+ camera.updateMatrixWorld();
 
-            grounded = true;
-            p.y = oldFloor;
-            vy = 0;
-        }
+ if(attacking)attack();
 
-        if (jumpRequested && grounded) {
+ const age=t-swingStart;
+ const swing=age<450?Math.sin(age/450*Math.PI):0;
 
-            vy = 6.5;
-            grounded = false;
-        }
+ held.rotation.x=-swing*1.2;
+ held.rotation.z=-swing*.45;
+ held.position.z=-.75-swing*.3;
+ held.position.y=-.35+swing*.15+
+ (Math.abs(x)+Math.abs(z)>.1&&grounded?Math.sin(t*.012)*.02:0);
 
-        jumpRequested = false;
+ const target=targetResource();
+ show('target',Boolean(target));
 
-        const wasGrounded = grounded;
+ if(target){
+ $('targetText').textContent=TYPES[target.type].name+' • '+target.hp+'/'+TYPES[target.type].hp;
+ $('targetFill').style.width=target.hp/TYPES[target.type].hp*100+'%';
+ }
 
-        p.x = clamp(
+ if(t>noticeUntil)$('notice').textContent='';
 
-            p.x + (
-                x * Math.cos(yaw)
-                - z * Math.sin(yaw)
-            ) * speed * dt,
+ mapCtx.drawImage(mapBase,0,0);
+ mapCtx.save();
+ mapCtx.translate((p.x/SIZE+.5)*160,(p.z/SIZE+.5)*160);
+ mapCtx.rotate(-yaw);
+ mapCtx.fillStyle='white';
+ mapCtx.beginPath();
+ mapCtx.moveTo(0,-5);mapCtx.lineTo(3.5,4);mapCtx.lineTo(-3.5,4);
+ mapCtx.closePath();mapCtx.fill();mapCtx.restore();
 
-            -HALF + 2,
-            HALF - 2
-        );
+ }else if(!playing){
+ camera.position.set(Math.sin(t*.000035)*4400,1000,Math.cos(t*.000035)*4400);
+ camera.lookAt(0,0,0);
+ }
 
-        p.z = clamp(
+ if(ready&&t-lastChunkUpdate>250){
+ updateChunks();lastChunkUpdate=t;
+ }
 
-            p.z + (
-                -x * Math.sin(yaw)
-                - z * Math.cos(yaw)
-            ) * speed * dt,
-
-            -HALF + 2,
-            HALF - 2
-        );
-
-        resolveTreeCollision(p);
-
-        const floor =
-            Math.max(-0.3, ground(p.x, p.z))
-            + EYE_HEIGHT;
-
-        if (wasGrounded && vy <= 0) {
-
-            p.y = floor;
-            vy = 0;
-            grounded = true;
-
-        } else {
-
-            vy -= 18 * dt;
-            p.y += vy * dt;
-
-            if (p.y <= floor) {
-
-                p.y = floor;
-                vy = 0;
-                grounded = true;
-
-            } else {
-
-                grounded = false;
-            }
-        }
-
-        camera.rotation.set(pitch, yaw, 0, 'YXZ');
-        camera.updateMatrixWorld();
-
-        /* АНИМАЦИЯ УДАРА КАМНЕМ */
-
-        const swingAge = t - swingStart;
-
-        const swing =
-            swingAge < 450
-                ? Math.sin(swingAge / 450 * Math.PI)
-                : 0;
-
-        heldGroup.rotation.x = -swing * 1.2;
-        heldGroup.rotation.z = -swing * 0.45;
-
-        heldGroup.position.z = -0.75 - swing * 0.3;
-
-        const moving =
-            Math.abs(x) + Math.abs(z) > 0.1;
-
-        heldGroup.position.y =
-            -0.35
-            + swing * 0.15
-            + (
-                moving && grounded
-                    ? Math.sin(t * 0.012) * 0.02
-                    : 0
-            );
-
-        /* HP ДЕРЕВА */
-
-        const target = findTargetTree();
-
-        show('target', Boolean(target));
-
-        if (target) {
-
-            $('targetText').textContent =
-                (target.type === 'pine' ? 'Ель' : 'Дерево')
-                + ' • ' + target.hp + '/80';
-
-            $('treeHealthFill').style.width =
-                target.hp / TREE_HP * 100 + '%';
-        }
-
-        if (t > noticeUntil) {
-            $('notice').textContent = '';
-        }
-
-        /* МИНИ-КАРТА */
-
-        mapCtx.drawImage(mapBase, 0, 0);
-
-        mapCtx.save();
-
-        mapCtx.translate(
-            (p.x / SIZE + 0.5) * 160,
-            (p.z / SIZE + 0.5) * 160
-        );
-
-        mapCtx.rotate(-yaw);
-
-        mapCtx.fillStyle = 'white';
-        mapCtx.beginPath();
-
-        mapCtx.moveTo(0, -5);
-        mapCtx.lineTo(3.5, 4);
-        mapCtx.lineTo(-3.5, 4);
-
-        mapCtx.closePath();
-        mapCtx.fill();
-        mapCtx.restore();
-
-    } else if (!playing) {
-
-        camera.position.set(
-            Math.sin(t * 0.000035) * 4400,
-            1000,
-            Math.cos(t * 0.000035) * 4400
-        );
-
-        camera.lookAt(0, 0, 0);
-    }
-
-    heldGroup.visible =
-        playing && !inventoryOpen;
-
-    renderer.render(scene, camera);
+ held.visible=playing&&!inventoryOpen;
+ renderer.render(scene,camera);
 }
 
-renderInventory();
-updateHealth();
-
+renderInventory();updateHealth();
 requestAnimationFrame(frame);
 
-window.addEventListener('resize', () => {
-
-    camera.aspect = innerWidth / innerHeight;
-
-    camera.updateProjectionMatrix();
-
-    renderer.setSize(innerWidth, innerHeight);
-
-    if (inventoryOpen) {
-        resizeCharacter();
-    }
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ if(inventoryOpen)renderCharacter();
 });
 
 </script>
