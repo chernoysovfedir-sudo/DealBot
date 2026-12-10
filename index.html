@@ -4708,7 +4708,6 @@ function resetProgress(){
 setInterval(save,3000);
 setInterval(respawnResources,1000);
 setInterval(updateWorldLoot,1000);
-setInterval(updateCraftQueue,250);
 
 window.addEventListener('pagehide',save);
 
@@ -5895,9 +5894,7 @@ setInterval(()=>{
 
 },5000);
 
-}
 
-boot().catch(reportError);
  /* =========================================
    ISLAND SURVIVAL V10
    ЖИВОТНЫЕ, ЛУК, РЕСУРСЫ, НОВЫЙ КРАФТ
@@ -8532,6 +8529,10 @@ console.log(
 /* =========================================
    КОНЕЦ ОБНОВЛЕНИЯ V10
 ========================================= */
+
+ }
+
+ boot().catch(reportError);
 
 </script>
 </body>
