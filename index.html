@@ -2,6 +2,7 @@
 
 
 
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -10164,13 +10165,13 @@ function v11PlacementError(kind,pos){
  }
 
  if(
-  ['furnace','cupboard','workbench','sleepingBag']
+  ['furnace','cupboard','workbench','sleepingBag','smallChest','largeChest']
    .includes(kind)
  ){
 
   if(v11Buildings.some(b=>
 
-   ['furnace','cupboard','workbench','sleepingBag']
+   ['furnace','cupboard','workbench','sleepingBag','smallChest','largeChest']
     .includes(b.kind)&&
 
    Math.hypot(
@@ -10391,8 +10392,7 @@ function v11RenderBuild(){
 
    ()=>{
 
-    v11BuildType=id;
-    v11Place(id);
+    v15Choose(id);
    }
   );
  }
@@ -10406,7 +10406,7 @@ function v11RenderBuild(){
    grid,
    NAMES[id],
 
-   ()=>v11Place(id)
+   ()=>v15Choose(id)
 
   );
  }
@@ -13339,14 +13339,14 @@ const v13Terrain=buildTerrain;buildTerrain=function(){v13Layout();v13Terrain();}
 const v13Road=buildRoadAndLandmarks;
 const v13Steel=solidMaterial(0x92999d),v13Rust=solidMaterial(0x77513d);
 function v13Rails(){
- const pts=v12RailPoints.slice(0,-1),n=pts.length;
+ const pts=v12RailPoints.slice(0,-1),n=pts.length;v13Steel.transparent=false;v13Steel.opacity=1;v13Steel.depthWrite=true;
  v12Strip(v12RailPoints,0,3.8,.18,v12Ballast);
  const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.7,.20,.32),v11DarkWood,n);
  const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.18,1),v13Steel,n*2);
  const d=new THREE.Object3D();
  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,a=Math.atan2(dx,dz);
- d.position.set(p.x,Math.max(ground(p.x,p.z),ground(p.x-dz/l*1.4,p.z+dx/l*1.4),ground(p.x+dz/l*1.4,p.z-dx/l*1.4))+.32,p.z);d.rotation.set(0,a,0);d.scale.set(1,1,1);d.updateMatrix();sleepers.setMatrixAt(i,d.matrix);
- for(let j=0;j<2;j++){const o=j?.8:-.8,x=p.x-dz/l*o,z=p.z+dx/l*o,xx=q.x-dz/l*o,zz=q.z+dx/l*o,y=ground(x,z)+.53,yy=ground(xx,zz)+.53;d.position.set((x+xx)/2,(y+yy)/2,(z+zz)/2);d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(xx-x,yy-y,zz-z).normalize());d.scale.set(1,1,Math.hypot(xx-x,yy-y,zz-z)+.06);d.updateMatrix();rails.setMatrixAt(i*2+j,d.matrix);}}
+ d.position.set(p.x,Math.max(ground(p.x,p.z),ground(p.x-dz/l*1.4,p.z+dx/l*1.4),ground(p.x+dz/l*1.4,p.z-dx/l*1.4))+.12,p.z);d.rotation.set(0,a,0);d.scale.set(1,1,1);d.updateMatrix();sleepers.setMatrixAt(i,d.matrix);
+ for(let j=0;j<2;j++){const o=j?.8:-.8,x=p.x-dz/l*o,z=p.z+dx/l*o,xx=q.x-dz/l*o,zz=q.z+dx/l*o,y=ground(x,z)+.30,yy=ground(xx,zz)+.30;d.position.set((x+xx)/2,(y+yy)/2,(z+zz)/2);d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(xx-x,yy-y,zz-z).normalize());d.scale.set(1,1,Math.hypot(xx-x,yy-y,zz-z)+.06);d.updateMatrix();rails.setMatrixAt(i*2+j,d.matrix);}}
  landmarks.add(sleepers,rails);
 }
 function v13SphereBuild(){const a=v13Sphere,g=new THREE.Group();g.position.set(a.x,ground(a.x,a.z)+.1,a.z);landmarks.add(g);const shell=new THREE.Mesh(new THREE.SphereGeometry(14,48,32),v13Rust);shell.position.y=17;g.add(shell);for(const x of [-8,8])for(const z of [-8,8])box(g,x,3,z,1.2,6,1.2,v13Steel);box(g,0,-.3,0,42,.6,42,concrete);
@@ -13460,6 +13460,36 @@ function v14RenderRecycler(){
 const v14Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;const object=v11NearestObject();if(object?.kind==='recycler'){v11ActiveObject=object;v11Open('ПЕРЕРАБОТЧИК');v14RenderRecycler();return;}v14Interact();};
 v11Interact.onclick=v11InteractWithObject;
 buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V14';v11MenuText[0].textContent='Survival Alpha V14';
+
+
+// V15
+const v15Wear=[['clothHat','Тканевая шапка',15,0,1],['clothShirt','Кофта',30,0,2],['clothGloves','Перчатки',10,0,1],['clothPants','Штаны',30,0,2],['clothBoots','Ботинки',15,0,1],['woodHelmet','Деревянный шлем',15,100,2],['woodChest','Деревянный нагрудник',30,150,3],['woodPants','Деревянные штаны',30,125,3]];
+const v15Equipment=Array(8).fill(null);let v15Identity=null;
+for(const [id,name,cloth,wood,armor] of v15Wear){NAMES[id]=name;RECIPES[id]={name,description:'Защита от атак: '+armor+'%',costs:wood?{wood,cloth}:{cloth},time:5000,output:1};}
+for(const [id,name,costs] of [['smallChest','Маленький сундук',{wood:100}],['largeChest','Большой сундук',{wood:125,refinedMetal:30}]]){NAMES[id]=name;RECIPES[id]={name,description:'Хранилище',costs,time:5000,output:1};V11_PLACEABLE.push(id);}
+const v15Metal=Object.keys(NAMES).find(k=>NAMES[k].toLowerCase().includes('плавленый металл')&&!NAMES[k].toLowerCase().includes('неплавленый'));if(v15Metal){RECIPES.largeChest.costs={wood:125,[v15Metal]:30};}
+const v15Style=document.createElement('style');v15Style.textContent='#craftRecipes{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:78px;max-height:250px;overflow-y:auto;min-height:0}.recipe{min-height:0;padding:3px;font-size:11px}.recipe img{width:43px;height:43px}#armor{display:none}#characterPanel{grid-template-columns:1fr}#v15Wear{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}#v15Wear button{font-size:10px;padding:3px;min-height:40px;overflow:hidden}';document.head.append(v15Style);
+const v15WearPanel=document.createElement('div');v15WearPanel.id='v15Wear';$('characterPanel').after(v15WearPanel);
+function v15SaveWear(){if(ready)localStorage.setItem('v15wear',JSON.stringify({identity:v11Identity,items:v15Equipment}));}
+function v15LoadWear(){if(v15Identity===v11Identity)return;v15Identity=v11Identity;v15Equipment.fill(null);try{const a=JSON.parse(localStorage.getItem('v15wear'));if(a?.identity===v11Identity)for(let i=0;i<8;i++)v15Equipment[i]=a.items[i]===v15Wear[i][0]?a.items[i]:null;}catch{}}
+const v15Render=renderInventory;renderInventory=function(){v15Render();v15WearPanel.replaceChildren();const empty=document.createElement('button');empty.textContent='Рюкзак';empty.disabled=true;v15WearPanel.append(empty);v15Wear.forEach(([id,name],i)=>{const b=document.createElement('button');b.textContent=v15Equipment[i]?name:'＋ '+name;b.onclick=()=>{if(v15Equipment[i]){if(!addItem(id,1))return;v15Equipment[i]=null;}else{if(!removeItem(id,1))return;v15Equipment[i]=id;}v15SaveWear();save();renderInventory();};v15WearPanel.append(b);});};
+const v15Damage=damagePlayer;damagePlayer=function(amount){const armor=v15Wear.reduce((n,a,i)=>n+(v15Equipment[i]?a[4]:0),0);v15Damage(amount*(1-armor/100));};
+ANIMAL_TYPES.bear.speed*=.75;ANIMAL_TYPES.wolf.speed*=.75;
+function v15Blocked(a,b){const ray=new THREE.Raycaster(a,b.clone().sub(a).normalize(),0,a.distanceTo(b));return v11Buildings.some(o=>o.model&&(!o.open||o.kind!=='woodenDoor')&&Math.hypot(o.x-a.x,o.z-a.z)<12&&ray.intersectObject(o.model,true).length>0);}
+const v15AI=updateAnimalAI;updateAnimalAI=function(a,dt,now){if(a.type!=='deer'){const old=a.lastHit;if(v15Blocked(new THREE.Vector3(a.x,a.y+1,a.z),camera.position))a.lastHit=now;v15AI(a,dt,now);if(a.lastHit===now&&old!==now&&v15Blocked(new THREE.Vector3(a.x,a.y+1,a.z),camera.position))a.lastHit=old;return;}v15AI(a,dt,now);};
+const v15Move=animalMove;animalMove=function(a,angle,speed,dt){if(a.type==='deer'){const prev=a.angle||angle;angle=prev+clamp(Math.atan2(Math.sin(angle-prev),Math.cos(angle-prev)),-3*dt,3*dt);for(const offset of [0,.45,-.45,.9,-.9,1.5,-1.5]){const q=angle+offset,x=a.x+Math.sin(q)*speed*dt*3,z=a.z+Math.cos(q)*speed*dt*3;if(coast(x,z)>165&&!siteAt(x,z)&&!nearby(x,z).some(r=>Math.hypot(x-r.x,z-r.z)<r.scale+.5)){angle=q;break;}}}const x=a.x,z=a.z;v15Move(a,angle,speed,dt);if(v15Blocked(new THREE.Vector3(x,a.y+.7,z),new THREE.Vector3(a.x,a.y+.7,a.z))){a.x=x;a.z=z;a.y=ground(x,z);a.moving=false;}};
+let v15Kind=null,v15Ghost=null;const v15GhostMat=new THREE.MeshBasicMaterial({color:0x55dd66,transparent:true,opacity:.35,depthWrite:false});
+function v15Choose(id){v15Kind=id;v11Close();notice('ЛКМ — поставить, B — выбрать другой блок');}
+function v15Preview(){if(v15Ghost){scene.remove(v15Ghost);v15Ghost=null;}if(!playing||paused()||!v15Kind)return;const p=v11Placement(v15Kind);if(p.error)return;const b={...p,kind:v15Kind,open:false};v11BuildingVisual(b);v11RemoveSolidGroup(b.model);v15Ghost=b.model;v15Ghost.traverse(o=>{if(o.isMesh)o.material=v15GhostMat;});v15GhostMat.color.set(v11PlacementError(v15Kind,p)?0xdd3333:0x55dd66);}
+const v15Attack=attack;attack=function(){if(v15Kind&&playing&&!paused()){const t=performance.now();if(t-lastAttack<450)return;lastAttack=t;v11Place(v15Kind);return;}v15Attack();};
+window.addEventListener('keydown',e=>{if(e.code==='Escape')v15Kind=null;});
+const v15Model=itemModel;itemModel=function(id){const wear=v15Wear.find(a=>a[0]===id);if(!wear&&!['smallChest','largeChest'].includes(id))return v15Model(id);const g=new THREE.Group(),mat=wear?(wear[3]?v11DarkWood:solidMaterial(0x9b9a80)):v11DarkWood;const dims=wear?[.55,.65,.25]:[.8,.45,.55];const m=new THREE.Mesh(new THREE.BoxGeometry(...dims),mat);g.add(m);return g;};
+const v15Visual=v11BuildingVisual;v11BuildingVisual=function(b){if(!['smallChest','largeChest'].includes(b.kind))return v15Visual(b);if(b.model){scene.remove(b.model);v11RemoveSolidGroup(b.model);}const g=new THREE.Group();g.position.set(b.x,b.y,b.z);g.rotation.y=b.rotation;const w=b.kind==='largeChest'?1.8:1;box(g,0,.35,0,w,.7,.8,v11DarkWood);box(g,0,.73,0,w+.05,.12,.85,concrete);scene.add(g);g.updateMatrixWorld(true);b.model=g;};
+const v15Nearest=v11NearestObject;v11NearestObject=function(){let b=v15Nearest(),d=b?Math.hypot(b.x-camera.position.x,b.z-camera.position.z,b.y-camera.position.y+EYE):3;for(const o of v11Buildings){if(!['smallChest','largeChest'].includes(o.kind))continue;const n=Math.hypot(o.x-camera.position.x,o.z-camera.position.z,o.y-camera.position.y+EYE);if(n<d){b=o;d=n;}}return b;};
+function v15Chest(b){const max=b.kind==='largeChest'?48:20;b.storage??=Array(max).fill(null);const body=$('v11Body');body.replaceChildren();for(const [title,arr] of [['Сундук',b.storage],['Инвентарь',inventory],['Пояс',hotbar]]){const h=document.createElement('p');h.textContent=title;body.append(h);const grid=document.createElement('div');grid.className='v11Grid';body.append(grid);arr.forEach((it,i)=>{v11Button(grid,it?NAMES[it.id]+' ×'+it.amount:'—',()=>{if(!it)return;if(arr===b.storage){if(!addItem(it.id,it.amount))return;arr[i]=null;}else{const j=b.storage.findIndex(x=>!x);if(j<0)return;b.storage[j]={...it};arr[i]=null;}save();v11Save();renderInventory();updateHeld();v15Chest(b);});});}}
+const v15Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;const b=v11NearestObject();if(b&&['smallChest','largeChest'].includes(b.kind)){v11Open(NAMES[b.kind]);v11ActiveObject=b;v15Chest(b);return;}v15Interact();};v11Interact.onclick=v11InteractWithObject;
+setInterval(()=>{v15LoadWear();v15Preview();},150);
+try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V15';v11MenuText[0].textContent='Survival Alpha V15';
 
  }
 
