@@ -3,6 +3,7 @@
 
 
 
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -5630,7 +5631,7 @@ function frame(t){
    keys.has('ShiftRight')
   )&&z>.5&&Math.abs(x)<.1;
 
-  const speed=sprint?11:5.5;
+  const speed=v16Swimming(camera.position)?3.1:(sprint?11:5.5);
 
   x/=length;
   z/=length;
@@ -5651,7 +5652,7 @@ function frame(t){
    vy=0;
   }
 
-  if(jumpRequest&&grounded){
+  if(jumpRequest&&grounded&&!v16Swimming(p)){
 
    vy=8.5;
    grounded=false;
@@ -5712,6 +5713,7 @@ function frame(t){
    }
   }
 
+  if(v16Swimming(p)){p.y=v16WaterLevel(p.x,p.z)+.38+Math.sin(t*.004)*.055;vy=0;grounded=false;}
   camera.rotation.set(
    pitch,yaw,0,'YXZ'
   );
@@ -5739,6 +5741,7 @@ function frame(t){
     ?Math.sin(t*.012)*.02:0
    );
 
+  if(v16Swimming(p)){held.position.y=-.52+Math.sin(t*.007)*.13;held.rotation.z=Math.sin(t*.007)*.18;}
   /* РЕСУРС ПЕРЕД ИГРОКОМ */
 
   const target=targetResource();
@@ -13469,7 +13472,7 @@ for(const [id,name,cloth,wood,armor] of v15Wear){NAMES[id]=name;RECIPES[id]={nam
 for(const [id,name,costs] of [['smallChest','Маленький сундук',{wood:100}],['largeChest','Большой сундук',{wood:125,refinedMetal:30}]]){NAMES[id]=name;RECIPES[id]={name,description:'Хранилище',costs,time:5000,output:1};V11_PLACEABLE.push(id);}
 const v15Metal=Object.keys(NAMES).find(k=>NAMES[k].toLowerCase().includes('плавленый металл')&&!NAMES[k].toLowerCase().includes('неплавленый'));if(v15Metal){RECIPES.largeChest.costs={wood:125,[v15Metal]:30};}
 const v15Style=document.createElement('style');v15Style.textContent='#craftRecipes{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:78px;max-height:250px;overflow-y:auto;min-height:0}.recipe{min-height:0;padding:3px;font-size:11px}.recipe img{width:43px;height:43px}#armor{display:none}#characterPanel{grid-template-columns:1fr}#v15Wear{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}#v15Wear button{font-size:10px;padding:3px;min-height:40px;overflow:hidden}';document.head.append(v15Style);
-const v15WearPanel=document.createElement('div');v15WearPanel.id='v15Wear';$('characterPanel').after(v15WearPanel);
+const v15WearPanel=document.createElement('div');v15WearPanel.id='v15Wear';$('characterPanel').parentElement.append(v15WearPanel);
 function v15SaveWear(){if(ready)localStorage.setItem('v15wear',JSON.stringify({identity:v11Identity,items:v15Equipment}));}
 function v15LoadWear(){if(v15Identity===v11Identity)return;v15Identity=v11Identity;v15Equipment.fill(null);try{const a=JSON.parse(localStorage.getItem('v15wear'));if(a?.identity===v11Identity)for(let i=0;i<8;i++)v15Equipment[i]=a.items[i]===v15Wear[i][0]?a.items[i]:null;}catch{}}
 const v15Render=renderInventory;renderInventory=function(){v15Render();v15WearPanel.replaceChildren();const empty=document.createElement('button');empty.textContent='Рюкзак';empty.disabled=true;v15WearPanel.append(empty);v15Wear.forEach(([id,name],i)=>{const b=document.createElement('button');b.textContent=v15Equipment[i]?name:'＋ '+name;b.onclick=()=>{if(v15Equipment[i]){if(!addItem(id,1))return;v15Equipment[i]=null;}else{if(!removeItem(id,1))return;v15Equipment[i]=id;}v15SaveWear();save();renderInventory();};v15WearPanel.append(b);});};
@@ -13490,6 +13493,27 @@ function v15Chest(b){const max=b.kind==='largeChest'?48:20;b.storage??=Array(max
 const v15Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;const b=v11NearestObject();if(b&&['smallChest','largeChest'].includes(b.kind)){v11Open(NAMES[b.kind]);v11ActiveObject=b;v15Chest(b);return;}v15Interact();};v11Interact.onclick=v11InteractWithObject;
 setInterval(()=>{v15LoadWear();v15Preview();},150);
 try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V15';v11MenuText[0].textContent='Survival Alpha V15';
+
+
+// V16: inventory, lake and swimming
+const v16Lake={x:(.685-.5)*SIZE,z:(.433-.5)*SIZE,rx:270,rz:230,level:0};
+function v16Radius(x,z){const a=(x-v16Lake.x)/v16Lake.rx,b=(z-v16Lake.z)/v16Lake.rz;const t=Math.atan2(b,a);return Math.hypot(a,b)/(1+.055*Math.sin(t*5)+.035*Math.cos(t*3));}
+function v16WaterLevel(x,z){return v16Radius(x,z)<1.12?v16Lake.level:0;}
+function v16Swimming(p){return ground(p.x,p.z)<v16WaterLevel(p.x,p.z)-1.05&&p.y<v16WaterLevel(p.x,p.z)+1.9;}
+const v16OldHeight=height;
+height=function(x,z){const h=v16OldHeight(x,z),r=v16Radius(x,z);if(r>=1.22)return h;const basin=v16Lake.level-9+9*smooth(.25,1,r);return r<=1?basin:basin+(h-basin)*smooth(1,1.22,r);};
+const v16Site=siteAt;siteAt=function(x,z){return v16Radius(x,z)<1.23||v16Site(x,z);};
+const v16Protect=v11Protected;v11Protected=function(x,z){return v16Radius(x,z)<1.23||v16Protect(x,z);};
+const v16Uniform={value:0};
+function v16Material(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:v16Uniform},vertexShader:`varying vec3 wp; uniform float time; void main(){vec4 p=modelMatrix*vec4(position,1.);p.y+=.045*sin(p.x*.13+p.z*.09+time*1.4)+.025*cos(p.z*.24-time*1.1);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`varying vec3 wp; uniform float time; void main(){vec3 v=normalize(cameraPosition-wp);float f=pow(1.-abs(v.y),3.);float w=sin(wp.x*.22+wp.z*.13+time*1.5)+.55*sin(wp.z*.31-wp.x*.09-time*1.2);float glint=pow(max(0.,sin(wp.x*.12+wp.z*.21+time*.8)*.5+.5),16.);vec3 c=mix(vec3(.10,.42,.49),vec3(.49,.73,.82),f)+w*.025+glint*.08;gl_FragColor=vec4(c,mix(.38,.88,f));}`});}
+water.material.dispose();water.material=v16Material();
+const v16LakeMesh=new THREE.Mesh(new THREE.PlaneGeometry(660,580,64,64),v16Material());v16LakeMesh.rotation.x=-Math.PI/2;scene.add(v16LakeMesh);
+const v16Terrain=buildTerrain;buildTerrain=function(){v16Lake.level=rawHeight(v16Lake.x,v16Lake.z)-4;v16Terrain();v16LakeMesh.position.set(v16Lake.x,v16Lake.level,v16Lake.z);for(let y=0;y<160;y++)for(let x=0;x<160;x++){const r=v16Radius((x/160-.5)*SIZE,(y/160-.5)*SIZE);if(r<1){mc.fillStyle='#267fa8';mc.fillRect(x,y,1,1);}else if(r<1.08){mc.fillStyle='#c8b58b';mc.fillRect(x,y,1,1);}}};
+// Do not let the rectangular lake plane show outside the basin.
+v16LakeMesh.material.fragmentShader=v16LakeMesh.material.fragmentShader.replace('vec3 v=normalize',`vec2 q=(wp.xz-vec2(${v16Lake.x},${v16Lake.z}))/vec2(${v16Lake.rx},${v16Lake.rz});float a=atan(q.y,q.x);if(length(q)>1.+.055*sin(a*5.)+.035*cos(a*3.))discard;vec3 v=normalize`);
+const v16Frame=frame;frame=function(t){v16Uniform.value=t*.001;v16Frame(t);};
+const v16Css=document.createElement('style');v16Css.textContent=`#inventoryContent{width:min(1000px,94vw);grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:12px;align-items:start;max-height:calc(100dvh - 180px);overflow:auto}#inventoryContent>div{min-width:0}#characterPanel{height:clamp(100px,26vh,240px);min-height:0;display:block}#characterView{height:100%;min-height:0}#v15Wear{grid-template-columns:1.35fr repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(36px,auto));gap:4px;margin-top:6px}#v15Wear button:first-child{grid-row:span 2}#v15Wear button{min-width:0;overflow-wrap:anywhere;font-size:10px;line-height:1.1}#slots{min-width:0}#slots .slot{min-width:0}@media(max-width:600px){#inventoryContent{gap:5px;grid-template-columns:minmax(0,42fr) minmax(0,58fr)}#v15Wear button{font-size:8px;padding:1px}}`;document.head.append(v16Css);
+buildTerrain();buildRoadAndLandmarks();renderInventory();document.title='Island Survival V16';v11MenuText[0].textContent='Survival Alpha V16';
 
  }
 
