@@ -1,11 +1,13 @@
 
 
+
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Island Survival V9</title>
+<title>Island Survival V14</title>
 
 <style>
 *{
@@ -575,7 +577,7 @@ button:disabled{opacity:.45}
    EU • Island Survival #1
    <br>8080 × 8080
   </button>
-  <p>Survival Alpha V9</p>
+  <p>Survival Alpha V14</p>
   <p id="loadingStatus">Загрузка игры...</p>
  </div>
 </div>
@@ -12796,7 +12798,7 @@ function v11Save(){
    JSON.stringify({
 
     identity:v11Identity,
-    lootLayout:13,
+    lootLayout:14,
     buildings:v11Buildings.map(b=>{
 
      const {
@@ -12821,6 +12823,7 @@ function v11Save(){
      hp:c.hp,
 
      scrap:c.scrap,
+     loot:c.loot,
 
      respawnAt:c.respawnAt
 
@@ -12921,7 +12924,7 @@ function v11Load(){
    v11BuildingVisual(b);
   }
 
-  for(const saved of (data.lootLayout===13?data.containers:[])||[]){
+  for(const saved of (data.lootLayout===14?data.containers:[])||[]){
 
    const c=v11Containers[saved.id];
 
@@ -12932,6 +12935,7 @@ function v11Load(){
    c.hp=Number(saved.hp)||0;
 
    c.scrap=Number(saved.scrap)||0;
+   if(Array.isArray(saved.loot))c.loot=saved.loot.filter(i=>i&&NAMES[i.id]&&Number.isInteger(i.amount)&&i.amount>0).map(i=>({id:i.id,amount:i.amount}));
 
    c.respawnAt=
 
@@ -13035,11 +13039,7 @@ function v11Tick(){
 
     c.hp=10;
 
-    c.scrap=c.kind==='crate'
-
-     ?5+Math.floor(Math.random()*9)
-
-     :5+Math.floor(Math.random()*4);
+    v14Fill(c);
 
     c.respawnAt=0;
 
@@ -13301,7 +13301,21 @@ const v12Protected=v11Protected;v11Protected=function(x,z){return v12Protected(x
 const v12Asphalt=solidMaterial(0x66696a),v12Stripe=solidMaterial(0xe8e5d9),v12RailMat=solidMaterial(0x777c80),v12Ballast=solidMaterial(0x827b70);
 function v12Strip(points,offset,width,raise,mat){const pos=[],idx=[];for(let i=0;i<points.length;i++){const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;for(const side of [-1,1]){const o=offset+side*width/2,x=p.x-dz/l*o,z=p.z+dx/l*o;pos.push(x,ground(x,z)+raise,z);}if(i){const j=i*2;idx.push(j-2,j-1,j,j-1,j+1,j);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();mat.side=THREE.DoubleSide;landmarks.add(new THREE.Mesh(g,mat));}
 function v12Infrastructure(){for(const list of roadPoints){v12Strip(list,0,16,.12,v12Asphalt);for(const o of [-7.4,7.4])v12Strip(list,o,.18,.15,v12Stripe);v12Strip(list,0,.22,.16,v12Stripe);}/* rail replaced in V13 */
-for(const [i,a] of v12Sites.entries()){if(i===2)continue;const g=new THREE.Group();g.position.set(a.x,ground(a.x,a.z)+.1,a.z);landmarks.add(g);box(g,0,-.35,0,110,.7,100,concrete);function shed(x,z,w,d,h){box(g,x,h/2,z-d/2,w,h,.5,rust);for(const k of [-1,1])box(g,x+k*w/2,h/2,z,.5,h,d,wall);box(g,x,h,z,w+1,.5,d+1,ceiling);box(g,x,h-.6,z+d/2,w,1.2,.5,rust);}if(i===0){shed(-22,-18,30,24,9);shed(22,-18,30,24,12);for(const x of [-20,20])for(const z of [10,35])box(g,x,7,z,1.5,14,1.5,v11Cream);for(const z of [10,35])box(g,0,14,z,42,1.5,1.5,v11Cream);for(const x of [-20,20])box(g,x,14,22.5,1.5,1.5,25,v11Cream);}else{shed(-25,-25,35,24,12);shed(25,25,30,25,10);const tower=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(15,0),new THREE.Vector2(11,12),new THREE.Vector2(8,28),new THREE.Vector2(9,43),new THREE.Vector2(11,48)],40),concrete);tower.position.set(20,0,-20);g.add(tower);for(const x of [-36,-20,-4]){const tank=new THREE.Mesh(new THREE.CylinderGeometry(5,5,8,24),v11Metal);tank.position.set(x,4,22);g.add(tank);}}sign(g,a.name,0,5,49,24,3);g.updateMatrixWorld(true);}}
+for(const [i,a] of v12Sites.entries()){if(i===2)continue;const g=new THREE.Group();g.position.set(a.x,ground(a.x,a.z)+.1,a.z);landmarks.add(g);box(g,0,-.35,0,110,.7,100,concrete);function shed(x,z,w,d,h){box(g,x,h/2,z-d/2,w,h,.5,rust);for(const k of [-1,1])box(g,x+k*w/2,h/2,z,.5,h,d,wall);box(g,x,h,z,w+1,.5,d+1,ceiling);box(g,x,h-.6,z+d/2,w,1.2,.5,rust);
+for(let k=-Math.floor(w/2)+2;k<w/2;k+=3)box(g,x+k,h/2,z-d/2+.32,.16,h,.13,frameMat,false);
+for(const side of [-1,1])for(let k=-d/2+2;k<d/2;k+=4)box(g,x+side*(w/2-.35),h/2,z+k,.18,h,.15,frameMat,false);
+for(let k=-d/2+3;k<d/2;k+=5)box(g,x,h-.4,z+k,w-.5,.25,.25,frameMat,false);
+for(const side of [-1,1])box(g,x+side*(w/2-1),.12,z,1,.24,d-1,v11Metal,false);
+}if(i===0){shed(-22,-18,30,24,9);shed(22,-18,30,24,12);for(const x of [-20,20])for(const z of [10,35])box(g,x,7,z,1.5,14,1.5,v11Cream);for(const z of [10,35])box(g,0,14,z,42,1.5,1.5,v11Cream);for(const x of [-20,20])box(g,x,14,22.5,1.5,1.5,25,v11Cream);
+// Gantry crane: trolley, cabin, bracing and suspended empty hook.
+for(const x of [-20,20])for(const z of [10,35]){box(g,x,.25,z,3,.5,3,v11Metal);for(const side of [-1,1]){const brace=v11Box(g,x+side*1.4,11.4,z,.38,4.2,.38,v11Metal);brace.rotation.z=-side*.6;}}
+for(const z of [20,24])box(g,0,14.9,z,42,1.1,1.1,v11Metal);
+box(g,5,15.7,22,5,1.0,5,v11Cream);box(g,5,16.5,22,2.7,.65,2.9,v11Metal);
+box(g,-16,12.2,22,3,2.8,3,v11Cream);box(g,-16,12.5,23.55,2.4,1.35,.12,glass,false);
+for(const x of [4.5,5.5])box(g,x,10.6,22,.075,8.5,.075,v11Metal,false);
+box(g,5,6.1,22,1.4,.6,.7,v11Metal,false);const hook=new THREE.Mesh(new THREE.TorusGeometry(.4,.09,8,20,Math.PI*1.6),v11Metal);hook.position.set(5,5.6,22);hook.rotation.z=.6;g.add(hook);
+for(const x of [-20,20]){box(g,x,13.1,22.5,.5,.2,25,v11Metal,false);}
+}else{shed(-25,-25,35,24,12);shed(25,25,30,25,10);const tower=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(15,0),new THREE.Vector2(11,12),new THREE.Vector2(8,28),new THREE.Vector2(9,43),new THREE.Vector2(11,48)],40),concrete);tower.position.set(20,0,-20);g.add(tower);for(const x of [-36,-20,-4]){const tank=new THREE.Mesh(new THREE.CylinderGeometry(5,5,8,24),v11Metal);tank.position.set(x,4,22);g.add(tank);}}if(i===0){sign(g,a.name,-22,8.4,-5.65,22,1.05);}else{sign(g,a.name,-25,11.4,-12.65,24,1.05);}g.updateMatrixWorld(true);}}
 const v12Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v12Road();v12Infrastructure();};
 function v12Map(ctx,size){ctx.save();ctx.strokeStyle='#303030';ctx.lineWidth=size===800?2:1;ctx.beginPath();v12RailPoints.forEach((p,i)=>{const x=(p.x/SIZE+.5)*size,z=(p.z/SIZE+.5)*size;i?ctx.lineTo(x,z):ctx.moveTo(x,z);});ctx.stroke();for(const a of [...v12Sites,...v11Buildings.filter(b=>b.kind==='sleepingBag').map(b=>({...b,name:'Спалка'}))]){const x=(a.x/SIZE+.5)*size,z=(a.z/SIZE+.5)*size;ctx.fillStyle=a.kind?'#e9c85c':'#c4b2e9';ctx.fillRect(x-3,z-3,6,6);if(size===800){ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText(a.name,x,z-9);}}ctx.restore();}
 const v12MapOld=drawBigMap;drawBigMap=function(){v12MapOld();v12Map(bigCtx,800);};const v12Frame=frame;frame=function(t){v12Frame(t);if(playing&&!paused()){v12Map(mapCtx,160);v12PickButton.style.display=hotbar[selected]?.id==='hammer'?'block':'none';}};
@@ -13349,6 +13363,103 @@ const v13Visual=v11ContainerVisual;v11ContainerVisual=function(c){v13Visual(c);i
 const v13Open=v11OpenCrate;v11OpenCrate=function(c){if(c.military&&c.scrap<20)c.scrap=[20,21,23,24][Math.floor(Math.random()*4)];v13Open(c);};
 const v13Deactivate=v11DeactivateContainer;v11DeactivateContainer=function(c){const items=v13Roll(c);v13Deactivate(c);for(const id of items){createWorldLoot([{id,amount:1}],'drop',c.x+.5,c.y+.15,c.z,Date.now()+DROP_LIFETIME);}};
 buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V13';v11MenuText[0].textContent='Survival Alpha V13';
+
+/* V14 — station, container loot and recycling */
+const v14Extra={industrialModule:'Промышленный модуль'};
+Object.assign(NAMES,v14Extra);
+const v14MilitaryRare=[...v13Rare,'industrialModule'];
+const v14RecyclerRecipes={
+ pipe:{metalFragments:2,scrap:2},sheet:{metalFragments:13,scrap:6},
+ tank:{metalFragments:15,scrap:8},rope:{cloth:15},sewing:{rope:1,cloth:10},
+ gear:{scrap:8,metalFragments:6},spring:{metalFragments:6,scrap:10},
+ computer:{chip:2,hqmBar:2,scrap:10},cameraPart:{chip:1,scrap:10,hqmBar:1},
+ chip:{hqmBar:2,scrap:12,metalFragments:5},
+ techModule:{metalFragments:8,scrap:10,hqmBar:1},
+ rareModule:{hqmBar:2,scrap:11,metalFragments:9},
+ industrialModule:{hqmBar:4,scrap:15,metalFragments:11}
+};
+const v14MachineMat=solidMaterial(0x566c4b),v14Dark=solidMaterial(0x383e3a),v14Yellow=solidMaterial(0xc6a13c),v14MilitaryMat=solidMaterial(0x526044);
+const v14Item=itemModel;itemModel=function(id){if(id==='industrialModule'){const g=new THREE.Group();v11Box(g,0,0,0,.48,.15,.32,v13Steel);v11Box(g,0,.11,0,.22,.08,.21,v14Dark);for(let i=0;i<4;i++)v11Box(g,-.15+i*.1,-.10,0,.045,.08,.27,v14Yellow);return g;}return v14Item(id);};
+function v14Fill(c,random=Math.random){
+ c.scrap=c.military?[20,21,23,24][Math.floor(random()*4)]:c.kind==='crate'?5+Math.floor(random()*9):5+Math.floor(random()*4);
+ c.loot=[{id:'scrap',amount:c.scrap}];
+ for(const id of v13Common)if(random()<(c.kind==='barrel'?.05:.10))c.loot.push({id,amount:1});
+ if(c.kind==='crate')for(const id of c.military?v14MilitaryRare:v13Rare)if(random()<.05)c.loot.push({id,amount:1});
+}
+function v14RespawnDelay(c){return c.kind==='barrel'?V11.lootRespawn:c.military?900000:480000;}
+const v14BuildContainers=v11BuildContainers;
+v11BuildContainers=function(){
+ v14BuildContainers();const a=v12Sites[0],y=ground(a.x,a.z)+.11;
+ for(const [x,z,military] of [[-30,-23,false],[-14,-23,false],[14,-23,false],[30,-23,true]]){
+  const c=v11CreateContainer('crate',a.x+x,y,a.z+z);c.military=military;
+ }
+ for(const c of v11Containers)v14Fill(c);
+};
+v11ContainerVisual=function(c){
+ v13Visual(c);
+ if(c.military&&c.model&&!c.model.userData.v14){c.model.userData.v14=true;c.model.traverse(o=>{if(o.isMesh)o.material=v14MilitaryMat;});for(const x of [-.35,.35])v11Box(c.model,x,.92,0,.085,.06,.94,v14Dark);v11Box(c.model,0,.48,.48,.28,.17,.035,v14Yellow);}
+};
+v11DeactivateContainer=function(c){
+ if(!c.alive)return;
+ const extras=c.kind==='barrel'?(c.loot||[]).filter(i=>i.id!=='scrap'):[];
+ c.alive=false;c.hp=0;c.respawnAt=Date.now()+v14RespawnDelay(c);c.loot=[];
+ v11HideContainer(c);
+ extras.forEach((item,i)=>createWorldLoot([item],'drop',c.x+Math.cos(i*2.4)*.8,c.y,c.z+Math.sin(i*2.4)*.8,Date.now()+DROP_LIFETIME));
+ v11Save();
+};
+function v14RenderCrate(c){
+ if(!c.alive){v11Close();return;}
+ const body=$('v11Body');body.replaceChildren();
+ const grid=document.createElement('div');grid.className='v11Grid';body.append(grid);
+ function take(item){const amount=Math.min(item.amount,capacity(item.id));if(amount<=0||!addItem(item.id,amount))return false;item.amount-=amount;return true;}
+ function finish(){c.loot=c.loot.filter(i=>i.amount>0);c.scrap=c.loot.find(i=>i.id==='scrap')?.amount||0;if(!c.loot.length){v11DeactivateContainer(c);v11Close();}else v14RenderCrate(c);renderInventory();save();v11Save();}
+ for(const item of c.loot){const card=v11ItemCard(grid,item.id,item.amount,NAMES[item.id]);v11Button(card,'ЗАБРАТЬ',()=>{if(!c.alive)return;if(!take(item)){v11Message('Инвентарь заполнен');return;}finish();});}
+ v11Button(body,'ЗАБРАТЬ ВСЁ',()=>{if(!c.alive)return;let changed=false;for(const item of c.loot)if(take(item))changed=true;if(changed)finish();else v11Message('Инвентарь заполнен');});
+}
+v11OpenCrate=function(c){if(!c.alive)return;if(!Array.isArray(c.loot))v14Fill(c);v11ActiveObject=c;v11Open(c.military?'ВОЕННЫЙ ЯЩИК':'ОБЫЧНЫЙ ЯЩИК');v14RenderCrate(c);};
+/* Recycler: all outputs are abstract inventory items. Transactions are all-or-nothing. */
+const v14Recyclers=[];
+function v14BuildRecyclers(){
+ v14Recyclers.length=0;
+ const locations=sites.map(s=>{const lx=s.type==='gas'?19:24,lz=s.type==='gas'?4:10,c=Math.cos(s.angle),n=Math.sin(s.angle);return{x:s.x+lx*c+lz*n,z:s.z-lx*n+lz*c,y:ground(s.x,s.z)+.1,angle:s.angle};});
+ for(const [i,s] of v12Sites.entries()){const dx=[-45,43,19][i],dz=[12,5,0][i];locations.push({x:s.x+dx,z:s.z+dz,y:ground(s.x,s.z)+.1,angle:0});}
+ for(const a of locations){
+  const g=new THREE.Group();g.position.set(a.x,a.y,a.z);g.rotation.y=a.angle;landmarks.add(g);
+  box(g,0,.55,0,1.45,1.1,.95,v14MachineMat);
+  box(g,0,1.35,-.22,1.45,.5,.5,v14MachineMat);
+  for(const x of [-.65,.65])box(g,x,1.35,.12,.15,.5,.75,v14Dark);
+  box(g,0,1.13,.15,1.15,.08,.6,v14Dark,false);
+  box(g,0,.62,.51,1.2,.32,.12,v14Dark,false);
+  for(let i=0;i<6;i++)box(g,-.48+i*.19,.62,.59,.10,.28,.04,v14Yellow,false);
+  box(g,.48,1.23,.53,.23,.24,.09,v14Yellow,false);
+  box(g,.48,1.23,.59,.10,.10,.04,green,false);
+  sign(g,'RECYCLER',0,.25,.52,1.2,.22);
+  g.updateMatrixWorld(true);v14Recyclers.push({kind:'recycler',...a,model:g});
+ }
+}
+const v14Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v14Road();v14BuildRecyclers();};
+const v14Nearest=v11NearestObject;v11NearestObject=function(){const old=v14Nearest(),p=camera.position;let nearest=old,d=old?Math.hypot(old.x-p.x,old.z-p.z,old.y-(p.y-EYE)):3;for(const r of v14Recyclers){const k=Math.hypot(r.x-p.x,r.z-p.z,r.y-(p.y-EYE));if(k<d){nearest=r;d=k;}}return nearest;};
+NAMES.recycler='Переработчик';
+function v14Recycle(id){
+ const recipe=v14RecyclerRecipes[id];if(!recipe||countItem(id)<1)return false;
+ const a=inventory.map(i=>i?{...i}:null),b=hotbar.map(i=>i?{...i}:null);
+ if(!removeItem(id,1))return false;
+ for(const [out,n] of Object.entries(recipe)){if(!addItem(out,n)){inventory.splice(0,inventory.length,...a);hotbar.splice(0,hotbar.length,...b);return false;}}
+ renderInventory();updateHeld();save();return true;
+}
+function v14RenderRecycler(){
+ const body=$('v11Body');body.replaceChildren();
+ const subtitle=document.createElement('p');subtitle.textContent='Выбери компонент. Ресурсы поступят в инвентарь.';body.append(subtitle);
+ const grid=document.createElement('div');grid.className='v11Grid';body.append(grid);
+ let found=false;
+ for(const [id,recipe] of Object.entries(v14RecyclerRecipes)){const n=countItem(id);if(!n)continue;found=true;const card=v11ItemCard(grid,id,n,NAMES[id]);const output=document.createElement('p');output.className='v11Small';output.textContent=Object.entries(recipe).map(([k,v])=>v+' '+NAMES[k]).join(' · ');card.append(output);
+ v11Button(card,'Переработать 1',()=>{if(!v14Recycle(id)){v11Message('Недостаточно места или предметов');return;}v14RenderRecycler();v11Message('Переработано: '+NAMES[id]);});
+ v11Button(card,'Переработать все',()=>{let done=0;const max=countItem(id);while(done<max&&v14Recycle(id))done++;v14RenderRecycler();v11Message('Переработано: '+done+' из '+max);});}
+ if(!found){const p=document.createElement('p');p.textContent='Нет компонентов для переработки.';body.append(p);}
+}
+const v14Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;const object=v11NearestObject();if(object?.kind==='recycler'){v11ActiveObject=object;v11Open('ПЕРЕРАБОТЧИК');v14RenderRecycler();return;}v14Interact();};
+v11Interact.onclick=v11InteractWithObject;
+buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V14';v11MenuText[0].textContent='Survival Alpha V14';
 
  }
 
