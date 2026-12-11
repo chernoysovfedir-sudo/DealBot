@@ -1,8 +1,5 @@
 
 
-
-
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -12799,7 +12796,7 @@ function v11Save(){
    JSON.stringify({
 
     identity:v11Identity,
-    lootLayout:12,
+    lootLayout:13,
     buildings:v11Buildings.map(b=>{
 
      const {
@@ -12924,7 +12921,7 @@ function v11Load(){
    v11BuildingVisual(b);
   }
 
-  for(const saved of (data.lootLayout===12?data.containers:[])||[]){
+  for(const saved of (data.lootLayout===13?data.containers:[])||[]){
 
    const c=v11Containers[saved.id];
 
@@ -13296,21 +13293,62 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)v12Pickup(
 const v12PickButton=document.createElement('button');v12PickButton.textContent='G — Поднять';Object.assign(v12PickButton.style,{position:'absolute',right:'20px',bottom:'210px',pointerEvents:'auto'});$('hud').append(v12PickButton);v12PickButton.onclick=v12Pickup;
 const v12Respawn=respawnAfterDefeat;respawnAfterDefeat=function(){v12Respawn();const b=v11Buildings.filter(b=>b.kind==='sleepingBag').at(-1);if(b){camera.position.set(b.x,b.y+EYE+.25,b.z);savedPosition={x:b.x,y:camera.position.y,z:b.z,yaw,pitch};save();}};
 const v12Rail=makeCurve([[4.1,2.2],[5.6,2.2],[6.5,2.7],[7.0,3.5],[7.7,4.8],[8.0,6.0],[8.2,7.0],[7.7,7.8],[7.1,8.1],[6.2,8.1],[5.6,7.3],[4.8,7.7],[3.6,7.4],[2.6,6.8],[2.6,5.9],[3.0,4.8],[3.2,3.5],[3.5,2.6]],true);
-const v12RailPoints=v12Rail.getSpacedPoints(Math.ceil(v12Rail.getLength()/4));
-const v12Sites=[{x:(7.1/10-.5)*SIZE,z:(8.1/10-.5)*SIZE,name:'Ж/Д станция'},{x:(5.1/10-.5)*SIZE,z:(5.5/10-.5)*SIZE,name:'АЭС'}];
+let v12RailPoints=v12Rail.getSpacedPoints(Math.ceil(v12Rail.getLength()/4));
+const v12Sites=[{x:(7.1/10-.5)*SIZE,z:(8.1/10-.5)*SIZE,name:'Ж/Д станция'},{x:(5.1/10-.5)*SIZE,z:(5.5/10-.5)*SIZE,name:'АЭС'},{x:-550,z:-1720,name:'Сфера'}];
 const v12Height=height;height=function(x,z){let h=v12Height(x,z);for(const a of v12Sites){const d=Math.hypot(x-a.x,z-a.z);if(d<160)h=rawHeight(a.x,a.z)+(h-rawHeight(a.x,a.z))*smooth(110,160,d);}return h;};
 const v12SiteAt=siteAt;siteAt=function(x,z){return v12SiteAt(x,z)||v12Sites.some(a=>Math.hypot(x-a.x,z-a.z)<150);};
 const v12Protected=v11Protected;v11Protected=function(x,z){return v12Protected(x,z)||v12SiteAt(x,z)||v12RailPoints.some(p=>Math.hypot(x-p.x,z-p.z)<12);};
 const v12Asphalt=solidMaterial(0x66696a),v12Stripe=solidMaterial(0xe8e5d9),v12RailMat=solidMaterial(0x777c80),v12Ballast=solidMaterial(0x827b70);
 function v12Strip(points,offset,width,raise,mat){const pos=[],idx=[];for(let i=0;i<points.length;i++){const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;for(const side of [-1,1]){const o=offset+side*width/2,x=p.x-dz/l*o,z=p.z+dx/l*o;pos.push(x,ground(x,z)+raise,z);}if(i){const j=i*2;idx.push(j-2,j-1,j,j-1,j+1,j);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();mat.side=THREE.DoubleSide;landmarks.add(new THREE.Mesh(g,mat));}
-function v12Infrastructure(){for(const list of roadPoints){v12Strip(list,0,16,.12,v12Asphalt);for(const o of [-7.4,7.4])v12Strip(list,o,.18,.15,v12Stripe);v12Strip(list,0,.22,.16,v12Stripe);}v12Strip(v12RailPoints,0,4,.13,v12Ballast);for(const o of [-.8,.8])v12Strip(v12RailPoints,o,.13,.31,v12RailMat);const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.8,.15,.28),v11DarkWood,v12RailPoints.length);const dummy=new THREE.Object3D();v12RailPoints.forEach((p,i)=>{const q=v12RailPoints[(i+1)%v12RailPoints.length];dummy.position.set(p.x,ground(p.x,p.z)+.19,p.z);dummy.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix);});landmarks.add(sleepers);
-for(const [i,a] of v12Sites.entries()){const g=new THREE.Group();g.position.set(a.x,ground(a.x,a.z)+.1,a.z);landmarks.add(g);box(g,0,-.35,0,110,.7,100,concrete);function shed(x,z,w,d,h){box(g,x,h/2,z-d/2,w,h,.5,rust);for(const k of [-1,1])box(g,x+k*w/2,h/2,z,.5,h,d,wall);box(g,x,h,z,w+1,.5,d+1,ceiling);box(g,x,h-.6,z+d/2,w,1.2,.5,rust);}if(i===0){shed(-22,-18,30,24,9);shed(22,-18,30,24,12);for(const x of [-20,20])for(const z of [10,35])box(g,x,7,z,1.5,14,1.5,v11Cream);for(const z of [10,35])box(g,0,14,z,42,1.5,1.5,v11Cream);for(const x of [-20,20])box(g,x,14,22.5,1.5,1.5,25,v11Cream);}else{shed(-25,-25,35,24,12);shed(25,25,30,25,10);const tower=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(15,0),new THREE.Vector2(11,12),new THREE.Vector2(8,28),new THREE.Vector2(9,43),new THREE.Vector2(11,48)],40),concrete);tower.position.set(20,0,-20);g.add(tower);for(const x of [-36,-20,-4]){const tank=new THREE.Mesh(new THREE.CylinderGeometry(5,5,8,24),v11Metal);tank.position.set(x,4,22);g.add(tank);}}sign(g,a.name,0,5,49,24,3);g.updateMatrixWorld(true);}}
+function v12Infrastructure(){for(const list of roadPoints){v12Strip(list,0,16,.12,v12Asphalt);for(const o of [-7.4,7.4])v12Strip(list,o,.18,.15,v12Stripe);v12Strip(list,0,.22,.16,v12Stripe);}/* rail replaced in V13 */
+for(const [i,a] of v12Sites.entries()){if(i===2)continue;const g=new THREE.Group();g.position.set(a.x,ground(a.x,a.z)+.1,a.z);landmarks.add(g);box(g,0,-.35,0,110,.7,100,concrete);function shed(x,z,w,d,h){box(g,x,h/2,z-d/2,w,h,.5,rust);for(const k of [-1,1])box(g,x+k*w/2,h/2,z,.5,h,d,wall);box(g,x,h,z,w+1,.5,d+1,ceiling);box(g,x,h-.6,z+d/2,w,1.2,.5,rust);}if(i===0){shed(-22,-18,30,24,9);shed(22,-18,30,24,12);for(const x of [-20,20])for(const z of [10,35])box(g,x,7,z,1.5,14,1.5,v11Cream);for(const z of [10,35])box(g,0,14,z,42,1.5,1.5,v11Cream);for(const x of [-20,20])box(g,x,14,22.5,1.5,1.5,25,v11Cream);}else{shed(-25,-25,35,24,12);shed(25,25,30,25,10);const tower=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(15,0),new THREE.Vector2(11,12),new THREE.Vector2(8,28),new THREE.Vector2(9,43),new THREE.Vector2(11,48)],40),concrete);tower.position.set(20,0,-20);g.add(tower);for(const x of [-36,-20,-4]){const tank=new THREE.Mesh(new THREE.CylinderGeometry(5,5,8,24),v11Metal);tank.position.set(x,4,22);g.add(tank);}}sign(g,a.name,0,5,49,24,3);g.updateMatrixWorld(true);}}
 const v12Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v12Road();v12Infrastructure();};
 function v12Map(ctx,size){ctx.save();ctx.strokeStyle='#303030';ctx.lineWidth=size===800?2:1;ctx.beginPath();v12RailPoints.forEach((p,i)=>{const x=(p.x/SIZE+.5)*size,z=(p.z/SIZE+.5)*size;i?ctx.lineTo(x,z):ctx.moveTo(x,z);});ctx.stroke();for(const a of [...v12Sites,...v11Buildings.filter(b=>b.kind==='sleepingBag').map(b=>({...b,name:'Спалка'}))]){const x=(a.x/SIZE+.5)*size,z=(a.z/SIZE+.5)*size;ctx.fillStyle=a.kind?'#e9c85c':'#c4b2e9';ctx.fillRect(x-3,z-3,6,6);if(size===800){ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText(a.name,x,z-9);}}ctx.restore();}
 const v12MapOld=drawBigMap;drawBigMap=function(){v12MapOld();v12Map(bigCtx,800);};const v12Frame=frame;frame=function(t){v12Frame(t);if(playing&&!paused()){v12Map(mapCtx,160);v12PickButton.style.display=hotbar[selected]?.id==='hammer'?'block':'none';}};
 /* Initial terrain already exists before the patch; rebuild once on startup. */
 buildTerrain();buildRoadAndLandmarks();
 try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();updateHeld();document.title='Island Survival V12';v11MenuText[0].textContent='Survival Alpha V12';
+
+
+/* V13 */
+const v13OriginalRail=v12RailPoints.map(p=>p.clone());
+const v13Sphere=v12Sites[2];
+function v13Inland(p,margin){const a=Math.atan2(p.z,p.x),r=Math.min(Math.hypot(p.x,p.z),coastRadius(a)-margin);return new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r);}
+function v13Layout(){
+ const controls=v13OriginalRail.filter((p,i)=>i%20===0).map(p=>v13Inland(p,450));
+ const curve=new THREE.CatmullRomCurve3(controls,true);
+ v12RailPoints=curve.getSpacedPoints(Math.ceil(curve.getLength()/1.5)).map(p=>v13Inland(p,420));
+ const q=v12RailPoints.reduce((a,b)=>Math.hypot(b.x-1697,b.z-2505)<Math.hypot(a.x-1697,a.z-2505)?b:a);
+ const st=v13Inland(q,480);v12Sites[0].x=st.x;v12Sites[0].z=st.z;
+}
+const v13Terrain=buildTerrain;buildTerrain=function(){v13Layout();v13Terrain();};
+const v13Road=buildRoadAndLandmarks;
+const v13Steel=solidMaterial(0x92999d),v13Rust=solidMaterial(0x77513d);
+function v13Rails(){
+ const pts=v12RailPoints.slice(0,-1),n=pts.length;
+ v12Strip(v12RailPoints,0,3.8,.18,v12Ballast);
+ const sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.7,.20,.32),v11DarkWood,n);
+ const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.18,1),v13Steel,n*2);
+ const d=new THREE.Object3D();
+ for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,a=Math.atan2(dx,dz);
+ d.position.set(p.x,Math.max(ground(p.x,p.z),ground(p.x-dz/l*1.4,p.z+dx/l*1.4),ground(p.x+dz/l*1.4,p.z-dx/l*1.4))+.32,p.z);d.rotation.set(0,a,0);d.scale.set(1,1,1);d.updateMatrix();sleepers.setMatrixAt(i,d.matrix);
+ for(let j=0;j<2;j++){const o=j?.8:-.8,x=p.x-dz/l*o,z=p.z+dx/l*o,xx=q.x-dz/l*o,zz=q.z+dx/l*o,y=ground(x,z)+.53,yy=ground(xx,zz)+.53;d.position.set((x+xx)/2,(y+yy)/2,(z+zz)/2);d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(xx-x,yy-y,zz-z).normalize());d.scale.set(1,1,Math.hypot(xx-x,yy-y,zz-z)+.06);d.updateMatrix();rails.setMatrixAt(i*2+j,d.matrix);}}
+ landmarks.add(sleepers,rails);
+}
+function v13SphereBuild(){const a=v13Sphere,g=new THREE.Group();g.position.set(a.x,ground(a.x,a.z)+.1,a.z);landmarks.add(g);const shell=new THREE.Mesh(new THREE.SphereGeometry(14,48,32),v13Rust);shell.position.y=17;g.add(shell);for(const x of [-8,8])for(const z of [-8,8])box(g,x,3,z,1.2,6,1.2,v13Steel);box(g,0,-.3,0,42,.6,42,concrete);
+ // Walkable spiral steps, each rise within existing jump capability.
+ for(let i=0;i<76;i++){const t=i*.24,y=.5+i*.42,r=17;box(g,Math.cos(t)*r,y,Math.sin(t)*r,3.8,.25,3.8,v13Steel);if(i%8===0)box(g,Math.cos(t)*r,y/2,Math.sin(t)*r,.22,y,.22,v13Rust);}
+ const t=75*.24;for(let i=0;i<7;i++){const r=17-i*2.4;box(g,Math.cos(t)*r,32.2,Math.sin(t)*r,3.5,.3,3.5,v13Steel);}box(g,0,32.2,0,12,.4,12,v13Steel);g.updateMatrixWorld(true);}
+buildRoadAndLandmarks=function(){v13Road();v13Rails();v13SphereBuild();};
+const v13Names={pipe:'Труба',sheet:'Металлический лист',tank:'Баллон',rope:'Верёвка',sewing:'Набор ниток',gear:'Шестерёнка',spring:'Пружина',computer:'Компьютер',cameraPart:'Камера',chip:'Микросхема',techModule:'Технический модуль',rareModule:'Редкий модуль'};Object.assign(NAMES,v13Names);
+const v13Common=['pipe','sheet','tank','rope','sewing','gear','spring'],v13Rare=['computer','cameraPart','chip','techModule','rareModule'];
+const v13Item=itemModel;itemModel=function(id){if(!v13Names[id])return v13Item(id);const g=new THREE.Group(),m=v13Steel;function cyl(r,h,x=0,y=0,z=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),m);o.position.set(x,y,z);g.add(o);return o;}if(id==='pipe'||id==='tank'){cyl(.14,.48);if(id==='tank')cyl(.07,.1,0,.28);}else if(id==='gear'){cyl(.23,.09);for(let i=0;i<12;i++){const a=i*Math.PI/6;const b=v11Box(g,Math.cos(a)*.24,0,Math.sin(a)*.24,.1,.09,.1,m);}}else if(id==='rope'||id==='spring'){for(let i=0;i<6;i++){const o=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,8,24),id==='rope'?v11Wood:m);o.rotation.x=Math.PI/2;o.position.y=(i-2.5)*.065;g.add(o);}}else{v11Box(g,0,0,0,.42,.12,.3,id==='chip'?green:m);for(let i=0;i<5;i++)v11Box(g,-.16+i*.08,.08,0,.035,.035,.24,v13Rust);}return g;};
+function v13Roll(c){const result=[];if(Math.random()<(c.kind==='barrel'?.05:.10))result.push(v13Common[Math.floor(Math.random()*v13Common.length)]);if(c.kind==='crate'&&Math.random()<.05)result.push(v13Rare[Math.floor(Math.random()*v13Rare.length)]);return result;}
+const v13Containers=v11BuildContainers;v11BuildContainers=function(){v13Containers();const a=v13Sphere,y=ground(a.x,a.z)+32.5;for(let i=0;i<5;i++){const c=v11CreateContainer('crate',a.x-4+i*2,y,a.z+2);c.military=i<2;if(c.military)c.scrap=[20,21,23,24][Math.floor(Math.random()*4)];}};
+const v13Visual=v11ContainerVisual;v11ContainerVisual=function(c){v13Visual(c);if(c.military&&c.model&&!c.model.userData.v13){c.model.userData.v13=true;c.model.traverse(o=>{if(o.isMesh){o.material=solidMaterial(0x536447);}});}};
+const v13Open=v11OpenCrate;v11OpenCrate=function(c){if(c.military&&c.scrap<20)c.scrap=[20,21,23,24][Math.floor(Math.random()*4)];v13Open(c);};
+const v13Deactivate=v11DeactivateContainer;v11DeactivateContainer=function(c){const items=v13Roll(c);v13Deactivate(c);for(const id of items){createWorldLoot([{id,amount:1}],'drop',c.x+.5,c.y+.15,c.z,Date.now()+DROP_LIFETIME);}};
+buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V13';v11MenuText[0].textContent='Survival Alpha V13';
 
  }
 
