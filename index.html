@@ -1,5 +1,7 @@
 
 
+
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -13535,7 +13537,15 @@ function v17Refinery(b){$('v11Body').replaceChildren();v17Line('Дизель: '+
 const v17Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;const p=camera.position,b=v11Buildings.find(b=>b.kind==='refinery'&&Math.hypot(b.x-p.x,b.z-p.z)<3);if(b){v17Panel('НПЗ',()=>v17Refinery(b));return;}const [q,s]=v17Sites;if(Math.hypot(q.x-p.x,q.z+5-p.z)<5){v17Panel('КАРЬЕР',v17Quarry);return;}if(Math.hypot(s.x-p.x,s.z+34-p.z)<5){v17Panel('СВАЛКА',()=>{for(let i=0;i<2;i++)v17Btn('Подобрать дизель '+(i+1),()=>{if(Date.now()>=v17State.diesel[i]&&addItem('diesel',1))v17State.diesel[i]=Date.now()+900000;else v11Message('Бочка ещё не появилась');});});return;}v17Interact();};v11Interact.onclick=v11InteractWithObject;
 setInterval(()=>{v17Load();if(!ready)return;const n=Date.now();let changed=false;while(v17State.active&&n>=v17State.next){for(const [id,k] of Object.entries({rock:25,metal:12,sulfur:6,hqm:1}))v17State.ore[id]=(v17State.ore[id]||0)+k;v17State.fuel--;v17State.next+=60000;if(v17State.fuel<=0)v17State.active=false;changed=true;}for(const b of v11Buildings){if(b.kind!=='refinery'||!b.lit||n<b.nextSmelt)continue;if(b.diesel>0&&b.fuelWood>0){b.diesel--;b.fuelWood--;b.product=(b.product||0)+20;b.nextSmelt=n+10000;}else b.lit=false;changed=true;}if(changed){v17Save();v11Save();}},1000);
 const v17Char=renderCharacter;renderCharacter=function(){createCharacter();const g=charScene.children.find(o=>o.isGroup);if(g&&!g.userData.v17Face){g.userData.v17Face=true;for(const s of [-1,1]){v17Oval(g,s*.036,1.755,.082,.023,.013,.014,v17White);v17Oval(g,s*.036,1.755,.095,.009,.009,.006,v17Iron);v17Oval(g,s*.024,1.688,.094,.03,.009,.008,v17Brown);}}v17Char();};
-buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V17';v11MenuText[0].textContent='Survival Alpha V17';
+// V17.1: seed-aware landmark positions and map markers
+const v171Targets=[{x:(.291-.5)*SIZE,z:(.195-.5)*SIZE},{x:(.278-.5)*SIZE,z:(.778-.5)*SIZE}];
+function v171Layout(){for(let i=0;i<v17Sites.length;i++){const p=v13Inland(v171Targets[i],260);v17Sites[i].x=p.x;v17Sites[i].z=p.z;}}
+const v171Terrain=buildTerrain;buildTerrain=function(){v171Layout();v171Terrain();};
+const v171Protected=v11Protected;v11Protected=function(x,z){return v171Protected(x,z)||v17Sites.some(s=>Math.hypot(x-s.x,z-s.z)<110);};
+function v171Map(ctx,size){ctx.save();for(const s of v17Sites){const x=(s.x/SIZE+.5)*size,y=(s.z/SIZE+.5)*size;ctx.fillStyle='#e4b66c';ctx.strokeStyle='#39352d';ctx.lineWidth=1;ctx.fillRect(x-3,y-3,6,6);ctx.strokeRect(x-3,y-3,6,6);if(size===800){ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.strokeStyle='#454239';ctx.lineWidth=3;ctx.strokeText(s.name,x,y-10);ctx.fillStyle='#fff1d4';ctx.fillText(s.name,x,y-10);}}ctx.restore();}
+const v171BigMap=drawBigMap;drawBigMap=function(){v171BigMap();v171Map(bigCtx,800);};
+const v171Frame=frame;frame=function(t){v171Frame(t);if(playing&&!paused())v171Map(mapCtx,160);};
+buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();document.title='Island Survival V17.1';v11MenuText[0].textContent='Survival Alpha V17.1';
 
  }
 
