@@ -1,3 +1,6 @@
+
+
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -8529,6 +8532,4749 @@ console.log(
 /* =========================================
    КОНЕЦ ОБНОВЛЕНИЯ V10
 ========================================= */
+ 
+ /* =========================================
+   ISLAND SURVIVAL V11
+   СТРОИТЕЛЬСТВО, ПЕЧКИ, ВЕРСТАКИ,
+   СКРАП, БОЧКИ, ДЕНЬ И НОЧЬ
+========================================= */
+
+const V11={
+ animalSpeed:11,
+ aggressionMultiplier:.75,
+
+ plantCount:3000,
+ plantScale:3,
+
+ buildingHP:200,
+ buildingCost:10,
+ buildingSize:4,
+
+ decayDamage:15,
+ decayInterval:60000,
+ upkeepPerDay:2,
+
+ dayLength:1200000,
+ nightLength:240000,
+
+ roadProtection:40,
+ monumentProtection:100,
+
+ lootRespawn:300000,
+ roadsidePiles:140,
+
+ deathMarkerTime:300000,
+ furnaceTime:5000
+};
+
+/* =========================================
+   ИСПРАВЛЕНИЕ ЖИВОТНЫХ
+========================================= */
+
+V10.bearSpeed=V11.animalSpeed;
+V10.wolfSpeed=V11.animalSpeed;
+
+V10.bearDetection=48.75;
+V10.wolfDetection=63.75;
+
+ANIMAL_TYPES.bear.speed=11;
+ANIMAL_TYPES.wolf.speed=11;
+
+ANIMAL_TYPES.bear.detection=48.75;
+ANIMAL_TYPES.wolf.detection=63.75;
+
+/* =========================================
+   БОЛЬШИЕ КУСТЫ ТКАНИ
+========================================= */
+
+V10.plantCount=3000;
+
+const v11OldPlant=createFiberPlant;
+
+createFiberPlant=function(){
+
+ const model=v11OldPlant();
+
+ model.scale.setScalar(3);
+
+ return model;
+};
+
+/* =========================================
+   НОВЫЕ ПРЕДМЕТЫ
+========================================= */
+
+Object.assign(NAMES,{
+
+ fuel:'Топливо',
+ scrap:'Скрап',
+
+ buildingPlan:'План постройки',
+
+ woodenDoor:'Деревянная дверь',
+ cupboard:'Шкаф содержания',
+ workbench:'Верстак',
+ furnace:'Печь',
+
+ metalAxe:'Металлический топор',
+ metalPickaxe:'Металлическая кирка',
+
+ smeltSulfur:'Переплавленная сера',
+ metalFragments:'Фрагменты металла',
+ hqmBar:'Металл высокого качества',
+
+ charcoal:'Уголь',
+ cookedMeat:'Приготовленное мясо'
+});
+
+/* =========================================
+   РЕЦЕПТЫ
+========================================= */
+
+Object.assign(RECIPES,{
+
+ fuel:{
+  name:NAMES.fuel,
+  description:'Игровое топливо.',
+  costs:{fat:4,cloth:2},
+  time:2000,
+  output:2
+ },
+
+ buildingPlan:{
+  name:NAMES.buildingPlan,
+  description:'Позволяет строить деревянные здания.',
+  costs:{wood:5},
+  time:2000,
+  output:1
+ },
+
+ woodenDoor:{
+  name:NAMES.woodenDoor,
+  description:'Устанавливается в дверной проём.',
+  costs:{wood:25},
+  time:5000,
+  output:1
+ },
+
+ cupboard:{
+  name:NAMES.cupboard,
+  description:'Хранит дерево для содержания дома.',
+  costs:{wood:100},
+  time:5000,
+  output:1
+ },
+
+ workbench:{
+  name:NAMES.workbench,
+  description:'Изучение новых игровых рецептов.',
+  costs:{scrap:50,wood:100},
+  time:5000,
+  output:1
+ },
+
+ furnace:{
+  name:NAMES.furnace,
+  description:'Перерабатывает игровые ресурсы и готовит мясо.',
+  costs:{fuel:10,rock:50,wood:25},
+  time:5000,
+  output:1
+ },
+
+ metalAxe:{
+  name:NAMES.metalAxe,
+  description:'Добыча древесины: попеременно 3 и 4 единицы.',
+  costs:{wood:50,metalFragments:30},
+  time:5000,
+  output:1
+ },
+
+ metalPickaxe:{
+  name:NAMES.metalPickaxe,
+  description:'Добыча руды и камня: попеременно 3 и 4 единицы.',
+  costs:{wood:50,metalFragments:30},
+  time:5000,
+  output:1
+ }
+
+});
+
+const v11OldStackLimit=stackLimit;
+
+stackLimit=function(id){
+
+ if([
+  'buildingPlan',
+  'woodenDoor',
+  'cupboard',
+  'workbench',
+  'furnace',
+  'metalAxe',
+  'metalPickaxe'
+ ].includes(id))return 1;
+
+ return v11OldStackLimit(id);
+};
+
+/* =========================================
+   МАТЕРИАЛЫ И МОДЕЛИ
+========================================= */
+
+const v11Wood=new THREE.MeshStandardMaterial({
+
+ map:toolWoodMaterial.map,
+ color:0xb29b79,
+ roughness:.95
+
+});
+
+const v11DarkWood=new THREE.MeshStandardMaterial({
+
+ map:toolWoodMaterial.map,
+ color:0x766047,
+ roughness:1
+
+});
+
+const v11Metal=new THREE.MeshStandardMaterial({
+
+ color:0x858d95,
+ metalness:.5,
+ roughness:.65
+
+});
+
+const v11HQM=new THREE.MeshStandardMaterial({
+
+ color:0x465665,
+ metalness:.55,
+ roughness:.45
+
+});
+
+const v11Sulfur=solidMaterial(0xe1c643);
+const v11Coal=solidMaterial(0x292a28);
+
+const v11Clay=solidMaterial(0x8c5939);
+const v11Stone=solidMaterial(0x888277);
+
+const v11Fire=new THREE.MeshBasicMaterial({
+
+ color:0xffa526
+
+});
+
+const v11Fuel=solidMaterial(0xd99522);
+const v11Cap=solidMaterial(0x82704e);
+
+const v11Blue=solidMaterial(0x375c88);
+const v11Red=solidMaterial(0x974b36);
+const v11Cream=solidMaterial(0xc0ae8e);
+
+const v11Glass=new THREE.MeshPhysicalMaterial({
+
+ color:0xd4e1db,
+ transparent:true,
+ opacity:.40,
+ roughness:.2,
+ depthWrite:false
+
+});
+
+const v11BoxGeo=new THREE.BoxGeometry(1,1,1);
+
+const v11CylinderGeo=
+ new THREE.CylinderGeometry(1,1,1,20);
+
+function v11Box(
+ group,x,y,z,w,h,d,material,
+ solid=false
+){
+
+ const mesh=new THREE.Mesh(
+  v11BoxGeo,material
+ );
+
+ mesh.position.set(x,y,z);
+ mesh.scale.set(w,h,d);
+
+ group.add(mesh);
+
+ if(solid){
+
+  solids.push({
+   group,x,y,z,w,h,d
+  });
+ }
+
+ return mesh;
+}
+
+function v11Cylinder(
+ group,x,y,z,radius,height,material
+){
+
+ const mesh=new THREE.Mesh(
+  v11CylinderGeo,material
+ );
+
+ mesh.position.set(x,y,z);
+
+ mesh.scale.set(
+  radius,height,radius
+ );
+
+ group.add(mesh);
+
+ return mesh;
+}
+
+/* БАНОЧКА ТОПЛИВА */
+
+function v11FuelModel(){
+
+ const group=new THREE.Group();
+
+ v11Cylinder(
+  group,0,0,0,
+  .14,.28,v11Glass
+ );
+
+ v11Cylinder(
+  group,0,-.06,0,
+  .125,.15,v11Fuel
+ );
+
+ v11Cylinder(
+  group,0,.16,0,
+  .12,.055,v11Cap
+ );
+
+ v11Cylinder(
+  group,0,.115,0,
+  .145,.023,v11Metal
+ );
+
+ return group;
+}
+
+/* СКРАП */
+
+function v11ScrapModel(){
+
+ const group=new THREE.Group();
+
+ for(let i=0;i<8;i++){
+
+  const piece=v11Box(
+   group,
+   Math.sin(i*2.4)*.12,
+   .025*i,
+   Math.cos(i*2.4)*.08,
+
+   .26,.028,.075,
+
+   i%3===0?v11Red:v11Metal
+  );
+
+  piece.rotation.set(
+   i*.21,
+   i*1.2,
+   i*.30
+  );
+ }
+
+ return group;
+}
+
+/* РЕСУРСЫ ПОСЛЕ ПЕЧИ */
+
+function v11ProcessedModel(id){
+
+ const group=new THREE.Group();
+
+ if(id==='metalFragments'){
+
+  return v11ScrapModel();
+ }
+
+ if(id==='hqmBar'){
+
+  for(let i=0;i<2;i++){
+
+   const bar=v11Box(
+    group,
+    0,i*.09,0,
+
+    .34,.08,.15,
+
+    v11HQM
+   );
+
+   bar.rotation.y=i*.65;
+  }
+
+  return group;
+ }
+
+ const material=id==='charcoal'
+  ?v11Coal:v11Sulfur;
+
+ for(let i=0;i<7;i++){
+
+  const mesh=new THREE.Mesh(
+   rockGeo,material
+  );
+
+  mesh.position.set(
+   Math.sin(i*2.4)*.13,
+   .025+i*.015,
+   Math.cos(i*2.4)*.10
+  );
+
+  mesh.scale.setScalar(.09);
+
+  group.add(mesh);
+ }
+
+ return group;
+}
+
+/* МОДЕЛЬ ЯЩИКА */
+
+function v11CrateModel(){
+
+ const group=new THREE.Group();
+
+ v11Box(
+  group,0,.45,0,
+  .90,.90,.90,
+  v11Wood
+ );
+
+ for(const x of [-.35,.35]){
+
+  v11Box(
+   group,x,.46,.46,
+   .085,.88,.035,
+   v11Blue
+  );
+
+  v11Box(
+   group,x,.915,0,
+   .085,.035,.94,
+   v11Blue
+  );
+
+  v11Box(
+   group,x,.46,-.46,
+   .085,.88,.035,
+   v11Blue
+  );
+ }
+
+ for(const y of [.07,.83]){
+
+  v11Box(
+   group,0,y,.46,
+   .90,.10,.07,
+   v11DarkWood
+  );
+
+  v11Box(
+   group,0,y,-.46,
+   .90,.10,.07,
+   v11DarkWood
+  );
+ }
+
+ return group;
+}
+
+/* МОДЕЛЬ БОЧКИ */
+
+function v11BarrelModel(color){
+
+ const group=new THREE.Group();
+
+ const mat=[
+  v11Blue,v11Red,v11Cream
+ ][color%3];
+
+ v11Cylinder(
+  group,0,.60,0,
+  .39,1.2,mat
+ );
+
+ for(const y of [.06,.40,.80,1.17]){
+
+  v11Cylinder(
+   group,0,y,0,
+   .411,.05,v11Metal
+  );
+ }
+
+ v11Cylinder(
+  group,0,1.21,0,
+  .34,.035,v11Metal
+ );
+
+ return group;
+}
+
+/* МОДЕЛЬ ПЕЧИ */
+
+const v11FurnaceGeometry=
+ new THREE.LatheGeometry([
+
+ new THREE.Vector2(.0,0),
+ new THREE.Vector2(.53,0),
+ new THREE.Vector2(.57,.25),
+ new THREE.Vector2(.55,.50),
+ new THREE.Vector2(.47,.85),
+ new THREE.Vector2(.34,1.20),
+ new THREE.Vector2(.19,1.50),
+ new THREE.Vector2(.18,1.67),
+ new THREE.Vector2(.25,1.70),
+ new THREE.Vector2(.25,1.78),
+ new THREE.Vector2(.0,1.78)
+
+ ],28);
+
+function v11FurnaceModel(){
+
+ const group=new THREE.Group();
+
+ group.add(
+  new THREE.Mesh(
+   v11FurnaceGeometry,
+   v11Clay
+  )
+ );
+
+ v11Cylinder(
+  group,0,.14,0,
+  .60,.28,v11Stone
+ );
+
+ for(let i=0;i<12;i++){
+
+  const a=i*Math.PI*2/12;
+
+  const stone=v11Box(
+   group,
+   Math.sin(a)*.49,
+   .16,
+   Math.cos(a)*.49,
+
+   .25,.25,.20,
+
+   v11Stone
+  );
+
+  stone.rotation.y=a;
+ }
+
+ const opening=new THREE.Mesh(
+
+  v10Sphere,
+  dark
+
+ );
+
+ opening.position.set(
+  0,.49,.46
+ );
+
+ opening.scale.set(
+  .24,.27,.11
+ );
+
+ group.add(opening);
+
+ const fire=new THREE.Mesh(
+  v10Sphere,v11Fire
+ );
+
+ fire.position.set(
+  0,.45,.55
+ );
+
+ fire.scale.set(
+  .15,.18,.055
+ );
+
+ fire.visible=false;
+
+ group.add(fire);
+
+ group.userData.fire=fire;
+
+ return group;
+}
+
+/* ШКАФ */
+
+function v11CupboardModel(){
+
+ const group=new THREE.Group();
+
+ v11Box(
+  group,0,1,0,
+  1.05,2,.58,
+  v11Wood
+ );
+
+ for(let i=0;i<5;i++){
+
+  v11Box(
+   group,
+   -.42+i*.21,
+   1,.31,
+   .19,1.92,.055,
+   v11DarkWood
+  );
+ }
+
+ v11Box(
+  group,.31,1.05,.37,
+  .08,.15,.06,
+  v11Metal
+ );
+
+ return group;
+}
+
+/* ВЕРСТАК */
+
+function v11WorkbenchModel(){
+
+ const group=new THREE.Group();
+
+ v11Box(
+  group,0,1.02,0,
+  1.8,.17,.85,
+  v11Wood
+ );
+
+ for(const x of [-.77,.77]){
+
+  for(const z of [-.30,.30]){
+
+   v11Box(
+    group,x,.47,z,
+    .16,.94,.16,
+    v11DarkWood
+   );
+  }
+ }
+
+ v11Box(
+  group,0,.32,0,
+  1.6,.10,.65,
+  v11Wood
+ );
+
+ v11Box(
+  group,0,1.44,-.37,
+  1.8,.70,.12,
+  v11DarkWood
+ );
+
+ v11Box(
+  group,.55,1.20,.04,
+  .32,.22,.32,
+  v11Metal
+ );
+
+ return group;
+}
+
+/* ИГРОВЫЕ МЕТАЛЛИЧЕСКИЕ ИНСТРУМЕНТЫ */
+
+function v11MetalTool(id){
+
+ const group=createToolModel(
+
+  id==='metalAxe'
+   ?'stoneAxe'
+   :'stonePickaxe'
+
+ );
+
+ const head=group.children[1];
+
+ if(head&&head.isMesh){
+
+  head.material=v11Metal;
+ }
+
+ return group;
+}
+
+/* ПЛАН ПОСТРОЙКИ */
+
+function v11PlanModel(){
+
+ const group=new THREE.Group();
+
+ const paper=solidMaterial(0xb9cbd0);
+
+ v11Box(
+  group,0,0,0,
+  .30,.015,.42,
+  paper
+ );
+
+ for(let i=0;i<5;i++){
+
+  v11Box(
+   group,0,.009,
+   -.16+i*.08,
+
+   .26,.003,.004,
+   v11Blue
+  );
+ }
+
+ for(let i=0;i<4;i++){
+
+  v11Box(
+   group,-.12+i*.08,
+   .009,0,
+
+   .004,.003,.37,
+   v11Blue
+  );
+ }
+
+ return group;
+}
+
+/* ПОДКЛЮЧЕНИЕ ИКОНОК */
+
+const v11OldItemModel=itemModel;
+
+itemModel=function(id){
+
+ switch(id){
+
+  case 'fuel':
+   return v11FuelModel();
+
+  case 'scrap':
+   return v11ScrapModel();
+
+  case 'charcoal':
+  case 'smeltSulfur':
+  case 'metalFragments':
+  case 'hqmBar':
+   return v11ProcessedModel(id);
+
+  case 'buildingPlan':
+   return v11PlanModel();
+
+  case 'metalAxe':
+  case 'metalPickaxe':
+   return v11MetalTool(id);
+
+  case 'furnace':{
+
+   const model=v11FurnaceModel();
+
+   model.scale.setScalar(.32);
+   model.position.y=-.28;
+
+   return model;
+  }
+
+  case 'cupboard':{
+
+   const model=v11CupboardModel();
+
+   model.scale.setScalar(.30);
+   model.position.y=-.28;
+
+   return model;
+  }
+
+  case 'workbench':{
+
+   const model=v11WorkbenchModel();
+
+   model.scale.setScalar(.32);
+   model.position.y=-.25;
+
+   return model;
+  }
+
+  case 'woodenDoor':{
+
+   const group=new THREE.Group();
+
+   v11Box(
+    group,0,0,0,
+    .28,.55,.045,
+    v11Wood
+   );
+
+   return group;
+  }
+
+  case 'cookedMeat':
+
+   return createMeatModel();
+
+  default:
+
+   return v11OldItemModel(id);
+ }
+};
+
+/* =========================================
+   СОСТОЯНИЕ МИРА V11
+========================================= */
+
+const V11_SAVE_KEY=
+ 'island_survival_v11';
+
+const v11Buildings=[];
+const v11Containers=[];
+const v11Debris=[];
+
+const v11Unlocked=new Set();
+
+let v11Identity=null;
+let v11DeathMarker=null;
+
+let v11LastDecay=Date.now();
+
+let v11ModalOpen=false;
+let v11ActiveObject=null;
+
+let v11BuildRotation=0;
+let v11BuildLevel=0;
+
+let v11ToolHit=0;
+
+let v11BuildType='foundation';
+
+/* =========================================
+   ИНТЕРФЕЙС
+========================================= */
+
+const v11Style=document.createElement('style');
+
+v11Style.textContent=`
+
+#v11Window{
+ position:fixed;
+ inset:0;
+ z-index:45;
+ background:#17212c77;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:15px;
+}
+
+#v11Panel{
+ width:min(950px,94vw);
+ max-height:85vh;
+ overflow:auto;
+ touch-action:pan-y;
+ background:#35414ce8;
+ padding:18px;
+ border:1px solid #ffffff44;
+}
+
+#v11Title{
+ margin-top:0;
+ font-size:22px;
+}
+
+#v11Body{
+ display:grid;
+ gap:8px;
+}
+
+#v11Body button{
+ background:#4b5d51;
+ border:1px solid #ffffff44;
+}
+
+.v11Grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:6px;
+}
+
+.v11Item{
+ min-height:75px;
+ padding:8px;
+ text-align:center;
+ background:#263137aa;
+ border:1px solid #ffffff33;
+}
+
+.v11Item img{
+ display:block;
+ margin:auto;
+ width:45px;
+ height:45px;
+ object-fit:contain;
+}
+
+.v11Row{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:6px;
+}
+
+.v11Small{
+ font-size:13px;
+ color:#d1ddce;
+}
+
+#v11Interact{
+ position:absolute;
+ left:50%;
+ top:62%;
+ transform:translateX(-50%);
+ pointer-events:auto;
+ background:#344637dd;
+}
+
+#v11BuildButton{
+ position:absolute;
+ right:20px;
+ top:225px;
+ pointer-events:auto;
+ background:#344637aa;
+}
+
+#v11Clock{
+ position:absolute;
+ left:50%;
+ top:15px;
+ transform:translateX(-50%);
+ font-size:14px;
+ text-shadow:0 1px 3px black;
+}
+
+#v11FurnaceLayout{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+
+#v11FurnaceLayout .v11Item{
+ min-height:64px;
+}
+
+@media(max-height:500px){
+
+ #v11Panel{
+  max-height:95vh;
+  padding:9px;
+ }
+
+ #v11BuildButton{
+  top:175px;
+ }
+
+ #v11Body button{
+  padding:5px;
+  font-size:12px;
+ }
+}
+
+`;
+
+document.head.appendChild(v11Style);
+
+const v11Window=document.createElement('div');
+
+v11Window.id='v11Window';
+v11Window.className='hidden';
+
+v11Window.innerHTML=`
+
+<div id="v11Panel">
+
+ <div class="v11Row">
+
+  <h2 id="v11Title"></h2>
+
+  <button id="v11Close"
+   style="margin-left:auto">×</button>
+
+ </div>
+
+ <div id="v11Body"></div>
+
+ <p id="v11Message" class="v11Small"></p>
+
+</div>
+
+`;
+
+document.body.appendChild(v11Window);
+
+const v11Interact=document.createElement('button');
+
+v11Interact.id='v11Interact';
+v11Interact.className='hidden';
+
+$('hud').appendChild(v11Interact);
+
+const v11BuildButton=
+ document.createElement('button');
+
+v11BuildButton.id='v11BuildButton';
+
+v11BuildButton.textContent='СТРОЙКА';
+
+v11BuildButton.className='hidden';
+
+$('hud').appendChild(v11BuildButton);
+
+const v11Clock=document.createElement('div');
+
+v11Clock.id='v11Clock';
+
+$('hud').appendChild(v11Clock);
+
+function v11Message(text){
+
+ $('v11Message').textContent=text;
+}
+
+function v11Button(parent,text,callback){
+
+ const button=document.createElement('button');
+
+ button.textContent=text;
+ button.onclick=callback;
+
+ parent.appendChild(button);
+
+ return button;
+}
+
+function v11Open(title){
+
+ v11ModalOpen=true;
+
+ resetControls();
+ unlockMouse();
+
+ show('hud',false);
+ show('v11Window',true);
+
+ $('v11Title').textContent=title;
+ $('v11Body').innerHTML='';
+ $('v11Message').textContent='';
+}
+
+function v11Close(){
+
+ v11ModalOpen=false;
+ v11ActiveObject=null;
+
+ show('v11Window',false);
+
+ show('hud',playing&&
+ !inventoryOpen&&
+ !mapOpen&&
+ !settingsOpen&&
+ !lootOpen);
+
+ if(playing&&!paused())lockMouse();
+}
+
+$('v11Close').onclick=v11Close;
+
+const v11OldPaused=paused;
+
+paused=function(){
+
+ return v11ModalOpen||
+ v11OldPaused();
+};
+
+/* =========================================
+   СТРОИТЕЛЬСТВО
+========================================= */
+
+const V11_PARTS={
+
+ foundation:'Фундамент',
+ wall:'Стена',
+ halfwall:'Полустенка',
+ ceiling:'Потолок / пол',
+ doorway:'Дверной проём',
+ stairs:'Лестница'
+};
+
+const V11_PLACEABLE=[
+
+ 'woodenDoor',
+ 'cupboard',
+ 'workbench',
+ 'furnace'
+
+];
+
+function v11Protected(x,z){
+
+ if(coast(x,z)<30)return true;
+
+ if(nearRoad(
+  x,z,V11.roadProtection
+ ))return true;
+
+ return sites.some(site=>
+
+  Math.hypot(
+   x-site.x,
+   z-site.z
+  )<V11.monumentProtection
+
+ );
+}
+
+function v11RemoveSolidGroup(group){
+
+ for(let i=solids.length-1;i>=0;i--){
+
+  if(solids[i].group===group){
+
+   solids.splice(i,1);
+  }
+ }
+}
+
+function v11FindBuilding(id){
+
+ return v11Buildings.find(
+  b=>b.id===id
+ );
+}
+
+function v11SameCell(a,x,z){
+
+ return Math.abs(a.x-x)<.1&&
+ Math.abs(a.z-z)<.1;
+}
+
+function v11BuildingVisual(building){
+
+ if(building.model){
+
+  scene.remove(building.model);
+
+  v11RemoveSolidGroup(
+   building.model
+  );
+ }
+
+ const g=new THREE.Group();
+
+ g.position.set(
+  building.x,
+  building.y,
+  building.z
+ );
+
+ g.rotation.y=building.rotation;
+
+ const kind=building.kind;
+
+ if(kind==='foundation'){
+
+  v11Box(
+   g,0,-.60,0,
+   4,1.20,4,
+   v11DarkWood,true
+  );
+
+  for(let i=0;i<10;i++){
+
+   v11Box(
+    g,-1.8+i*.4,.025,0,
+
+    .39,.05,4,
+
+    v11Wood
+   );
+  }
+ }
+
+ if(
+  kind==='wall'||
+  kind==='halfwall'
+ ){
+
+  const h=kind==='wall'?4:2;
+
+  for(let i=0;i<10;i++){
+
+   v11Box(
+    g,-1.8+i*.4,
+    h/2,-1.91,
+
+    .395,h,.18,
+
+    v11Wood,true
+   );
+  }
+
+  for(const y of [.20,h-.20]){
+
+   v11Box(
+    g,0,y,-1.77,
+    4,.19,.13,
+    v11DarkWood
+   );
+  }
+ }
+
+ if(kind==='ceiling'){
+
+  v11Box(
+   g,0,-.10,0,
+   4,.20,4,
+   v11DarkWood,true
+  );
+
+  for(let i=0;i<10;i++){
+
+   v11Box(
+    g,-1.8+i*.4,.025,0,
+
+    .39,.05,4,
+
+    v11Wood
+   );
+  }
+ }
+
+ if(kind==='doorway'){
+
+  for(const x of [-1.30,1.30]){
+
+   v11Box(
+    g,x,2,-1.91,
+    1.40,4,.18,
+    v11Wood,true
+   );
+  }
+
+  v11Box(
+   g,0,3.35,-1.91,
+   1.20,1.30,.18,
+   v11Wood,true
+  );
+ }
+
+ if(kind==='woodenDoor'){
+
+  if(building.open){
+
+   v11Box(
+    g,-.55,1.33,-1.35,
+    .12,2.66,1.12,
+    v11DarkWood,true
+   );
+
+  }else{
+
+   v11Box(
+    g,0,1.33,-1.91,
+    1.12,2.66,.12,
+    v11Wood,true
+   );
+
+   v11Box(
+    g,.40,1.30,-1.80,
+    .09,.12,.07,
+    v11Metal
+   );
+  }
+ }
+
+ if(kind==='stairs'){
+
+  for(let i=0;i<12;i++){
+
+   const h=(i+1)/3;
+
+   v11Box(
+    g,0,h/2,
+    -1.833+i/3,
+
+    3.70,h,1/3,
+
+    v11Wood
+   );
+  }
+ }
+
+ if(kind==='furnace'){
+
+  const model=v11FurnaceModel();
+
+  model.userData.fire.visible=
+   Boolean(building.lit);
+
+  g.add(model);
+
+  g.userData.fire=model.userData.fire;
+
+  solids.push({
+
+   group:g,
+   x:0,y:.70,z:0,
+
+   w:1.12,h:1.4,d:1.12
+
+  });
+ }
+
+ if(kind==='cupboard'){
+
+  g.add(v11CupboardModel());
+
+  solids.push({
+
+   group:g,
+   x:0,y:1,z:0,
+
+   w:1.05,h:2,d:.58
+
+  });
+ }
+
+ if(kind==='workbench'){
+
+  g.add(v11WorkbenchModel());
+
+  solids.push({
+
+   group:g,
+   x:0,y:.55,z:0,
+
+   w:1.8,h:1.10,d:.85
+
+  });
+ }
+
+ g.updateMatrixWorld(true);
+
+ scene.add(g);
+
+ building.model=g;
+}
+
+/* КОЛЛИЗИИ ЛЕСТНИЦ */
+
+const v11OldStructureFloor=structureFloor;
+
+structureFloor=function(x,z,feet){
+
+ let floor=v11OldStructureFloor(
+  x,z,feet
+ );
+
+ for(const b of v11Buildings){
+
+  if(b.kind!=='stairs')continue;
+
+  const dx=x-b.x;
+  const dz=z-b.z;
+
+  if(Math.hypot(dx,dz)>4)continue;
+
+  const c=Math.cos(b.rotation);
+  const s=Math.sin(b.rotation);
+
+  const lx=dx*c-dz*s;
+  const lz=dx*s+dz*c;
+
+  if(
+   Math.abs(lx)>1.85||
+   Math.abs(lz)>2
+  )continue;
+
+  const top=b.y+
+   clamp(lz+2,0,4);
+
+  if(top<=feet+.70){
+
+   floor=Math.max(floor,top);
+  }
+ }
+
+ return floor;
+};
+
+/* ПОЗИЦИЯ СТРОИТЕЛЬСТВА */
+
+function v11Placement(kind){
+
+ const direction=new THREE.Vector3();
+
+ camera.getWorldDirection(direction);
+
+ direction.y=0;
+ direction.normalize();
+
+ const p=camera.position;
+
+ const furniture=V11_PLACEABLE.includes(kind)&&
+ kind!=='woodenDoor';
+
+ const gridSize=furniture?1:4;
+
+ const x=Math.round(
+
+  (p.x+direction.x*5)/gridSize
+
+ )*gridSize;
+
+ const z=Math.round(
+
+  (p.z+direction.z*5)/gridSize
+
+ )*gridSize;
+
+ const rotation=
+  v11BuildRotation*Math.PI/2;
+
+ const groundLevel=ground(x,z);
+
+ const gx=Math.round(x/4)*4;
+ const gz=Math.round(z/4)*4;
+
+ const existing=v11Buildings.find(b=>
+
+  b.kind==='foundation'&&
+  v11SameCell(b,gx,gz)
+
+ );
+
+ let base=existing
+  ?existing.base
+  :groundLevel+.08;
+
+ if(kind==='foundation'){
+
+  const heights=[
+
+   ground(x-2,z-2),
+   ground(x-2,z+2),
+   ground(x+2,z-2),
+   ground(x+2,z+2),
+   groundLevel
+
+  ];
+
+  if(
+   Math.max(...heights)-
+   Math.min(...heights)>.38
+  ){
+
+   return{
+    error:'Слишком неровная поверхность'
+   };
+  }
+
+  base=Math.max(...heights)+.08;
+ }
+
+ let y=base+v11BuildLevel*4;
+
+ if(furniture){
+
+  y=support(
+   x,z,
+   p.y-EYE
+  )-EYE;
+ }
+
+ if(kind==='foundation'){
+
+  y=base;
+ }
+
+ return{
+
+  x,y,z,base,
+  rotation,
+  level:kind==='foundation'
+   ?0:v11BuildLevel
+
+ };
+}
+
+function v11PlacementError(kind,pos){
+
+ if(pos.error)return pos.error;
+
+ if(v11Protected(pos.x,pos.z)){
+
+  return 'BUILDING BLOCKED';
+ }
+
+ if(
+  nearby(pos.x,pos.z).some(r=>
+
+   Math.hypot(
+    r.x-pos.x,
+    r.z-pos.z
+   )<2.5+r.scale
+
+  )
+ ){
+
+  return 'Здесь находится ресурс';
+ }
+
+ const same=v11Buildings.filter(b=>
+
+  v11SameCell(b,pos.x,pos.z)&&
+  b.level===pos.level
+
+ );
+
+ if(kind==='foundation'){
+
+  if(same.some(b=>
+   b.kind==='foundation'
+  )){
+
+   return 'Фундамент уже установлен';
+  }
+ }
+
+ if(
+  kind==='wall'||
+  kind==='halfwall'||
+  kind==='doorway'
+ ){
+
+  if(same.some(b=>
+
+   [
+    'wall','halfwall','doorway'
+   ].includes(b.kind)&&
+
+   b.rotation===pos.rotation
+
+  )){
+
+   return 'Это место занято';
+  }
+
+  if(!same.some(b=>
+
+   b.kind==='foundation'||
+   b.kind==='ceiling'
+
+  )){
+
+   return 'Нужен фундамент или пол';
+  }
+ }
+
+ if(kind==='ceiling'){
+
+  if(pos.level<1){
+
+   return 'Выбери этаж 1 или выше';
+  }
+
+  if(same.some(b=>
+   b.kind==='ceiling'
+  )){
+
+   return 'Потолок уже установлен';
+  }
+
+  const supported=v11Buildings.some(b=>
+
+   v11SameCell(b,pos.x,pos.z)&&
+   b.level===pos.level-1&&
+
+   ['wall','doorway','stairs']
+    .includes(b.kind)
+
+  );
+
+  if(!supported){
+
+   return 'Нет опоры для потолка';
+  }
+ }
+
+ if(kind==='stairs'){
+
+  if(!same.some(b=>
+
+   b.kind==='foundation'||
+   b.kind==='ceiling'
+
+  )){
+
+   return 'Для лестницы нужен пол';
+  }
+
+  if(same.some(b=>
+   b.kind==='stairs'
+  )){
+
+   return 'Лестница уже установлена';
+  }
+ }
+
+ if(kind==='woodenDoor'){
+
+  if(!same.some(b=>
+
+   b.kind==='doorway'&&
+   b.rotation===pos.rotation
+
+  )){
+
+   return 'Нужен дверной проём';
+  }
+
+  if(same.some(b=>
+
+   b.kind==='woodenDoor'&&
+   b.rotation===pos.rotation
+
+  )){
+
+   return 'Дверь уже установлена';
+  }
+ }
+
+ if(
+  ['furnace','cupboard','workbench']
+   .includes(kind)
+ ){
+
+  if(v11Buildings.some(b=>
+
+   ['furnace','cupboard','workbench']
+    .includes(b.kind)&&
+
+   Math.hypot(
+    b.x-pos.x,
+    b.z-pos.z
+   )<1.5&&
+
+   Math.abs(b.y-pos.y)<2
+
+  )){
+
+   return 'Место занято';
+  }
+ }
+
+ return null;
+}
+
+/* УСТАНОВКА */
+
+function v11Place(kind){
+
+ if(!playing||!ready)return;
+
+ const structural=Boolean(V11_PARTS[kind]);
+
+ if(structural){
+
+  if(countItem('buildingPlan')<1){
+
+   v11Message('Нужен план постройки');
+
+   return;
+  }
+
+  if(countItem('wood')<10){
+
+   v11Message('Нужно 10 дерева');
+
+   return;
+  }
+
+ }else if(countItem(kind)<1){
+
+  v11Message('Нет предмета в инвентаре');
+
+  return;
+ }
+
+ const pos=v11Placement(kind);
+
+ const error=v11PlacementError(
+  kind,pos
+ );
+
+ if(error){
+
+  v11Message(error);
+
+  return;
+ }
+
+ if(structural){
+
+  removeItem('wood',10);
+
+ }else{
+
+  removeItem(kind,1);
+ }
+
+ const building={
+
+  id:
+   Date.now()+'-'+Math.random(),
+
+  kind,
+
+  ...pos,
+
+  hp:200,
+  maxHP:200,
+
+  open:false,
+  woodCredit:0,
+
+  input:null,
+  fuelWood:0,
+
+  coal:0,
+  output:null,
+
+  lit:false,
+  nextSmelt:0,
+
+  model:null
+
+ };
+
+ v11Buildings.push(building);
+
+ v11BuildingVisual(building);
+
+ renderInventory();
+ updateHeld();
+
+ save();
+ v11Save();
+
+ v11Close();
+
+ notice('Установлено: '+
+
+  (V11_PARTS[kind]||NAMES[kind])
+
+ );
+}
+
+/* МЕНЮ СТРОИТЕЛЬСТВА */
+
+function v11OpenBuild(){
+
+ if(!playing||paused())return;
+
+ v11Open('СТРОИТЕЛЬСТВО');
+
+ v11RenderBuild();
+}
+
+function v11RenderBuild(){
+
+ const body=$('v11Body');
+
+ body.innerHTML='';
+
+ const row=document.createElement('div');
+
+ row.className='v11Row';
+
+ body.appendChild(row);
+
+ v11Button(
+
+  row,
+  'Поворот: '+v11BuildRotation*90+'°',
+
+  ()=>{
+
+   v11BuildRotation=
+    (v11BuildRotation+1)%4;
+
+   v11RenderBuild();
+  }
+
+ );
+
+ v11Button(
+
+  row,
+  'Этаж −',
+
+  ()=>{
+
+   v11BuildLevel=
+    Math.max(0,v11BuildLevel-1);
+
+   v11RenderBuild();
+  }
+
+ );
+
+ const floorText=document.createElement('span');
+
+ floorText.textContent=
+  'Этаж: '+v11BuildLevel;
+
+ row.appendChild(floorText);
+
+ v11Button(
+
+  row,
+  'Этаж +',
+
+  ()=>{
+
+   v11BuildLevel=
+    Math.min(5,v11BuildLevel+1);
+
+   v11RenderBuild();
+  }
+
+ );
+
+ const info=document.createElement('div');
+
+ info.textContent=
+
+  'Дерево: '+countItem('wood')+
+  ' | Каждый строительный блок: 10 дерева';
+
+ body.appendChild(info);
+
+ const grid=document.createElement('div');
+
+ grid.className='v11Grid';
+
+ body.appendChild(grid);
+
+ for(const [id,name] of Object.entries(
+  V11_PARTS
+ )){
+
+  v11Button(
+
+   grid,
+
+   name+' · 10 дерева',
+
+   ()=>{
+
+    v11BuildType=id;
+    v11Place(id);
+   }
+  );
+ }
+
+ for(const id of V11_PLACEABLE){
+
+  if(countItem(id)<=0)continue;
+
+  v11Button(
+
+   grid,
+   NAMES[id],
+
+   ()=>v11Place(id)
+
+  );
+ }
+}
+
+v11BuildButton.onclick=v11OpenBuild;
+
+/* =========================================
+   СОДЕРЖАНИЕ И ГНИЕНИЕ
+========================================= */
+
+function v11DestroyBuilding(building){
+
+ if(building.model){
+
+  scene.remove(building.model);
+
+  v11RemoveSolidGroup(
+   building.model
+  );
+ }
+
+ const index=v11Buildings.indexOf(
+  building
+ );
+
+ if(index!==-1){
+
+  v11Buildings.splice(index,1);
+ }
+
+ if(v11ActiveObject===building){
+
+  v11Close();
+ }
+
+ v11Save();
+}
+
+function v11FindCupboard(building){
+
+ let nearest=null;
+ let best=24;
+
+ for(const b of v11Buildings){
+
+  if(b.kind!=='cupboard')continue;
+  if(b.hp<=0)continue;
+
+  const d=Math.hypot(
+
+   building.x-b.x,
+   building.y-b.y,
+   building.z-b.z
+
+  );
+
+  if(d<best){
+
+   nearest=b;
+   best=d;
+  }
+ }
+
+ return nearest;
+}
+
+function v11Decay(){
+
+ if(!ready)return;
+
+ const now=Date.now();
+
+ const minutes=Math.floor(
+
+  (now-v11LastDecay)/
+  V11.decayInterval
+
+ );
+
+ if(minutes<=0)return;
+
+ v11LastDecay+=
+
+  minutes*V11.decayInterval;
+
+ const groups=new Map();
+
+ const unprotected=[];
+
+ for(const building of v11Buildings){
+
+  const cupboard=v11FindCupboard(
+   building
+  );
+
+  if(!cupboard){
+
+   unprotected.push(building);
+
+   continue;
+  }
+
+  if(!groups.has(cupboard)){
+
+   groups.set(cupboard,[]);
+  }
+
+  groups.get(cupboard).push(building);
+ }
+
+ for(const b of unprotected){
+
+  b.hp-=minutes*V11.decayDamage;
+ }
+
+ for(const [cupboard,list] of groups){
+
+  const costPerMinute=
+
+   list.length*
+   V11.upkeepPerDay/1440;
+
+  const covered=Math.min(
+
+   minutes,
+
+   Math.floor(
+
+    (cupboard.woodCredit+.00000001)/
+    costPerMinute
+
+   )
+
+  );
+
+  cupboard.woodCredit=Math.max(
+
+   0,
+
+   cupboard.woodCredit-
+   covered*costPerMinute
+
+  );
+
+  const uncovered=minutes-covered;
+
+  for(const b of list){
+
+   b.hp-=uncovered*V11.decayDamage;
+  }
+ }
+
+ for(const b of [...v11Buildings]){
+
+  if(b.hp<=0){
+
+   v11DestroyBuilding(b);
+  }
+ }
+
+ v11Save();
+}
+
+/* ИНТЕРФЕЙС ШКАФА */
+
+function v11OpenCupboard(b){
+
+ v11ActiveObject=b;
+
+ v11Open('ШКАФ СОДЕРЖАНИЯ');
+
+ v11RenderCupboard();
+}
+
+function v11RenderCupboard(){
+
+ const b=v11ActiveObject;
+
+ if(!b)return;
+
+ const body=$('v11Body');
+
+ body.innerHTML='';
+
+ const count=v11Buildings.filter(
+
+  piece=>v11FindCupboard(piece)===b
+
+ ).length;
+
+ const cost=count*2;
+
+ const info=document.createElement('div');
+
+ info.innerHTML=`
+
+ <p>Прочность: ${b.hp}/200 HP</p>
+
+ <p>Дерево в шкафу:
+ ${b.woodCredit.toFixed(2)}</p>
+
+ <p>Элементов в зоне: ${count}</p>
+
+ <p>Расход в сутки: ${cost} дерева</p>
+
+ <p>Содержание:
+ ${cost>0
+  ?(b.woodCredit/cost*24).toFixed(1)
+  :0} ч.</p>
+
+ `;
+
+ body.appendChild(info);
+
+ for(const amount of [10,100,1000]){
+
+  v11Button(
+
+   body,
+
+   'Положить '+amount+' дерева',
+
+   ()=>{
+
+    const n=Math.min(
+
+     amount,countItem('wood')
+
+    );
+
+    if(n<=0)return;
+
+    removeItem('wood',n);
+
+    b.woodCredit+=n;
+
+    renderInventory();
+    updateHeld();
+
+    save();
+    v11Save();
+
+    v11RenderCupboard();
+   }
+  );
+ }
+}
+
+/* =========================================
+   ПЕЧЬ
+========================================= */
+
+const V11_SMELTING={
+
+ sulfur:'smeltSulfur',
+ metal:'metalFragments',
+ hqm:'hqmBar',
+ meat:'cookedMeat'
+
+};
+
+function v11SmeltOne(b){
+
+ if(
+  !b.input||
+  b.input.amount<=0||
+  b.fuelWood<=0
+ )return false;
+
+ const result=V11_SMELTING[b.input.id];
+
+ if(!result)return false;
+
+ if(
+
+  b.output&&
+
+  (
+   b.output.id!==result||
+   b.output.amount>=1000
+  )
+
+ )return false;
+
+ if(b.coal>=1000)return false;
+
+ b.input.amount--;
+
+ if(b.input.amount===0){
+
+  b.input=null;
+ }
+
+ b.fuelWood--;
+ b.coal++;
+
+ if(!b.output){
+
+  b.output={
+   id:result,
+   amount:0
+  };
+ }
+
+ b.output.amount++;
+
+ return true;
+}
+
+function v11FurnaceTick(){
+
+ if(!ready)return;
+
+ let changed=false;
+
+ const now=Date.now();
+
+ for(const b of v11Buildings){
+
+  if(
+   b.kind!=='furnace'||
+   !b.lit
+  )continue;
+
+  let cycles=Math.min(
+
+   1000,
+
+   Math.max(
+
+    0,
+
+    Math.floor(
+
+     (now-b.nextSmelt)/
+     V11.furnaceTime
+
+    )+1
+
+   )
+
+  );
+
+  while(cycles>0){
+
+   if(!v11SmeltOne(b)){
+
+    b.lit=false;
+
+    changed=true;
+
+    break;
+   }
+
+   b.nextSmelt+=V11.furnaceTime;
+
+   cycles--;
+
+   changed=true;
+  }
+
+  if(b.model?.userData.fire){
+
+   b.model.userData.fire.visible=
+    b.lit;
+  }
+ }
+
+ if(changed){
+
+  v11Save();
+
+  if(
+
+   v11ModalOpen&&
+   v11ActiveObject?.kind==='furnace'
+
+  ){
+
+   v11RenderFurnace();
+  }
+ }
+}
+
+function v11TransferToFurnace(b,id,n){
+
+ if(!V11_SMELTING[id])return;
+
+ if(b.input&&b.input.id!==id){
+
+  v11Message(
+   'Сначала освободи верхний слот'
+  );
+
+  return;
+ }
+
+ const amount=Math.min(
+
+  n,
+
+  countItem(id),
+
+  1000-(b.input?.amount||0)
+
+ );
+
+ if(amount<=0)return;
+
+ removeItem(id,amount);
+
+ if(!b.input){
+
+  b.input={
+   id,
+   amount:0
+  };
+ }
+
+ b.input.amount+=amount;
+
+ save();
+ v11Save();
+
+ renderInventory();
+ updateHeld();
+
+ v11RenderFurnace();
+}
+
+function v11TakeFurnace(b,key){
+
+ if(key==='input'||key==='output'){
+
+  const item=b[key];
+
+  if(!item)return;
+
+  const n=Math.min(
+
+   item.amount,
+   capacity(item.id)
+
+  );
+
+  if(n<=0)return;
+
+  if(addItem(item.id,n)){
+
+   item.amount-=n;
+
+   if(item.amount<=0){
+
+    b[key]=null;
+   }
+  }
+ }
+
+ if(key==='coal'){
+
+  const n=Math.min(
+
+   b.coal,
+   capacity('charcoal')
+
+  );
+
+  if(n>0&&addItem('charcoal',n)){
+
+   b.coal-=n;
+  }
+ }
+
+ if(key==='wood'){
+
+  const n=Math.min(
+
+   b.fuelWood,
+   capacity('wood')
+
+  );
+
+  if(n>0&&addItem('wood',n)){
+
+   b.fuelWood-=n;
+  }
+ }
+
+ save();
+ v11Save();
+
+ renderInventory();
+ updateHeld();
+
+ v11RenderFurnace();
+}
+
+function v11OpenFurnace(b){
+
+ v11ActiveObject=b;
+
+ v11Open('ПЕЧЬ');
+
+ v11RenderFurnace();
+}
+
+function v11ItemCard(parent,id,amount,label){
+
+ const card=document.createElement('div');
+
+ card.className='v11Item';
+
+ if(id&&icons[id]){
+
+  const image=document.createElement('img');
+
+  image.src=icons[id];
+
+  card.appendChild(image);
+ }
+
+ const text=document.createElement('div');
+
+ text.textContent=
+
+  label+' — '+amount;
+
+ card.appendChild(text);
+
+ parent.appendChild(card);
+
+ return card;
+}
+
+function v11RenderFurnace(){
+
+ const b=v11ActiveObject;
+
+ if(!b||b.kind!=='furnace')return;
+
+ const body=$('v11Body');
+
+ body.innerHTML='';
+
+ const layout=document.createElement('div');
+
+ layout.id='v11FurnaceLayout';
+
+ body.appendChild(layout);
+
+ const left=document.createElement('div');
+ const right=document.createElement('div');
+
+ layout.append(left,right);
+
+ const inventoryTitle=
+  document.createElement('h3');
+
+ inventoryTitle.textContent='ИНВЕНТАРЬ';
+
+ left.appendChild(inventoryTitle);
+
+ const grid=document.createElement('div');
+
+ grid.className='v11Grid';
+
+ left.appendChild(grid);
+
+ const types=new Set(
+
+  [...inventory,...hotbar]
+
+   .filter(Boolean)
+
+   .map(item=>item.id)
+
+ );
+
+ for(const id of types){
+
+  const amount=countItem(id);
+
+  const card=v11ItemCard(
+
+   grid,id,amount,NAMES[id]
+
+  );
+
+  if(V11_SMELTING[id]){
+
+   v11Button(
+
+    card,
+    '+10',
+
+    ()=>v11TransferToFurnace(
+     b,id,10
+    )
+   );
+
+   v11Button(
+
+    card,
+    'Всё',
+
+    ()=>v11TransferToFurnace(
+     b,id,amount
+    )
+   );
+  }
+
+  if(id==='wood'){
+
+   for(const n of [10,100]){
+
+    v11Button(
+
+     card,
+     '+'+n,
+
+     ()=>{
+
+      const a=Math.min(
+
+       n,
+       countItem('wood'),
+       1000-b.fuelWood
+
+      );
+
+      if(a<=0)return;
+
+      removeItem('wood',a);
+
+      b.fuelWood+=a;
+
+      save();
+      v11Save();
+
+      renderInventory();
+      v11RenderFurnace();
+     }
+    );
+   }
+  }
+ }
+
+ const title=document.createElement('h3');
+
+ title.textContent='FURNACE';
+
+ right.appendChild(title);
+
+ const input=v11ItemCard(
+
+  right,
+
+  b.input?.id,
+
+  b.input?.amount||0,
+
+  b.input
+   ?NAMES[b.input.id]
+   :'Сырьё'
+
+ );
+
+ input.onclick=()=>v11TakeFurnace(
+  b,'input'
+ );
+
+ const fire=document.createElement('div');
+
+ fire.style.cssText=
+
+  'text-align:center;'+
+  'font-size:42px;'+
+  'padding:4px';
+
+ fire.textContent=b.lit?'🔥':'♨';
+
+ right.appendChild(fire);
+
+ const wood=v11ItemCard(
+
+  right,'wood',
+
+  b.fuelWood,
+
+  'Дерево'
+
+ );
+
+ wood.onclick=()=>v11TakeFurnace(
+  b,'wood'
+ );
+
+ const outputs=document.createElement('div');
+
+ outputs.className='v11Grid';
+
+ outputs.style.gridTemplateColumns=
+
+  '1fr 1fr';
+
+ right.appendChild(outputs);
+
+ const coal=v11ItemCard(
+
+  outputs,
+  'charcoal',
+
+  b.coal,
+
+  'Уголь'
+
+ );
+
+ coal.onclick=()=>v11TakeFurnace(
+  b,'coal'
+ );
+
+ const output=v11ItemCard(
+
+  outputs,
+
+  b.output?.id,
+
+  b.output?.amount||0,
+
+  b.output
+   ?NAMES[b.output.id]
+   :'Готовый ресурс'
+
+ );
+
+ output.onclick=()=>v11TakeFurnace(
+  b,'output'
+ );
+
+ v11Button(
+
+  right,
+
+  b.lit?'ПОТУШИТЬ':'ЗАЖЕЧЬ',
+
+  ()=>{
+
+   if(!b.lit){
+
+    if(!b.input||b.fuelWood<=0){
+
+     v11Message(
+      'Добавь сырьё и дерево'
+     );
+
+     return;
+    }
+
+    b.nextSmelt=
+
+     Date.now()+V11.furnaceTime;
+   }
+
+   b.lit=!b.lit;
+
+   if(b.model?.userData.fire){
+
+    b.model.userData.fire.visible=
+     b.lit;
+   }
+
+   v11Save();
+
+   v11RenderFurnace();
+  }
+ );
+}
+
+/* =========================================
+   ВЕРСТАК И ИЗУЧЕНИЕ
+========================================= */
+
+const V11_RESEARCH={
+
+ metalAxe:50,
+ metalPickaxe:50
+
+};
+
+function v11NearWorkbench(){
+
+ return v11Buildings.some(b=>
+
+  b.kind==='workbench'&&
+
+  Math.hypot(
+
+   b.x-camera.position.x,
+
+   b.z-camera.position.z,
+
+   b.y-(camera.position.y-EYE)
+
+  )<4
+
+ );
+}
+
+function v11OpenWorkbench(b){
+
+ v11ActiveObject=b;
+
+ v11Open('ВЕРСТАК');
+
+ v11RenderWorkbench('tools');
+}
+
+function v11RenderWorkbench(category){
+
+ const body=$('v11Body');
+
+ body.innerHTML='';
+
+ const tabs=document.createElement('div');
+
+ tabs.className='v11Row';
+
+ body.appendChild(tabs);
+
+ const categories={
+
+  tools:'Инструменты',
+  building:'Постройки',
+  weapons:'Оружие',
+  medicine:'Медикаменты',
+  ammunition:'Патроны',
+  clothes:'Одежда'
+
+ };
+
+ for(const [id,name] of Object.entries(
+  categories
+ )){
+
+  const button=v11Button(
+
+   tabs,name,
+
+   ()=>v11RenderWorkbench(id)
+
+  );
+
+  if(id===category){
+
+   button.style.background='#82994d';
+  }
+ }
+
+ const balance=document.createElement('div');
+
+ balance.textContent=
+
+  'Скрап: '+countItem('scrap');
+
+ body.appendChild(balance);
+
+ if(category!=='tools'){
+
+  const text=document.createElement('p');
+
+  text.textContent=
+   'Рецепты будут добавлены позднее.';
+
+  body.appendChild(text);
+
+  return;
+ }
+
+ for(const [id,cost] of Object.entries(
+  V11_RESEARCH
+ )){
+
+  const card=v11ItemCard(
+
+   body,id,
+
+   v11Unlocked.has(id)
+    ?'Изучено'
+    :cost+' скрапа',
+
+   NAMES[id]
+
+  );
+
+  if(v11Unlocked.has(id)){
+
+   v11Button(
+
+    card,'КРАФТ',
+
+    ()=>{
+
+     v11Close();
+
+     openInventory();
+     switchCraft(true);
+
+     craftSelected=id;
+     craftAmount=1;
+
+     renderCraft();
+    }
+   );
+
+  }else{
+
+   v11Button(
+
+    card,
+    'ИЗУЧИТЬ ЗА '+cost+' СКРАПА',
+
+    ()=>{
+
+     if(countItem('scrap')<cost){
+
+      v11Message('Недостаточно скрапа');
+
+      return;
+     }
+
+     removeItem('scrap',cost);
+
+     v11Unlocked.add(id);
+
+     save();
+     v11Save();
+
+     renderInventory();
+
+     v11RenderWorkbench('tools');
+    }
+   );
+  }
+ }
+}
+
+/* ПРОВЕРКА ИЗУЧЕНИЯ ПЕРЕД КРАФТОМ */
+
+const v11OldCanCraft=canCraft;
+
+canCraft=function(){
+
+ if(V11_RESEARCH[craftSelected]){
+
+  if(!v11Unlocked.has(craftSelected)){
+
+   return false;
+  }
+
+  if(!v11NearWorkbench())return false;
+ }
+
+ return v11OldCanCraft();
+};
+
+const v11OldRenderCraft=renderCraft;
+
+renderCraft=function(){
+
+ v11OldRenderCraft();
+
+ if(V11_RESEARCH[craftSelected]){
+
+  if(!v11Unlocked.has(craftSelected)){
+
+   $('craftDescription').textContent+=
+
+    ' Требуется изучение за 50 скрапа.';
+
+  }else if(!v11NearWorkbench()){
+
+   $('craftDescription').textContent+=
+
+    ' Необходимо находиться возле верстака.';
+  }
+ }
+
+ $('craftButton').disabled=!canCraft();
+};
+
+/* =========================================
+   НОВЫЕ ИНСТРУМЕНТЫ В РУКАХ
+========================================= */
+
+const v11OldUpdateHeld=updateHeld;
+
+updateHeld=function(){
+
+ const item=hotbar[selected];
+
+ if(
+
+  item?.id!=='metalAxe'&&
+  item?.id!=='metalPickaxe'
+
+ ){
+
+  v11OldUpdateHeld();
+
+  return;
+ }
+
+ held.clear();
+
+ const model=v11MetalTool(item.id);
+
+ model.scale.setScalar(.85);
+
+ model.rotation.set(
+
+  -.12,
+  Math.PI*1.5,
+  -.10
+
+ );
+
+ model.position.set(.01,.03,0);
+
+ held.add(model);
+
+ const palm=new THREE.Mesh(
+
+  handGeo,handMaterial
+
+ );
+
+ palm.scale.set(.8,1.15,.7);
+
+ palm.position.set(
+
+  .045,-.19,.045
+
+ );
+
+ held.add(palm);
+
+ for(let i=0;i<4;i++){
+
+  const finger=new THREE.Mesh(
+
+   fingerGeo,handMaterial
+
+  );
+
+  finger.scale.set(1.7,.75,1);
+
+  finger.position.set(
+
+   -.025,
+   -.145-i*.041,
+   .063
+
+  );
+
+  held.add(finger);
+ }
+
+ const arm=new THREE.Mesh(
+
+  armGeo,handMaterial
+
+ );
+
+ arm.position.set(
+
+  .12,-.32,.14
+
+ );
+
+ arm.rotation.set(
+
+  -.55,0,.32
+
+ );
+
+ held.add(arm);
+};
+
+/* =========================================
+   ЯЩИКИ СО СКРАПОМ
+========================================= */
+
+function v11CreateContainer(
+
+ kind,x,y,z,rotation=0,color=0
+
+ ){
+
+ const c={
+
+  id:v11Containers.length,
+
+  kind,x,y,z,
+  rotation,color,
+
+  alive:true,
+  hp:10,
+
+  scrap:kind==='crate'
+
+   ?5+Math.floor(Math.random()*9)
+
+   :5+Math.floor(Math.random()*4),
+
+  respawnAt:0,
+
+  model:null
+
+ };
+
+ v11Containers.push(c);
+
+ return c;
+}
+
+function v11ContainerVisual(c){
+
+ if(c.model||!c.alive)return;
+
+ const g=c.kind==='crate'
+
+  ?v11CrateModel()
+
+  :v11BarrelModel(c.color);
+
+ g.position.set(c.x,c.y,c.z);
+
+ g.rotation.y=c.rotation;
+
+ scene.add(g);
+
+ c.model=g;
+}
+
+function v11HideContainer(c){
+
+ if(!c.model)return;
+
+ scene.remove(c.model);
+
+ c.model=null;
+}
+
+function v11DeactivateContainer(c){
+
+ c.alive=false;
+ c.hp=0;
+
+ c.respawnAt=
+
+  Date.now()+V11.lootRespawn;
+
+ v11HideContainer(c);
+
+ v11Save();
+}
+
+function v11OpenCrate(c){
+
+ if(!c.alive)return;
+
+ v11ActiveObject=c;
+
+ v11Open('ЯЩИК С ЛУТОМ');
+
+ const body=$('v11Body');
+
+ const card=v11ItemCard(
+
+  body,
+
+  'scrap',
+  c.scrap,
+
+  'Скрап'
+
+ );
+
+ v11Button(
+
+  card,
+
+  'ЗАБРАТЬ',
+
+  ()=>{
+
+   if(!c.alive)return;
+
+   const amount=Math.min(
+
+    c.scrap,
+    capacity('scrap')
+
+   );
+
+   if(amount<=0){
+
+    v11Message('Инвентарь заполнен');
+
+    return;
+   }
+
+   if(!addItem('scrap',amount))return;
+
+   c.scrap-=amount;
+
+   if(c.scrap<=0){
+
+    v11DeactivateContainer(c);
+   }
+
+   save();
+   v11Save();
+
+   renderInventory();
+
+   v11Close();
+
+   notice('+'+amount+' скрапа');
+  }
+ );
+}
+
+/* =========================================
+   КУЧИ МУСОРА ВОЗЛЕ ДОРОГ
+========================================= */
+
+const v11JunkPiles=[];
+
+function v11CreateJunkModel(){
+
+ const group=new THREE.Group();
+
+ for(let i=0;i<5;i++){
+
+  const rock=new THREE.Mesh(
+
+   rockGeo,
+   materials.rock
+
+  );
+
+  rock.position.set(
+
+   Math.sin(i*2.4)*.8,
+
+   .12,
+
+   Math.cos(i*2.4)*.7
+
+  );
+
+  rock.scale.setScalar(.35+i*.04);
+
+  group.add(rock);
+ }
+
+ for(let i=0;i<4;i++){
+
+  const board=v11Box(
+
+   group,
+
+   -.5+i*.31,
+   .26,
+   -.2,
+
+   .26,.09,1.65,
+
+   v11DarkWood
+
+  );
+
+  board.rotation.set(
+
+   .12,
+   i*.15,
+   .12
+
+  );
+ }
+
+ return group;
+}
+
+function v11BuildContainers(){
+
+ for(const c of v11Containers){
+
+  v11HideContainer(c);
+ }
+
+ v11Containers.length=0;
+
+ for(const pile of v11JunkPiles){
+
+  if(pile.model)scene.remove(pile.model);
+ }
+
+ v11JunkPiles.length=0;
+
+ /* Два ящика на каждой локации. */
+
+ for(const site of sites){
+
+  const gas=site.type==='gas';
+
+  for(const lx of gas?[-9,9]:[-17,17]){
+
+   const lz=gas?-12:-10;
+
+   const c=Math.cos(site.angle);
+   const s=Math.sin(site.angle);
+
+   const x=site.x+lx*c+lz*s;
+   const z=site.z-lx*s+lz*c;
+
+   v11CreateContainer(
+
+    'crate',
+
+    x,
+    ground(site.x,site.z)+.10,
+    z,
+
+    site.angle
+
+   );
+  }
+ }
+
+ const random=rng(
+
+  (Number(seed)+192671)>>>0
+
+ );
+
+ const points=roadPoints.flat();
+
+ for(let i=0;i<V11.roadsidePiles;i++){
+
+  let placed=false;
+
+  for(let attempt=0;attempt<100;attempt++){
+
+   const index=Math.floor(
+
+    random()*points.length
+
+   );
+
+   const p=points[index];
+
+   const next=points[
+
+    (index+1)%points.length
+
+   ];
+
+   const dx=next.x-p.x;
+   const dz=next.z-p.z;
+
+   const len=Math.hypot(dx,dz);
+
+   if(len<.01||len>20)continue;
+
+   const side=random()<.5?-1:1;
+
+   const offset=24+random()*12;
+
+   const x=p.x-dz/len*offset*side;
+   const z=p.z+dx/len*offset*side;
+
+   if(coast(x,z)<60)continue;
+   if(siteAt(x,z))continue;
+   if(nearRoad(x,z,19))continue;
+
+   if(v11JunkPiles.some(pile=>
+
+    Math.hypot(
+
+     pile.x-x,
+     pile.z-z
+
+    )<35
+
+   ))continue;
+
+   if(nearby(x,z).some(r=>
+
+    Math.hypot(r.x-x,r.z-z)<3
+
+   ))continue;
+
+   const pile={
+
+    x,z,
+
+    y:ground(x,z),
+
+    model:null
+
+   };
+
+   const count=random()<.5?3:4;
+
+   const positions=[];
+
+   for(let j=0;j<count;j++){
+
+    const a=j*Math.PI*2/count;
+
+    const bx=x+Math.cos(a)*1.65;
+    const bz=z+Math.sin(a)*1.65;
+
+    if(
+
+     nearRoad(bx,bz,16)||
+     coast(bx,bz)<40||
+
+     nearby(bx,bz).some(r=>
+
+      Math.hypot(
+
+       r.x-bx,r.z-bz
+
+      )<r.scale+.7
+
+     )
+
+    ){
+
+     continue;
+    }
+
+    positions.push({
+
+     x:bx,
+
+     y:ground(bx,bz),
+
+     z:bz
+
+    });
+   }
+
+   if(positions.length!==count)continue;
+
+   v11JunkPiles.push(pile);
+
+   for(const b of positions){
+
+    v11CreateContainer(
+
+     'barrel',
+
+     b.x,b.y,b.z,
+
+     random()*Math.PI*2,
+
+     Math.floor(random()*3)
+
+    );
+   }
+
+   placed=true;
+
+   break;
+  }
+
+  if(!placed)continue;
+ }
+}
+
+/* =========================================
+   РАЗРУШЕНИЕ КАМНЕЙ И БОЧЕК
+========================================= */
+
+function v11BreakAnimation(
+
+ x,y,z,mat,scale=1
+
+ ){
+
+ for(let i=0;i<9;i++){
+
+  const mesh=new THREE.Mesh(
+
+   rockGeo,mat
+
+  );
+
+  mesh.position.set(
+
+   x+(Math.random()-.5)*.5,
+
+   y+.5,
+
+   z+(Math.random()-.5)*.5
+
+  );
+
+  mesh.scale.setScalar(
+
+   (.08+Math.random()*.10)*scale
+
+  );
+
+  scene.add(mesh);
+
+  v11Debris.push({
+
+   mesh,
+
+   velocity:new THREE.Vector3(
+
+    (Math.random()-.5)*3,
+
+    1+Math.random()*3,
+
+    (Math.random()-.5)*3
+
+   ),
+
+   expiresAt:performance.now()+900
+
+  });
+ }
+}
+
+const v11OldDestroyResource=destroyResource;
+
+destroyResource=function(r){
+
+ if(!isTree(r)){
+
+  v11BreakAnimation(
+
+   r.x,r.y,r.z,
+
+   materials[r.type]||materials.rock,
+
+   r.scale
+
+  );
+ }
+
+ v11OldDestroyResource(r);
+};
+
+function v11UpdateDebris(dt){
+
+ const now=performance.now();
+
+ for(let i=v11Debris.length-1;i>=0;i--){
+
+  const d=v11Debris[i];
+
+  d.velocity.y-=12*dt;
+
+  d.mesh.position.addScaledVector(
+
+   d.velocity,dt
+
+  );
+
+  d.mesh.rotation.x+=dt*4;
+
+  d.mesh.position.y=Math.max(
+
+   ground(
+
+    d.mesh.position.x,
+    d.mesh.position.z
+
+   ),
+
+   d.mesh.position.y
+
+  );
+
+  if(now>=d.expiresAt){
+
+   scene.remove(d.mesh);
+
+   v11Debris.splice(i,1);
+  }
+ }
+}
+
+function v11TargetBarrel(){
+
+ const dir=new THREE.Vector3();
+
+ camera.getWorldDirection(dir);
+
+ const ray=new THREE.Ray(
+
+  camera.position,dir
+
+ );
+
+ let nearest=null;
+ let distance=3.5;
+
+ for(const c of v11Containers){
+
+  if(!c.alive||c.kind!=='barrel')continue;
+
+  if(Math.hypot(
+
+   c.x-camera.position.x,
+
+   c.z-camera.position.z
+
+  )>5)continue;
+
+  const sphere=new THREE.Sphere(
+
+   new THREE.Vector3(
+
+    c.x,c.y+.60,c.z
+
+   ),
+
+   .62
+
+  );
+
+  const hit=ray.intersectSphere(
+
+   sphere,new THREE.Vector3()
+
+  );
+
+  if(!hit)continue;
+
+  const d=hit.distanceTo(
+
+   camera.position
+
+  );
+
+  if(d<distance){
+
+   nearest=c;
+   distance=d;
+  }
+ }
+
+ return nearest;
+}
+
+function v11HitBarrel(barrel,damage){
+
+ barrel.hp-=damage;
+
+ notice(
+
+  'Бочка: '+Math.max(0,barrel.hp)+'/10 HP'
+
+ );
+
+ if(barrel.hp<=0){
+
+  const n=barrel.scrap;
+
+  v11BreakAnimation(
+
+   barrel.x,
+   barrel.y,
+   barrel.z,
+
+   v11Metal
+
+  );
+
+  v11DeactivateContainer(barrel);
+
+  createWorldLoot(
+
+   [{id:'scrap',amount:n}],
+
+   'drop',
+
+   barrel.x,
+   barrel.y,
+   barrel.z,
+
+   Date.now()+DROP_LIFETIME
+
+  );
+
+  notice('Выпало '+n+' скрапа');
+
+  save();
+  v11Save();
+ }
+}
+
+/* =========================================
+   ДОБЫЧА МЕТАЛЛИЧЕСКИМИ ИНСТРУМЕНТАМИ
+========================================= */
+
+const v11OldAttack=attack;
+
+attack=function(){
+
+ if(!playing||paused())return;
+
+ const id=hotbar[selected]?.id;
+
+ const metalTool=
+
+  id==='metalAxe'||
+
+  id==='metalPickaxe';
+
+ const miningTool=
+
+  metalTool||
+
+  [
+   'starter',
+   'stoneAxe',
+   'stonePickaxe'
+  ].includes(id);
+
+ if(!miningTool){
+
+  v11OldAttack();
+
+  return;
+ }
+
+ const barrel=v11TargetBarrel();
+
+ const target=targetResource();
+
+ if(!barrel&&!metalTool){
+
+  v11OldAttack();
+
+  return;
+ }
+
+ if(
+  barrel&&
+  target&&
+
+  Math.hypot(
+
+   target.x-camera.position.x,
+
+   target.z-camera.position.z
+
+  )<Math.hypot(
+
+   barrel.x-camera.position.x,
+
+   barrel.z-camera.position.z
+
+  )
+
+ ){
+
+  if(!metalTool){
+
+   v11OldAttack();
+
+   return;
+  }
+
+ }else if(barrel){
+
+  const now=performance.now();
+
+  if(now-lastAttack<ATTACK_DELAY)return;
+
+  lastAttack=now;
+  swingStart=now;
+
+  const damage=metalTool
+
+   ?3+(v11ToolHit++%2)
+
+   :id==='starter'?1:2;
+
+  v11HitBarrel(barrel,damage);
+
+  return;
+ }
+
+ if(!metalTool||!target)return;
+
+ if(
+  id==='metalAxe'&&
+  !isTree(target)
+ )return;
+
+ if(
+  id==='metalPickaxe'&&
+  isTree(target)
+ )return;
+
+ const now=performance.now();
+
+ if(now-lastAttack<ATTACK_DELAY)return;
+
+ lastAttack=now;
+ swingStart=now;
+
+ const amount=Math.min(
+
+  3+(v11ToolHit%2),
+
+  target.hp
+
+ );
+
+ const loot=TYPES[target.type].loot;
+
+ const bonus=
+
+  target.type==='metal'&&
+
+  target.hp<=amount;
+
+ const snapshot=JSON.stringify([
+
+  inventory,hotbar
+
+ ]);
+
+ if(
+
+  !addItem(loot,amount)||
+
+  (bonus&&!addItem('hqm',1))
+
+ ){
+
+  const old=JSON.parse(snapshot);
+
+  inventory.splice(0,24,...old[0]);
+  hotbar.splice(0,6,...old[1]);
+
+  notice('Инвентарь заполнен');
+
+  return;
+ }
+
+ v11ToolHit++;
+
+ target.hp-=amount;
+
+ target.changed=true;
+
+ if(target.hp<=0){
+
+  destroyResource(target);
+ }
+
+ notice(
+
+  '+'+amount+' '+NAMES[loot]+
+
+  (bonus?' • +1 НВК':'')
+
+ );
+
+ renderInventory();
+
+ save();
+ v11Save();
+};
+
+/* =========================================
+   ДЕНЬ И НОЧЬ
+========================================= */
+
+const v11SkyDay=new THREE.Color(
+
+ 0x9cc7df
+
+ );
+
+const v11SkyNight=new THREE.Color(
+
+ 0x13243c
+
+ );
+
+const v11SkySunset=new THREE.Color(
+
+ 0xb88f71
+
+ );
+
+const v11SkyCurrent=new THREE.Color();
+
+const v11Hemisphere=scene.children.find(
+
+ object=>object.isHemisphereLight
+
+ );
+
+function v11DayNight(){
+
+ const day=V11.dayLength;
+ const night=V11.nightLength;
+
+ const total=day+night;
+
+ const phase=Date.now()%total;
+
+ const transition=60000;
+
+ let brightness=1;
+
+ let sunset=0;
+
+ if(phase<day){
+
+  if(phase<transition){
+
+   brightness=.16+
+
+    .84*smooth(0,transition,phase);
+
+   sunset=1-smooth(
+
+    0,transition,phase
+
+   );
+
+  }else if(phase>day-transition){
+
+   const t=smooth(
+
+    day-transition,
+    day,
+    phase
+
+   );
+
+   brightness=1-.84*t;
+
+   sunset=t;
+  }
+
+ }else{
+
+  brightness=.16;
+
+  sunset=Math.max(
+
+   0,
+
+   1-(phase-day)/transition
+
+  );
+ }
+
+ v11SkyCurrent.copy(v11SkyNight)
+
+  .lerp(v11SkyDay,brightness)
+
+  .lerp(v11SkySunset,sunset*.35);
+
+ scene.background.copy(
+
+  v11SkyCurrent
+
+ );
+
+ scene.fog.color.copy(
+
+  v11SkyCurrent
+
+ );
+
+ sun.intensity=2*brightness;
+
+ if(v11Hemisphere){
+
+  v11Hemisphere.intensity=
+
+   .25+1.45*brightness;
+ }
+
+ const angle=phase/total*Math.PI*2;
+
+ sun.position.set(
+
+  Math.cos(angle)*1800,
+
+  500+Math.sin(angle)*1600,
+
+  700
+
+ );
+
+ const remaining=phase<day
+
+  ?day-phase
+
+  :total-phase;
+
+ const minutes=Math.floor(
+
+  remaining/60000
+
+ );
+
+ const seconds=Math.floor(
+
+  remaining/1000
+
+ )%60;
+
+ v11Clock.textContent=
+
+  (phase<day?'☀ День':'☾ Ночь')+
+
+  ' '+minutes+':'+
+
+  String(seconds).padStart(2,'0');
+}
+
+/* =========================================
+   МЕТКА ПОСЛЕДНЕЙ ГИБЕЛИ
+========================================= */
+
+const v11OldRespawn=respawnAfterDefeat;
+
+respawnAfterDefeat=function(){
+
+ v11DeathMarker={
+
+  x:camera.position.x,
+
+  z:camera.position.z,
+
+  expiresAt:
+
+   Date.now()+V11.deathMarkerTime
+
+ };
+
+ v11OldRespawn();
+
+ v11Save();
+};
+
+function v11DrawDeathMarker(
+
+ context,size
+
+ ){
+
+ if(!v11DeathMarker)return;
+
+ if(v11DeathMarker.expiresAt<=Date.now()){
+
+  v11DeathMarker=null;
+
+  v11Save();
+
+  return;
+ }
+
+ const x=(
+
+  v11DeathMarker.x/SIZE+.5
+
+ )*size;
+
+ const z=(
+
+  v11DeathMarker.z/SIZE+.5
+
+ )*size;
+
+ const radius=size===800?12:4;
+
+ context.save();
+
+ context.beginPath();
+
+ context.arc(
+
+  x,z,radius,0,Math.PI*2
+
+ );
+
+ context.fillStyle='#bb2525';
+
+ context.fill();
+
+ context.strokeStyle='white';
+
+ context.lineWidth=size===800?2:1;
+
+ context.stroke();
+
+ context.fillStyle='white';
+
+ context.font=
+
+  size===800
+
+   ?'bold 20px Arial'
+
+   :'bold 8px Arial';
+
+ context.textAlign='center';
+
+ context.textBaseline='middle';
+
+ context.fillText('×',x,z);
+
+ if(size===800){
+
+  context.font='bold 13px Arial';
+
+  context.fillStyle='#ffb7a7';
+
+  context.fillText(
+
+   'Место гибели',
+
+   x,z+24
+
+  );
+ }
+
+ context.restore();
+}
+
+const v11OldDrawBigMap=drawBigMap;
+
+drawBigMap=function(){
+
+ v11OldDrawBigMap();
+
+ v11DrawDeathMarker(bigCtx,800);
+};
+
+/* =========================================
+   ВЗАИМОДЕЙСТВИЕ С ОБЪЕКТАМИ
+========================================= */
+
+function v11NearestObject(){
+
+ const p=camera.position;
+
+ let nearest=null;
+
+ let distance=3;
+
+ for(const b of v11Buildings){
+
+  if(![
+
+   'woodenDoor',
+
+   'cupboard',
+
+   'workbench',
+
+   'furnace'
+
+  ].includes(b.kind))continue;
+
+  let x=b.x;
+  let z=b.z;
+
+  if(b.kind==='woodenDoor'){
+
+   x-=Math.sin(b.rotation)*1.9;
+   z-=Math.cos(b.rotation)*1.9;
+  }
+
+  const d=Math.hypot(
+
+   x-p.x,
+
+   z-p.z,
+
+   b.y-(p.y-EYE)
+
+  );
+
+  if(d<distance){
+
+   nearest=b;
+   distance=d;
+  }
+ }
+
+ for(const c of v11Containers){
+
+  if(!c.alive||c.kind!=='crate')continue;
+
+  const d=Math.hypot(
+
+   c.x-p.x,
+
+   c.z-p.z,
+
+   c.y-(p.y-EYE)
+
+  );
+
+  if(d<distance){
+
+   nearest=c;
+   distance=d;
+  }
+ }
+
+ return nearest;
+}
+
+function v11InteractWithObject(){
+
+ if(!playing||paused())return;
+
+ const object=v11NearestObject();
+
+ if(!object)return;
+
+ switch(object.kind){
+
+  case 'crate':
+
+   v11OpenCrate(object);
+
+   break;
+
+  case 'cupboard':
+
+   v11OpenCupboard(object);
+
+   break;
+
+  case 'furnace':
+
+   v11OpenFurnace(object);
+
+   break;
+
+  case 'workbench':
+
+   v11OpenWorkbench(object);
+
+   break;
+
+  case 'woodenDoor':
+
+   object.open=!object.open;
+
+   v11BuildingVisual(object);
+
+   v11Save();
+
+   notice(
+
+    object.open
+
+     ?'Дверь открыта'
+
+     :'Дверь закрыта'
+
+   );
+
+   break;
+ }
+}
+
+v11Interact.onclick=v11InteractWithObject;
+
+/* НОВОЕ УПРАВЛЕНИЕ */
+
+document.addEventListener(
+
+ 'keydown',e=>{
+
+  if(!playing)return;
+
+  if(v11ModalOpen){
+
+   if(e.code==='Escape'){
+
+    e.preventDefault();
+
+    e.stopImmediatePropagation();
+
+    v11Close();
+   }
+
+   return;
+  }
+
+  if(paused()||e.repeat)return;
+
+  if(e.code==='KeyB'){
+
+   e.preventDefault();
+
+   e.stopImmediatePropagation();
+
+   v11OpenBuild();
+
+   return;
+  }
+
+  if(e.code==='KeyF'){
+
+   const object=v11NearestObject();
+
+   if(object){
+
+    e.preventDefault();
+
+    e.stopImmediatePropagation();
+
+    v11InteractWithObject();
+
+    return;
+   }
+
+   const item=hotbar[selected]?.id;
+
+   if(item==='buildingPlan'){
+
+    v11OpenBuild();
+
+   }else if(
+
+    V11_PLACEABLE.includes(item)
+
+   ){
+
+    v11OpenBuild();
+   }
+
+   return;
+  }
+
+  if(e.code==='KeyR'){
+
+   v11BuildRotation=
+
+    (v11BuildRotation+1)%4;
+  }
+
+ },true
+
+);
+
+/* =========================================
+   СОХРАНЕНИЕ V11
+========================================= */
+
+function v11Save(){
+
+ if(!ready||v11Identity===null)return;
+
+ try{
+
+  localStorage.setItem(
+
+   V11_SAVE_KEY,
+
+   JSON.stringify({
+
+    identity:v11Identity,
+
+    buildings:v11Buildings.map(b=>{
+
+     const {
+
+      model,
+
+      ...data
+
+     }=b;
+
+     return data;
+    }),
+
+    containers:v11Containers.map(c=>({
+
+     id:c.id,
+
+     kind:c.kind,
+
+     alive:c.alive,
+
+     hp:c.hp,
+
+     scrap:c.scrap,
+
+     respawnAt:c.respawnAt
+
+    })),
+
+    unlocked:[...v11Unlocked],
+
+    lastDecay:v11LastDecay,
+
+    deathMarker:v11DeathMarker,
+
+    toolHit:v11ToolHit
+
+   })
+
+  );
+
+ }catch(error){
+
+  console.warn(
+
+   'Ошибка сохранения V11:',error
+
+  );
+ }
+}
+
+function v11Load(){
+
+ try{
+
+  const data=JSON.parse(
+
+   localStorage.getItem(
+
+    V11_SAVE_KEY
+
+   )
+
+  );
+
+  if(
+
+   !data||
+
+   data.identity!==v11Identity
+
+  )return;
+
+  v11LastDecay=
+
+   Number(data.lastDecay)||Date.now();
+
+  v11DeathMarker=
+
+   data.deathMarker?.expiresAt>Date.now()
+
+    ?data.deathMarker:null;
+
+  v11ToolHit=
+
+   Number(data.toolHit)||0;
+
+  for(const id of data.unlocked||[]){
+
+   if(V11_RESEARCH[id]){
+
+    v11Unlocked.add(id);
+   }
+  }
+
+  for(const b of data.buildings||[]){
+
+   if(
+
+    !Number.isFinite(b.x)||
+
+    !Number.isFinite(b.y)||
+
+    !Number.isFinite(b.z)||
+
+    b.hp<=0
+
+   )continue;
+
+   if(
+
+    !V11_PARTS[b.kind]&&
+
+    !V11_PLACEABLE.includes(b.kind)
+
+   )continue;
+
+   b.model=null;
+
+   v11Buildings.push(b);
+
+   v11BuildingVisual(b);
+  }
+
+  for(const saved of data.containers||[]){
+
+   const c=v11Containers[saved.id];
+
+   if(!c||c.kind!==saved.kind)continue;
+
+   c.alive=Boolean(saved.alive);
+
+   c.hp=Number(saved.hp)||0;
+
+   c.scrap=Number(saved.scrap)||0;
+
+   c.respawnAt=
+
+    Number(saved.respawnAt)||0;
+  }
+
+ }catch(error){
+
+  console.warn(
+
+   'Ошибка загрузки V11:',error
+
+  );
+ }
+}
+
+/* =========================================
+   ВАЙП И ПЕРЕСОЗДАНИЕ
+========================================= */
+
+function v11ClearWorld(){
+
+ for(const b of v11Buildings){
+
+  if(b.model){
+
+   scene.remove(b.model);
+
+   v11RemoveSolidGroup(b.model);
+  }
+ }
+
+ v11Buildings.length=0;
+
+ v11Unlocked.clear();
+
+ v11DeathMarker=null;
+
+ v11LastDecay=Date.now();
+
+ v11ToolHit=0;
+
+ for(const d of v11Debris){
+
+  scene.remove(d.mesh);
+ }
+
+ v11Debris.length=0;
+
+ if(v11ModalOpen){
+
+  v11Close();
+ }
+}
+
+function v11InitializeWorld(){
+
+ v11ClearWorld();
+
+ v11BuildContainers();
+
+ v11Load();
+
+ v11Decay();
+
+ v11FurnaceTick();
+
+ v11Save();
+}
+
+/* =========================================
+   ЦИКЛ V11
+========================================= */
+
+function v11Tick(){
+
+ if(!ready)return;
+
+ const identity=
+
+  String(version)+':'+String(seed);
+
+ if(v11Identity!==identity){
+
+  v11Identity=identity;
+
+  v11InitializeWorld();
+ }
+
+ const now=Date.now();
+
+ const p=camera.position;
+
+ for(const c of v11Containers){
+
+  if(!c.alive){
+
+   if(c.respawnAt<=now){
+
+    c.alive=true;
+
+    c.hp=10;
+
+    c.scrap=c.kind==='crate'
+
+     ?5+Math.floor(Math.random()*9)
+
+     :5+Math.floor(Math.random()*4);
+
+    c.respawnAt=0;
+
+    v11Save();
+   }
+  }
+
+  const distance=Math.hypot(
+
+   c.x-p.x,
+
+   c.z-p.z
+
+  );
+
+  if(c.alive&&playing&&distance<180){
+
+   v11ContainerVisual(c);
+
+  }else{
+
+   v11HideContainer(c);
+  }
+ }
+
+ for(const pile of v11JunkPiles){
+
+  const distance=Math.hypot(
+
+   pile.x-p.x,
+
+   pile.z-p.z
+
+  );
+
+  if(playing&&distance<180){
+
+   if(!pile.model){
+
+    pile.model=v11CreateJunkModel();
+
+    pile.model.position.set(
+
+     pile.x,pile.y,pile.z
+
+    );
+
+    scene.add(pile.model);
+   }
+
+  }else if(pile.model){
+
+   scene.remove(pile.model);
+
+   pile.model=null;
+  }
+ }
+
+ for(const b of v11Buildings){
+
+  if(b.model){
+
+   b.model.visible=
+
+    Math.hypot(
+
+     b.x-p.x,
+
+     b.z-p.z
+
+    )<500;
+  }
+ }
+
+ v11DayNight();
+
+ v11Decay();
+
+ v11FurnaceTick();
+
+ v11UpdateDebris(.10);
+
+ if(v11DeathMarker?.expiresAt<=now){
+
+  v11DeathMarker=null;
+
+  v11Save();
+ }
+
+ if(mapOpen){
+
+  drawBigMap();
+ }
+
+ if(!playing||paused())return;
+
+ const object=v11NearestObject();
+
+ show('v11Interact',Boolean(object));
+
+ if(object){
+
+  const name=
+
+   object.kind==='crate'
+
+    ?'Открыть ящик'
+
+    :object.kind==='woodenDoor'
+
+     ?object.open
+
+      ?'Закрыть дверь'
+
+      :'Открыть дверь'
+
+     :NAMES[object.kind];
+
+  v11Interact.textContent=
+
+   'F — '+name;
+ }
+
+ const item=hotbar[selected]?.id;
+
+ show(
+
+  'v11BuildButton',
+
+  item==='buildingPlan'||
+
+  V11_PLACEABLE.includes(item)
+
+ );
+}
+
+/* ДОПОЛНЕНИЕ ИГРОВОГО КАДРА */
+
+const v11OldFrame=frame;
+
+frame=function(t){
+
+ v11OldFrame(t);
+
+ if(!playing||paused())return;
+
+ v11DrawDeathMarker(mapCtx,160);
+
+ const barrel=v11TargetBarrel();
+
+ if(barrel){
+
+  show('target',true);
+
+  $('targetText').textContent=
+
+   'Бочка • '+barrel.hp+'/10';
+
+  $('targetFill').style.width=
+
+   barrel.hp*10+'%';
+ }
+};
+
+/* =========================================
+   ЗАПУСК ОБНОВЛЕНИЯ
+========================================= */
+
+setInterval(()=>{
+
+ try{
+
+  v11Tick();
+
+ }catch(error){
+
+  console.warn('V11:',error);
+ }
+
+},100);
+
+setInterval(v11Save,5000);
+
+window.addEventListener(
+
+ 'pagehide',
+
+ v11Save
+
+);
+
+try{
+
+ createIcons();
+
+}catch(error){
+
+ console.warn(
+
+  'Иконки V11:',error
+
+ );
+}
+
+renderInventory();
+
+renderCraft();
+
+updateHeld();
+
+document.title=
+
+ 'Island Survival V11';
+
+const v11MenuText=
+
+ $('menu').querySelectorAll('p');
+
+if(v11MenuText.length){
+
+ v11MenuText[0].textContent=
+
+  'Survival Alpha V11';
+}
+
+console.log(
+
+ 'Island Survival V11 загружен'
+
+);
+
+/* =========================================
+   КОНЕЦ ОБНОВЛЕНИЯ V11
+========================================= */
 
  }
 
@@ -8537,3 +13283,4 @@ console.log(
 </script>
 </body>
 </html>
+Draggable item chatgpt:conversation:6b19976f-e5cc-83eb-ba44-d5cd21741e4a was dropped.
