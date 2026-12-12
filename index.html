@@ -2,7 +2,6 @@
 
 
 
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -13528,7 +13527,7 @@ const v17Placement=v11PlacementError;v11PlacementError=function(k,p){if(k==='ref
 const v17Attack=attack;attack=function(){if(hotbar[selected]?.id==='bandage'&&playing&&!paused()&&health<100){if(performance.now()-lastAttack<650)return;lastAttack=performance.now();removeItem('bandage',1);health=Math.min(100,health+5);updateHealth();renderInventory();updateHeld();save();return;}v17Attack();};
 const v17Sites=[{name:'Карьер',x:-.25*SIZE,z:-.35*SIZE},{name:'Свалка',x:-.25*SIZE,z:.25*SIZE}];
 const v17SiteOld=siteAt;siteAt=function(x,z){return v17SiteOld(x,z)||v17Sites.some(s=>Math.hypot(x-s.x,z-s.z)<95);};const v17Height=height;height=function(x,z){let h=v17Height(x,z);for(const s of v17Sites){const d=Math.hypot(x-s.x,z-s.z);if(d<115)h=THREE.MathUtils.lerp(rawHeight(s.x,s.z),h,smooth(80,115,d));}return h;};
-const v17Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v17Road();for(const [i,s] of v17Sites.entries()){const g=new THREE.Group();g.position.set(s.x,ground(s.x,s.z),s.z);landmarks.add(g);box(g,0,-.2,0,100,.4,90,concrete);sign(g,s.name,0,3,43,14,2);if(i===0){for(const x of [-7,7])box(g,x,4,0,1,8,1,v17Iron);box(g,0,8,0,16,1,2,v17Iron);box(g,0,4,0,8,2,5,v17Brown);box(g,0,1,5,5,2,3,v17Iron);}else{v18Dump(g,s);}}};
+const v17Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v17Road();for(const [i,s] of v17Sites.entries()){const g=new THREE.Group();g.position.set(s.x,ground(s.x,s.z),s.z);landmarks.add(g);box(g,0,-.2,0,116,.4,100,concrete);sign(g,s.name,0,3,43,14,2);if(i===0){for(const x of [-7,7])box(g,x,4,0,1,8,1,v17Iron);box(g,0,8,0,16,1,2,v17Iron);box(g,0,4,0,8,2,5,v17Brown);box(g,0,1,5,5,2,3,v17Iron);}else{v18Dump(g,s);}}};
 const v17Containers=v11BuildContainers;v11BuildContainers=function(){v17Containers();const s=v17Sites[1];for(let i=0;i<6;i++){const a=i*2.4,x=s.x+Math.cos(a)*36,z=s.z+Math.sin(a)*36;v14Fill(v11CreateContainer('crate',x,ground(x,z)+.1,z));}};
 let v17State={fuel:0,active:false,next:0,ore:{},diesel:[0,0]},v17Identity=null;function v17Save(){if(ready)localStorage.setItem('v17production',JSON.stringify({identity:v11Identity,state:v17State}));}
 function v17Load(){if(!ready||v17Identity===v11Identity)return;v17Identity=v11Identity;v17State={fuel:0,active:false,next:0,ore:{},diesel:[0,0]};try{const a=JSON.parse(localStorage.getItem('v17production'));if(a?.identity===v11Identity)v17State=a.state;}catch{}}
@@ -13553,14 +13552,19 @@ const v18Rubber=solidMaterial(0x252728),v18Paint=solidMaterial(0x55776a),v18Stee
 let v18Barrels=[],v18NPC=null,v18Car=null,v18Driving=false,v18FuelClock=0;
 function v18Dump(g,s){
  v18Barrels=[];
- // Stepped core with a broad walkable southern approach; each riser is below STEP_HEIGHT.
- for(let i=0;i<24;i++){const w=48-i*1.45,d=48-i*1.45;box(g,0,i*.32+.16,0,w,.32,d,v18Mats[i%3]);}
- for(let i=0;i<24;i++)box(g,0,i*.32+.16,26-i*.85,5,.32,3.2,v18Mats[1]);
- // Scrap around the approach, never across the central walking lane.
- let seed=87621;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- for(let i=0;i<145;i++){const a=rnd()*Math.PI*2,r=8+rnd()*23,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<3.8&&z>0)continue;const level=Math.max(0,Math.min(24,Math.floor((48-2*Math.max(Math.abs(x),Math.abs(z)))/1.45)+1))*.32;const m=v18Mats[i%6];if(i%5===0){const tire=new THREE.Mesh(new THREE.TorusGeometry(.65+rnd()*.45,.22,10,24),v18Rubber);tire.rotation.x=Math.PI/2;tire.position.set(x,level+.24,z);g.add(tire);}else{const o=box(g,x,level+.35,z,1.2+rnd()*2.7,.4+rnd()*.7,1+rnd()*2,m,false);o.rotation.y=rnd()*6.28;}}
- const top=7.68;box(g,0,top+.08,0,10,.16,9,v18Steel);const y=g.position.y+top+.16;
- for(let i=0;i<2;i++){const o=itemModel('diesel');o.scale.setScalar(2);o.position.set(-3+i*1.8,top+.16,-1);g.add(o);v18Barrels.push({model:o,x:s.x-3+i*1.8,y,z:s.z-1});}
+ // Irregular scrap hills, with a continuous walkable central ramp.
+ const rnd=rng(87621);const rust=v19Rust, dirt=v19Dirt;
+ for(const [cx,cz,rx,rz,h] of [[0,-8,19,17,8],[-31,-10,13,19,6],[32,-18,14,18,7],[-31,24,10,9,3]]){
+ const geo=new THREE.PlaneGeometry(rx*2,rz*2,24,24);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
+ for(let j=0;j<p.count;j++){const x=p.getX(j),z=p.getZ(j),r=Math.hypot(x/rx,z/rz);p.setY(j,Math.abs(cx+x)<3&&cz+z>-4?0:h*Math.max(0,1-r)**.65*(.92+.08*Math.sin(x*1.7+z*.9)));}geo.computeVertexNormals();const m=new THREE.Mesh(geo,dirt);m.position.set(cx,0,cz);g.add(m);
+ for(let i=0;i<55;i++){const a=rnd()*6.283,r=Math.sqrt(rnd())*.9,x=cx+Math.cos(a)*r*rx,z=cz+Math.sin(a)*r*rz;if(Math.abs(x)<6&&z>-13)continue;const y=h*Math.max(0,1-r)**.65;const o=box(g,x,y+.2,z,.8+rnd()*2,.2+rnd()*.6,1+rnd()*2,rust,false);o.rotation.set(rnd()*.7,rnd()*6.28,rnd()*.7);}
+ }
+ for(let i=0;i<32;i++)box(g,0,i*.24+.12,24-i*.85,5,.24,1.1,v19Dirt);
+ const top=7.68;box(g,0,top-.08,0,10,.16,9,v18Steel);const y=g.position.y+top;
+ for(let i=0;i<2;i++){const o=itemModel('diesel');o.scale.setScalar(2);o.position.set(-3+i*1.8,top,-1);g.add(o);v18Barrels.push({model:o,x:s.x-3+i*1.8,y,z:s.z-1});}
+ for(let i=0;i<24;i++){const x=(i%2?1:-1)*(12+rnd()*30),z=-35+rnd()*65;const car=v18CarModel();car.position.set(x,.15,z);car.rotation.y=rnd()*6.28;car.traverse(o=>{if(o.isMesh&&o.material===v18Paint)o.material=rust;});g.add(car);}
+ // Excavator with tracks, cab and articulated-looking boom.
+ box(g,22,.6,13,4,1.2,5,v18Rubber,false);box(g,22,1.6,13,3.5,1.4,3.5,v19Yellow,false);box(g,21,2.9,13,1.4,1.5,1.7,v18Steel,false);const boom=box(g,24,4.3,13,.65,5.5,.8,v19Yellow,false);boom.rotation.z=-.65;const arm=box(g,26.6,4.1,13,.5,4,.6,v19Yellow,false);arm.rotation.z=.55;box(g,25.6,2.1,13,1.5,.8,1.5,rust,false);
  const r=new THREE.Group();r.position.set(s.x+2.8,y,s.z-1);landmarks.add(r);box(r,0,.6,0,1.8,1.2,1.1,v14MachineMat);box(r,0,1.4,-.25,1.8,.5,.55,v14MachineMat);box(r,0,1.15,.18,1.45,.12,.65,v14Dark);for(const x of [-.78,.78])box(r,x,1.45,.1,.2,.65,.8,v14MachineMat);for(let i=0;i<7;i++)box(r,-.65+i*.21,.6,.57,.12,.3,.04,v14Yellow,false);sign(r,'RECYCLER',0,.25,.58,1.5,.25);r.updateMatrixWorld(true);v14Recyclers.push({kind:'recycler',x:r.position.x,y,z:r.position.z,model:r});
  // Gate, fence and trader shelter.
  for(const side of [-1,1])for(let i=0;i<9;i++){const x=side*(7+i*4);box(g,x,1.4,40,.18,2.8,.18,v18Steel);if(i<8)for(const h of [.65,1.5,2.4])box(g,x+side*2,h,40,4,.09,.09,v18Steel,false);}
@@ -13572,10 +13576,18 @@ function v18CarModel(){const g=new THREE.Group();box(g,0,.65,0,1.9,.55,3.7,v18Pa
 function v18SyncCar(){if(v18Car){scene.remove(v18Car);v18Car=null;}const c=v17State.car;if(!c)return;v18Car=v18CarModel();scene.add(v18Car);v18Car.position.set(c.x,ground(c.x,c.z),c.z);v18Car.rotation.y=c.yaw||0;}
 function v18CarPanel(){v11Open('МАШИНА');const render=()=>{$('v11Body').replaceChildren();const c=v17State.car;v17Line('Топливо: '+c.fuel);v17Btn('Залить 1 топливо',()=>{if(removeItem('fuel',1))c.fuel++;render();});v17Btn('Сесть за руль',()=>{if(!c.fuel){v11Message('Нет топлива');return;}v11Close();v18Driving=true;v18FuelClock=0;camera.position.set(c.x,ground(c.x,c.z)+EYE,c.z);yaw=c.yaw||0;});};render();}
 function v18Near(o,r=3){return o&&Math.hypot(o.x-camera.position.x,o.y-(camera.position.y-EYE),o.z-camera.position.z)<r;}
-const v18Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;if(v18Driving){v18Driving=false;if(v18Car)v18Car.visible=true;notice('Вы вышли из машины');v17Save();return;}for(let i=0;i<v18Barrels.length;i++){const b=v18Barrels[i];if(v18Near(b)&&Date.now()>=v17State.diesel[i]){if(addItem('diesel',1)){v17State.diesel[i]=Date.now()+900000;b.model.visible=false;v17Save();save();renderInventory();notice('Дизель +1');}return;}}if(v18Near(v18NPC,4)){v11Open('ПРОДАВЕЦ МАШИН');v17Line('Машина — 250 скрапа');v17Btn('Купить машину',()=>{if(v17State.car){v11Message('Машина уже куплена');return;}if(!removeItem('scrap',250)){v11Message('Нужно 250 скрапа');return;}const s=v17Sites[1];v17State.car={x:s.x+22,z:s.z+33,yaw:0,fuel:0};v18SyncCar();v11Close();notice('Машина куплена');});return;}const c=v17State.car;if(c&&v18Near({...c,y:ground(c.x,c.z)},4)){v18CarPanel();return;}v18Interact();};v11Interact.onclick=v11InteractWithObject;
+const v18Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;if(v18Driving){v18Driving=false;if(v18Car)v18Car.visible=true;notice('Вы вышли из машины');v17Save();return;}for(let i=0;i<v18Barrels.length;i++){const b=v18Barrels[i];if(v18Near(b,4)&&Date.now()>=(v17State.diesel[i]||0)){if(addItem('diesel',1)){v17State.diesel[i]=Date.now()+900000;b.model.visible=false;v17Save();save();renderInventory();notice('Дизель +1');}return;}}if(v18Near(v18NPC,5)){v11Open('ПРОДАВЕЦ МАШИН');v17Line('Машина — 250 скрапа');v17Btn('Купить машину',()=>{if(v17State.car){v11Message('Машина уже куплена');return;}if(!removeItem('scrap',250)){v11Message('Нужно 250 скрапа');return;}const s=v17Sites[1];v17State.car={x:s.x+22,z:s.z+33,yaw:0,fuel:0};v18SyncCar();v17Save();save();renderInventory();v11Close();notice('Машина куплена');});return;}const c=v17State.car;if(c&&v18Near({...c,y:ground(c.x,c.z)},4)){v18CarPanel();return;}v18Interact();};v11Interact.onclick=v11InteractWithObject;
 let v18LastIdentity=null;setInterval(()=>{if(!ready)return;if(v18LastIdentity!==v11Identity){v18LastIdentity=v11Identity;v18Driving=false;v18SyncCar();}for(let i=0;i<v18Barrels.length;i++)v18Barrels[i].model.visible=Date.now()>=v17State.diesel[i];},250);
 const v18Frame=frame;let v18Time=0;frame=function(t){const dt=Math.min(.05,Math.max(0,(t-v18Time)/1000));v18Time=t;v18Frame(t);if(v18Driving&&playing&&!paused()&&v17State.car){const c=v17State.car;c.x=camera.position.x;c.z=camera.position.z;c.yaw=yaw;if(v18Car){v18Car.position.set(c.x,ground(c.x,c.z),c.z);v18Car.rotation.y=yaw;v18Car.visible=false;}v18FuelClock+=dt;if(v18FuelClock>=30){v18FuelClock-=30;c.fuel=Math.max(0,c.fuel-1);v17Save();if(!c.fuel){v18Driving=false;if(v18Car)v18Car.visible=true;notice('Топливо закончилось');}}}};
-document.title='Island Survival V18';v11MenuText[0].textContent='Survival Alpha V18';
+const v19Rust=new THREE.MeshStandardMaterial({map:weathered('#78503c',['#a36b49','#382f29','#737777']),roughness:.94});
+const v19Dirt=new THREE.MeshStandardMaterial({map:weathered('#625b4d',['#94836a','#3b3932','#77766d']),roughness:1});
+const v19Yellow=new THREE.MeshStandardMaterial({map:weathered('#a58a35',['#544b35','#c1a44a']),roughness:.85});
+const v19Metal=new THREE.MeshStandardMaterial({color:0xb5bcc1,metalness:.65,roughness:.38});
+const v19Item=itemModel;itemModel=function(id){if(!['metalFragments','scrap'].includes(id))return v19Item(id);const g=new THREE.Group();if(id==='metalFragments'){for(let i=0;i<5;i++){const o=box(g,(i%3-1)*.19,Math.floor(i/3)*.11,0,.18,.1,.48,v19Metal,false);o.rotation.y=(i-2)*.19;}}else{for(let i=0;i<3;i++){const r=.13+i*.025;const m=new THREE.Mesh(new THREE.TorusGeometry(r,.045,8,20),v19Rust);m.rotation.x=Math.PI/2;m.position.set((i-1)*.19,.06,i*.06);g.add(m);for(let j=0;j<8;j++){const a=j*Math.PI/4;const o=box(g,m.position.x+Math.cos(a)*r,.06,m.position.z+Math.sin(a)*r,.08,.08,.07,v19Rust,false);o.rotation.y=-a;}}box(g,0,.13,-.15,.35,.045,.2,v19Metal,false);}return g;};
+function v19Target(){if(v18Driving)return 'Выйти из машины';if(v18Barrels.some((b,i)=>v18Near(b,4)&&Date.now()>=(v17State.diesel[i]||0)))return 'Подобрать дизель';if(v18Near(v18NPC,5))return 'Продавец машин';const c=v17State.car;if(c&&v18Near({...c,y:ground(c.x,c.z)},4))return 'Машина';return '';}
+const v19Loot=interactLoot;interactLoot=function(){if(playing&&!paused()&&v19Target()){v11InteractWithObject();return;}v19Loot();};
+const v19Frame=frame;frame=function(t){v19Frame(t);if(playing&&!paused()){const label=v19Target();if(label){show('v11Interact',true);v11Interact.textContent='E — '+label;}}};
+document.title='Island Survival V19';v11MenuText[0].textContent='Survival Alpha V19';
 
 buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();
 
@@ -13586,4 +13598,6 @@ buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(
 </script>
 </body>
 </html>
-Draggable item chatgpt:conversation:6b19976f-e5cc-83eb-ba44-d5cd21741e4a was dropped.
+
+
+
