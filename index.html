@@ -3597,12 +3597,14 @@ function canCraft(){
  );
 }
 
+const v23ResearchClothes=new Set();
 function renderCraft(){
 
  $('craftRecipes').innerHTML='';
 
  for(const [id,recipe] of Object.entries(RECIPES)){
 
+  if(v23ResearchClothes.has(id)&&!v11Unlocked.has(id))continue;
   const card=document.createElement('button');
 
   card.className='recipe';
@@ -4221,8 +4223,10 @@ function respawnAfterDefeat(){
 
  const items=[
   ...inventory,
-  ...hotbar
+  ...hotbar,
+  ...v15Equipment.filter(Boolean).map(id=>({id,amount:1}))
  ].filter(Boolean).map(item=>({...item}));
+ v15Equipment.fill(null);v15SaveWear();
 
  // Возвращаем ресурсы незавершённого крафта
  // в рюкзак с вещами.
@@ -5630,10 +5634,11 @@ function frame(t){
    keys.has('ShiftRight')
   )&&z>.5&&Math.abs(x)<.1;
 
-  const speed=v18Driving?55:(v16Swimming(camera.position)?3.1:(sprint?11:5.5));
+  const speed=v18Driving?33:(v16Swimming(camera.position)?3.1:(sprint?11:5.5));
 
   x/=length;
   z/=length;
+  if(v18Driving){v23Steer=x; yaw-=x*dt*1.65*(z<0?-1:1); x=0; z=z<0?z*.45:z; pitch=clamp(pitch,-.32,.32); vy=0; jumpRequest=false;}
 
   const p=camera.position;
 
@@ -5651,7 +5656,7 @@ function frame(t){
    vy=0;
   }
 
-  if(jumpRequest&&grounded&&!v16Swimming(p)){
+  if(jumpRequest&&grounded&&!v16Swimming(p)&&!v18Driving){
 
    vy=8.5;
    grounded=false;
@@ -5719,7 +5724,7 @@ function frame(t){
 
   camera.updateMatrixWorld();
 
-  if(attacking)attack();
+  if(attacking&&!v18Driving)attack();
 
   /* АНИМАЦИЯ ИНСТРУМЕНТА */
 
@@ -5831,8 +5836,10 @@ function frame(t){
  }
 
  held.visible=
-  playing&&!mapOpen&&!settingsOpen;
+  playing&&!mapOpen&&!settingsOpen&&!v18Driving;
+ v23Cockpit.visible=playing&&v18Driving&&!mapOpen&&!settingsOpen;v23Wheel.rotation.z=-v23Steer*.95;
 
+ v24BeforeRender(t);
  renderer.render(scene,camera);
 
  requestAnimationFrame(safeFrame);
@@ -8339,7 +8346,7 @@ function wildlifeTick(){
 
   makeAnimalVisual(animal);
 
-  if(!paused()){
+  if(playing){
 
    updateAnimalAI(
     animal,dt,now
@@ -9821,7 +9828,7 @@ function v11BuildingVisual(building){
 
     3.70,h,1/3,
 
-    v11Wood
+    v11Wood,true
    );
   }
  }
@@ -11292,7 +11299,7 @@ function v11RenderWorkbench(category){
  for(const [id,cost] of Object.entries(
   V11_RESEARCH
  )){
-
+  if(v23ResearchClothes.has(id))continue;
   const card=v11ItemCard(
 
    body,id,
@@ -11388,7 +11395,7 @@ renderCraft=function(){
 
    $('craftDescription').textContent+=
 
-    ' Требуется изучение за 50 скрапа.';
+    ' Требуется изучение за '+V11_RESEARCH[craftSelected]+' скрапа.';
 
   }else if(!v11NearWorkbench()){
 
@@ -13296,7 +13303,7 @@ const v12PickButton=document.createElement('button');v12PickButton.textContent='
 const v12Respawn=respawnAfterDefeat;respawnAfterDefeat=function(){v12Respawn();const b=v11Buildings.filter(b=>b.kind==='sleepingBag').at(-1);if(b){camera.position.set(b.x,b.y+EYE+.25,b.z);savedPosition={x:b.x,y:camera.position.y,z:b.z,yaw,pitch};save();}};
 const v12Rail=makeCurve([[4.1,2.2],[5.6,2.2],[6.5,2.7],[7.0,3.5],[7.7,4.8],[8.0,6.0],[8.2,7.0],[7.7,7.8],[7.1,8.1],[6.2,8.1],[5.6,7.3],[4.8,7.7],[3.6,7.4],[2.6,6.8],[2.6,5.9],[3.0,4.8],[3.2,3.5],[3.5,2.6]],true);
 let v12RailPoints=v12Rail.getSpacedPoints(Math.ceil(v12Rail.getLength()/4));
-const v12Sites=[{x:(7.1/10-.5)*SIZE,z:(8.1/10-.5)*SIZE,name:'Ж/Д станция'},{x:(5.1/10-.5)*SIZE,z:(5.5/10-.5)*SIZE,name:'АЭС'},{x:-550,z:-1720,name:'Сфера'}];
+const v12Sites=[{x:(7.1/10-.5)*SIZE,z:(8.1/10-.5)*SIZE,name:'Ж/Д станция'},{x:(5.1/10-.5)*SIZE,z:(5.5/10-.5)*SIZE-140,name:'АЭС'},{x:-550,z:-1720,name:'Сфера'}];
 const v12Height=height;height=function(x,z){let h=v12Height(x,z);for(const a of v12Sites){const d=Math.hypot(x-a.x,z-a.z);if(d<160)h=rawHeight(a.x,a.z)+(h-rawHeight(a.x,a.z))*smooth(110,160,d);}return h;};
 const v12SiteAt=siteAt;siteAt=function(x,z){return v12SiteAt(x,z)||v12Sites.some(a=>Math.hypot(x-a.x,z-a.z)<150);};
 const v12Protected=v11Protected;v11Protected=function(x,z){return v12Protected(x,z)||v12SiteAt(x,z)||v12RailPoints.some(p=>Math.hypot(x-p.x,z-p.z)<12);};
@@ -13317,7 +13324,7 @@ box(g,-16,12.2,22,3,2.8,3,v11Cream);box(g,-16,12.5,23.55,2.4,1.35,.12,glass,fals
 for(const x of [4.5,5.5])box(g,x,10.6,22,.075,8.5,.075,v11Metal,false);
 box(g,5,6.1,22,1.4,.6,.7,v11Metal,false);const hook=new THREE.Mesh(new THREE.TorusGeometry(.4,.09,8,20,Math.PI*1.6),v11Metal);hook.position.set(5,5.6,22);hook.rotation.z=.6;g.add(hook);
 for(const x of [-20,20]){box(g,x,13.1,22.5,.5,.2,25,v11Metal,false);}
-}else{shed(-25,-25,35,24,12);shed(25,25,30,25,10);const tower=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(15,0),new THREE.Vector2(11,12),new THREE.Vector2(8,28),new THREE.Vector2(9,43),new THREE.Vector2(11,48)],40),concrete);tower.position.set(20,0,-20);g.add(tower);for(const x of [-36,-20,-4]){const tank=new THREE.Mesh(new THREE.CylinderGeometry(5,5,8,24),v11Metal);tank.position.set(x,4,22);g.add(tank);}}if(i===0){sign(g,a.name,-22,8.4,-5.65,22,1.05);}else{sign(g,a.name,-25,11.4,-12.65,24,1.05);}g.updateMatrixWorld(true);}}
+}else{shed(-25,-25,35,24,12);shed(25,25,30,25,10);const tower=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(15,0),new THREE.Vector2(11,12),new THREE.Vector2(8,28),new THREE.Vector2(9,43),new THREE.Vector2(11,48)],64),new THREE.MeshStandardMaterial({color:0xaaa9a0,roughness:.94,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true}));tower.position.set(20,6,-20);tower.userData.v23NoBox=true;g.add(tower);for(let j=0;j<12;j++){const a=j*Math.PI/6;box(g,20+13*Math.cos(a),3,-20+13*Math.sin(a),1.25,6,1.25,frameMat);}for(let j=0;j<12;j++){const a=j*Math.PI/6;box(g,20+13*Math.cos(a),5.8,-20+13*Math.sin(a),3,.55,2,concrete);}for(const x of [-36,-20,-4]){const tank=new THREE.Mesh(new THREE.CylinderGeometry(5,5,8,32),v11Metal);tank.position.set(x,4,22);g.add(tank);box(g,x,.35,22,10.5,.7,10.5,concrete);} }if(i===0){sign(g,a.name,-22,8.4,-5.65,22,1.05);}else{sign(g,a.name,-25,11.4,-12.65,24,1.05);}g.updateMatrixWorld(true);}}
 const v12Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v12Road();v12Infrastructure();};
 function v12Map(ctx,size){ctx.save();ctx.strokeStyle='#303030';ctx.lineWidth=size===800?2:1;ctx.beginPath();v12RailPoints.forEach((p,i)=>{const x=(p.x/SIZE+.5)*size,z=(p.z/SIZE+.5)*size;i?ctx.lineTo(x,z):ctx.moveTo(x,z);});ctx.stroke();for(const a of [...v12Sites,...v11Buildings.filter(b=>b.kind==='sleepingBag').map(b=>({...b,name:'Спалка'}))]){const x=(a.x/SIZE+.5)*size,z=(a.z/SIZE+.5)*size;ctx.fillStyle=a.kind?'#e9c85c':'#c4b2e9';ctx.fillRect(x-3,z-3,6,6);if(size===800){ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText(a.name,x,z-9);}}ctx.restore();}
 const v12MapOld=drawBigMap;drawBigMap=function(){v12MapOld();v12Map(bigCtx,800);};const v12Frame=frame;frame=function(t){v12Frame(t);if(playing&&!paused()){v12Map(mapCtx,160);v12PickButton.style.display=hotbar[selected]?.id==='hammer'?'block':'none';}};
@@ -13424,7 +13431,7 @@ const v14Recyclers=[];
 function v14BuildRecyclers(){
  v14Recyclers.length=0;
  const locations=sites.map(s=>{const lx=s.type==='gas'?19:24,lz=s.type==='gas'?4:10,c=Math.cos(s.angle),n=Math.sin(s.angle);return{x:s.x+lx*c+lz*n,z:s.z-lx*n+lz*c,y:ground(s.x,s.z)+.1,angle:s.angle};});
- for(const [i,s] of v12Sites.entries()){const dx=[-45,43,19][i],dz=[12,5,0][i];locations.push({x:s.x+dx,z:s.z+dz,y:ground(s.x,s.z)+.1,angle:0});}
+ for(const [i,s] of v12Sites.entries()){const dx=[-45,20,19][i],dz=[12,-20,0][i];locations.push({x:s.x+dx,z:s.z+dz,y:ground(s.x,s.z)+.1,angle:0});}
  for(const a of locations){
   const g=new THREE.Group();g.position.set(a.x,a.y,a.z);g.rotation.y=a.angle;landmarks.add(g);
   box(g,0,.55,0,1.45,1.1,.95,v14MachineMat);
@@ -13602,14 +13609,14 @@ function v18CarModel(){
 function v18SyncCar(){
  const c=v17State.car;if(!c){if(v18Car)scene.remove(v18Car);v18Car=null;v22RenderedCar=null;return false;}
  if(!Number.isFinite(c.x)||!Number.isFinite(c.z)||Math.abs(c.x)>HALF||Math.abs(c.z)>HALF||coast(c.x,c.z)<0){Object.assign(c,v22Parking(v17Sites[1]));}
- const model=v18CarModel();v21Opaque(model);model.position.set(c.x,v20Surface(c.x,c.z),c.z);model.rotation.y=Number.isFinite(c.yaw)?c.yaw:0;model.visible=!v18Driving;
+ const model=v18CarModel();v21Opaque(model);model.position.set(c.x,v20Surface(c.x,c.z),c.z);model.rotation.y=(Number.isFinite(c.yaw)?c.yaw:0)+Math.PI;model.visible=!v18Driving;
  scene.add(model);model.updateMatrixWorld(true);if(v18Car)scene.remove(v18Car);v18Car=model;v22RenderedCar=c;return true;
 }
 function v18CarPanel(){v11Open('МАШИНА');const render=()=>{$('v11Body').replaceChildren();const c=v17State.car;v17Line('Топливо: '+c.fuel);v17Btn('Залить 1 топливо',()=>{if(removeItem('fuel',1))c.fuel++;render();});v17Btn('Сесть за руль',()=>{if(!c.fuel){v11Message('Нет топлива');return;}v11Close();v18Driving=true;v18FuelClock=0;camera.position.set(c.x,ground(c.x,c.z)+EYE,c.z);yaw=c.yaw||0;});};render();}
 function v18Near(o,r=3){return o&&Math.hypot(o.x-camera.position.x,o.y-(camera.position.y-EYE),o.z-camera.position.z)<r;}
 const v18Interact=v11InteractWithObject;v11InteractWithObject=function(){if(!playing||paused())return;if(v18Driving){v18Driving=false;if(v18Car)v18Car.visible=true;notice('Вы вышли из машины');v17Save();return;}for(let i=0;i<v18Barrels.length;i++){const b=v18Barrels[i];if(v18Near(b,4)&&Date.now()>=(v17State.diesel[i]||0)){if(addItem('diesel',1)){v17State.diesel[i]=Date.now()+900000;b.model.visible=false;v17Save();save();renderInventory();notice('Дизель +1');}return;}}if(v18Near(v18NPC,5)){v22Shop();return;}const c=v17State.car;if(c&&v18Near({...c,y:ground(c.x,c.z)},4)){v18CarPanel();return;}v18Interact();};v11Interact.onclick=v11InteractWithObject;
 let v18LastIdentity=null;setInterval(()=>{if(!ready||v11Identity!==String(version)+':'+String(seed))return;v17Load();if(v18LastIdentity!==v11Identity){v18LastIdentity=v11Identity;v18Driving=false;}if(v22RenderedCar!==(v17State.car||null)||(!v18Car&&v17State.car))v18SyncCar();for(let i=0;i<v18Barrels.length;i++)v18Barrels[i].model.visible=Date.now()>=(v17State.diesel[i]||0);},250);
-const v18Frame=frame;let v18Time=0;frame=function(t){const dt=Math.min(.05,Math.max(0,(t-v18Time)/1000));v18Time=t;v18Frame(t);if(v18Driving&&playing&&!paused()&&v17State.car){const c=v17State.car;c.x=camera.position.x;c.z=camera.position.z;c.yaw=yaw;if(v18Car){v18Car.position.set(c.x,ground(c.x,c.z),c.z);v18Car.rotation.y=yaw;v18Car.visible=false;}v18FuelClock+=dt;if(v18FuelClock>=30){v18FuelClock-=30;c.fuel=Math.max(0,c.fuel-1);v17Save();if(!c.fuel){v18Driving=false;if(v18Car)v18Car.visible=true;notice('Топливо закончилось');}}}};
+const v18Frame=frame;let v18Time=0;frame=function(t){const dt=Math.min(.05,Math.max(0,(t-v18Time)/1000));v18Time=t;v18Frame(t);if(v18Driving&&playing&&!paused()&&v17State.car){const c=v17State.car;c.x=camera.position.x;c.z=camera.position.z;c.yaw=yaw;if(v18Car){v18Car.position.set(c.x,ground(c.x,c.z),c.z);v18Car.rotation.y=yaw+Math.PI;v18Car.visible=false;}v18FuelClock+=dt;if(v18FuelClock>=30){v18FuelClock-=30;c.fuel=Math.max(0,c.fuel-1);v17Save();if(!c.fuel){v18Driving=false;if(v18Car)v18Car.visible=true;notice('Топливо закончилось');}}}};
 const v19Rust=new THREE.MeshStandardMaterial({map:weathered('#78503c',['#a36b49','#382f29','#737777']),roughness:.94});
 const v19Dirt=new THREE.MeshStandardMaterial({map:weathered('#625b4d',['#94836a','#3b3932','#77766d']),roughness:1});
 const v19Yellow=new THREE.MeshStandardMaterial({map:weathered('#a58a35',['#544b35','#c1a44a']),roughness:.85});
@@ -13750,7 +13757,112 @@ const v22Build=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v22Build()
 function v22CarMap(ctx,size){const c=v17State.car;if(!c||!Number.isFinite(c.x)||!Number.isFinite(c.z))return;const x=(c.x/SIZE+.5)*size,z=(c.z/SIZE+.5)*size;ctx.save();ctx.fillStyle='#ffcf5a';ctx.strokeStyle='#332a18';ctx.lineWidth=1.5;ctx.fillRect(x-3,z-3,6,6);ctx.strokeRect(x-3,z-3,6,6);if(size===800){ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.strokeText('Машина',x,z-8);ctx.fillText('Машина',x,z-8);}ctx.restore();}
 const v22Map=drawBigMap;drawBigMap=function(){v22Map();v22CarMap(bigCtx,800);};
 const v22Frame=frame;frame=function(t){if(v18Car&&!v18Driving){v18Car.visible=true;}v22Frame(t);if(playing&&!paused())v22CarMap(mapCtx,160);};
-document.title='Island Survival V22';v11MenuText[0].textContent='Survival Alpha V22';
+
+// V23 — collision, transport, equipment, site loot and sound.
+let v23Steer=0;const v23Cockpit=new THREE.Group();camera.add(v23Cockpit);v23Cockpit.visible=false;
+const v23Dash=solidMaterial(0x323639),v23Rim=solidMaterial(0x1a1c1e),v23Gauge=solidMaterial(0xb8c6b4);
+box(v23Cockpit,0,-.48,-1.03,1.75,.28,.38,v23Dash,false);box(v23Cockpit,-.25,-.30,-.99,.36,.14,.08,v23Rim,false);for(let i=0;i<3;i++)v17Oval(v23Cockpit,-.36+i*.11,-.29,-.94,.04,.04,.012,v23Gauge);
+const v23Wheel=new THREE.Group();v23Wheel.position.set(-.25,-.34,-.78);v23Cockpit.add(v23Wheel);const v23Torus=new THREE.Mesh(new THREE.TorusGeometry(.22,.034,12,36),v23Rim);v23Wheel.add(v23Torus);for(let j=0;j<3;j++){const a=j*2*Math.PI/3;const o=box(v23Wheel,Math.sin(a)*.11,Math.cos(a)*.11,0,.035,.22,.035,v23Dash,false);o.rotation.z=-a;}v17Oval(v23Wheel,0,0,0,.085,.085,.045,v23Dash);
+// A solid, open entrance fence, with jumpable height.
+function v23Fence(site,r,angle,gateWidth){const g=new THREE.Group();g.position.set(site.x,ground(site.x,site.z),site.z);g.rotation.y=angle;landmarks.add(g);const mat=solidMaterial(0x656b65),wire=solidMaterial(0x68655b);for(const side of [-1,1])for(let i=0;i<Math.ceil(2*r/3);i++){const q=-r+i*3+1.5;const x=side*r,z=q;v23FencePanel(g,x,z,0,3,mat,wire);if(side<0||Math.abs(q)>gateWidth/2+1.5)v23FencePanel(g,q,side*r,Math.PI/2,3,mat,wire);}g.updateMatrixWorld(true);v21Opaque(g);}
+function v23FencePanel(g,x,z,angle,l,mat,wire){const c=Math.cos(angle),n=Math.sin(angle);for(const d of [-l/2,l/2])box(g,x+n*d,.95,z+c*d,.13,1.9,.13,mat,false);const panel=new THREE.Group();panel.userData.v23Fence=true;panel.position.set(x,0,z);panel.rotation.y=angle;g.add(panel);for(const h of [.35,1.05,1.72])box(panel,0,h,0,.085,.075,l,wire,false);for(let i=0;i<6;i++)box(panel,0,.95,-l/2+.25+i*.5,.045,1.6,.045,wire,false);const pos=new THREE.Vector3(x,0,z);g.localToWorld(pos); // panel collision uses its actual orientation
+ const proxy={position:pos,rotation:{y:g.rotation.y+angle}};solids.push({group:proxy,x:0,y:.9,z:0,w:.13,h:1.8,d:l});}
+// Add world-space bounds for actual solid props. Avoid flooring, road meshes, terrain, signs and the tower shell (columns below it are solid).
+function v23PropColliders(root){root.updateMatrixWorld(true);const seen=new Map();for(const q of solids){if(!seen.has(q.group))seen.set(q.group,[]);seen.get(q.group).push(q);}root.traverse(o=>{if(!o.isMesh||o.parent?.userData.v23Fence||o.userData.v23NoBox||o.name.startsWith('V22 asphalt')||v20Surfaces.includes(o)||o===v21QuarrySurface||o.geometry.type==='PlaneGeometry'||o.isInstancedMesh)return;if(o.parent&&seen.has(o.parent)&&o.geometry.type==='BoxGeometry'&&seen.get(o.parent).some(q=>Math.abs(o.position.x-q.x)<.01&&Math.abs(o.position.y-q.y)<.01&&Math.abs(o.position.z-q.z)<.01))return;const bb=new THREE.Box3().setFromObject(o);if(bb.isEmpty())return;const size=bb.getSize(new THREE.Vector3()),center=bb.getCenter(new THREE.Vector3());if(!Number.isFinite(size.x+size.y+size.z)||size.y<.35||size.x>65||size.z>65||Math.max(size.x,size.z)<.25)return;const proxy={position:center,rotation:{y:0}};solids.push({group:proxy,x:0,y:0,z:0,w:size.x,h:size.y,d:size.z,v23Static:true});});}
+const v23Build=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v23Build();const a=v12Sites[1];const ad=v21Entrance(a);v23Fence(a,57,Math.atan2(ad.x,ad.z),15);const j=v17Sites[1],dir=v21Entrance(j);v23Fence(j,60,Math.atan2(dir.x,dir.z),15);landmarks.traverse(o=>{if(o.isMesh&&o.material&&!o.name.startsWith('V22 asphalt')){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m===glass)continue;m.transparent=false;m.opacity=1;m.depthWrite=true;m.depthTest=true;m.needsUpdate=true;}}});v23PropColliders(landmarks);};
+// Short access spur to the new AES gate; keep main road clear of buildings.
+const v23RoadLayout=v20RoadLayout;v20RoadLayout=function(){v23RoadLayout();const a=v12Sites[1],q=v21NearestRoad(a),d=new THREE.Vector3(q.x-a.x,0,q.z-a.z).normalize(),end=new THREE.Vector3(a.x+d.x*60,0,a.z+d.z*60);if(q.distanceTo(end)>3){const n=Math.ceil(q.distanceTo(end)/4);const list=Array.from({length:n+1},(_,i)=>q.clone().lerp(end,i/n));roadPoints.push(list);for(const p of list){const k=Math.floor(p.x/64)+':'+Math.floor(p.z/64);if(!roadGrid.has(k))roadGrid.set(k,[]);roadGrid.get(k).push(p);}}};
+// Independent geometry checks for wildlife. Use a small radius and route around obstacles, no blanket RT restriction.
+function v23SolidAt(x,z,feet,r=.38){for(const s of solids){const p=s.group.position;if(Math.abs(x-p.x)>80||Math.abs(z-p.z)>80)continue;const bottom=p.y+s.y-s.h/2,top=bottom+s.h;if(top<=feet+.42||bottom>feet+1.65)continue;const q=localPoint(s,x,z);if(Math.abs(q.x-s.x)<s.w/2+r&&Math.abs(q.z-s.z)<s.d/2+r)return true;}return false;}
+function v23Blocked(a,b){const len=a.distanceTo(b),n=Math.max(1,Math.ceil(len/.3));for(let i=1;i<n;i++){const t=i/n;if(v23SolidAt(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,a.y+(b.y-a.y)*t-.9,.08))return true;}return false;}
+animalMove=function(a,angle,speed,dt){const x=a.x,z=a.z,prev=Number.isFinite(a.angle)?a.angle:angle;const desired=prev+clamp(Math.atan2(Math.sin(angle-prev),Math.cos(angle-prev)),-dt*5,dt*5);let chosen=null;const order=[0,.45,-.45,.9,-.9,1.35,-1.35,2,-2];for(const off of order){const q=desired+off,nx=x+Math.sin(q)*speed*dt,nz=z+Math.cos(q)*speed*dt,gy=ground(nx,nz);if(coast(nx,nz)<50||gy<0||Math.abs(gy-a.y)>2||v23SolidAt(nx,nz,gy,.48)||nearby(nx,nz).some(r=>Math.hypot(nx-r.x,nz-r.z)<(isTree(r)?.4*r.scale:r.scale)+.35))continue;chosen={q,nx,nz,gy};break;}a.moving=!!chosen;if(chosen){a.x=chosen.nx;a.z=chosen.nz;a.y=chosen.gy;a.angle=chosen.q;}else{a.angle=prev+dt*2;a.walkAngle=a.angle;}};
+const v23AI=updateAnimalAI;updateAnimalAI=function(a,dt,now){if(a.type!=='deer'&&v23Blocked(new THREE.Vector3(a.x,a.y+1,a.z),camera.position))a.lastHit=now;v23AI(a,dt,now);};
+// Seven AES containers, appended to preserve previous container IDs; seeded fixed valid positions.
+const v23Containers=v11BuildContainers;v11BuildContainers=function(){v23Containers();const a=v12Sites[1],r=rng((Number(seed)+230012)>>>0);const spots=[[-34,-28],[-17,-22],[21,22],[31,29],[-44,5],[39,-28],[-13,38]];for(let i=0;i<spots.length;i++){const [x,z]=spots[i],px=a.x+x+(r()-.5)*1.4,pz=a.z+z+(r()-.5)*1.4;const c=v11CreateContainer('crate',px,ground(px,pz)+.12,pz,r()*6.28);c.military=i>=5;v14Fill(c);}};
+// Equipment: five leather layers and three metal overlays, separate research per item.
+const v23Wear=[['leatherHat','Кожаная шапка',0,3,{leather:20,cloth:10,sewing:1}],['leatherShirt','Кожаная кофта',1,5,{leather:30,cloth:20,sewing:2}],['leatherGloves','Кожаные перчатки',2,2,{leather:20,cloth:10,sewing:1}],['leatherPants','Кожаные штаны',3,4,{leather:30,cloth:20,sewing:2}],['leatherBoots','Кожаные ботинки',4,3,{leather:20,cloth:10,sewing:2}],['metalHelmet','Металлический шлем',5,5,{hqmBar:10,leather:20,sewing:3}],['metalChest','Металлический нагрудник',6,8,{hqmBar:25,leather:50,sewing:5}],['metalPants','Металлические штаны',7,7,{hqmBar:25,leather:50,sewing:5}]];
+const v23WearIndex=new Map(v15Wear.map((a,i)=>[a[0],{slot:i,armor:a[4]}]));for(const [id,name,slot,armor,costs] of v23Wear){NAMES[id]=name;RECIPES[id]={name,costs,time:5000,output:1,description:'Защита от атак '+armor+'%'+(slot<5?' · параметры будущей защиты от голода и радиации: 20%':'')};V11_RESEARCH[id]=slot>=5?200:75;v23ResearchClothes.add(id);v23WearIndex.set(id,{slot,armor});}
+const v23Stack=stackLimit;stackLimit=id=>v23WearIndex.has(id)?1:v23Stack(id);
+const v23Item=itemModel;itemModel=function(id){const w=v23Wear.find(a=>a[0]===id);if(!w)return v23Item(id);const model=v23Item(v15Wear[w[2]][0]),mat=new THREE.MeshStandardMaterial({color:w[2]<5?0x745035:0x909ca0,roughness:w[2]<5?.94:.48,metalness:w[2]<5?0:.55});model.traverse(o=>{if(o.isMesh)o.material=mat;});return model;};
+v15LoadWear=function(){if(v15Identity===v11Identity)return;v15Identity=v11Identity;v15Equipment.fill(null);try{const a=JSON.parse(localStorage.getItem('v15wear'));if(a?.identity===v11Identity)for(let i=0;i<8;i++){const id=a.items[i];if(v23WearIndex.get(id)?.slot===i)v15Equipment[i]=id;}}catch{}};
+function v23Equip(from,i){if(!from||!['inventory','hotbar'].includes(from.type))return;const arr=getItems(from.type),it=arr[from.index];if(!it||v23WearIndex.get(it.id)?.slot!==i)return;const old=v15Equipment[i];if(it.amount!==1)return;arr[from.index]=old?{id:old,amount:1}:null;v15Equipment[i]=it.id;clearSelection();v15SaveWear();save();renderInventory();updateHeld();}
+renderInventory=function(){v15Render();v15WearPanel.replaceChildren();const bag=document.createElement('button');bag.textContent='Рюкзак';bag.disabled=true;v15WearPanel.append(bag);for(let i=0;i<8;i++){const b=document.createElement('button'),id=v15Equipment[i];b.title=id?NAMES[id]:v15Wear[i][1];b.textContent=id?'':v15Wear[i][1];if(id&&icons[id]){const img=document.createElement('img');img.src=icons[id];img.style.cssText='width:100%;height:34px;object-fit:contain';b.append(img);}else if(id)b.textContent=NAMES[id];b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();try{v23Equip(JSON.parse(e.dataTransfer.getData('text/plain')),i);}catch{}};b.onclick=()=>{if(selectedItem){v23Equip(selectedItem,i);return;}if(id&&addItem(id,1)){v15Equipment[i]=null;v15SaveWear();save();renderInventory();}};v15WearPanel.append(b);}};
+damagePlayer=function(amount){const armor=v15Equipment.reduce((n,id)=>n+(v23WearIndex.get(id)?.armor||0),0);v15Damage(amount*(1-armor/100));};
+const v23Workbench=v11RenderWorkbench;v11RenderWorkbench=function(category){if(category!=='clothes'){v23Workbench(category);return;}v23Workbench('clothes');const body=$('v11Body');for(const p of body.querySelectorAll('p'))p.remove();for(const [id,name] of v23Wear){const card=v11ItemCard(body,id,v11Unlocked.has(id)?'Изучено':'75 скрапа',name);v11Button(card,v11Unlocked.has(id)?'Крафт':'Изучить — 75 скрапа',()=>{if(v11Unlocked.has(id)){v11Close();openInventory();switchCraft(true);craftSelected=id;craftAmount=1;renderCraft();return;}if(!removeItem('scrap',75)){v11Message('Недостаточно скрапа');return;}v11Unlocked.add(id);v11Save();save();renderInventory();v11RenderWorkbench('clothes');});}};
+const v23Placement=v11PlacementError;v11PlacementError=function(k,p){if(k==='sleepingBag'&&v11Buildings.filter(b=>b.kind==='sleepingBag').length>=10)return 'Лимит: 10 спальных мешков';return v23Placement(k,p);};
+const v23CSS=document.createElement('style');v23CSS.textContent='#craftRecipes{grid-auto-rows:96px;max-height:305px}.recipe img{width:58px;height:58px}.recipe{font-size:12px}';document.head.append(v23CSS);
+// Game defeat screen with actual existing bag drop and a choice of valid spawn locations.
+const v23Defeat=document.createElement('div');v23Defeat.style.cssText='position:fixed;inset:0;z-index:999;display:none;background:#172025ee;color:white;padding:5vw;overflow:auto;opacity:0;transition:opacity .45s';document.body.append(v23Defeat);let v23AwaitSpawn=false,v23Cause='Игровое поражение',v23Distance=0;
+const v23AIcause=updateAnimalAI;updateAnimalAI=function(a,dt,now){v23Cause=({bear:'Медведь',wolf:'Волк',deer:'Олень'})[a.type]||'Животное';v23Distance=Math.hypot(camera.position.x-a.x,camera.position.z-a.z);v23AIcause(a,dt,now);};
+const v23Paused=paused;paused=function(){return v23AwaitSpawn||v23Paused();};
+respawnAfterDefeat=function(){if(v23AwaitSpawn)return;v11DeathMarker={x:camera.position.x,z:camera.position.z,expiresAt:Date.now()+V11.deathMarkerTime};v11OldRespawn();v23AwaitSpawn=true;v18Driving=false;resetControls();document.exitPointerLock?.();v23Defeat.replaceChildren();const title=document.createElement('h2');title.textContent='Выбор точки возрождения';v23Defeat.append(title);const info=document.createElement('p');info.textContent=v23Cause+' · расстояние '+v23Distance.toFixed(1)+' м';v23Defeat.append(info);const map=document.createElement('canvas');map.width=map.height=800;map.style.cssText='width:min(65vw,560px);float:left;margin-right:20px';drawBigMap();map.getContext('2d').drawImage(bigCtx.canvas,0,0);v23Defeat.append(map);const spawn=b=>{if(b){camera.position.set(b.x,b.y+EYE+.25,b.z);vy=0;grounded=true;}else spawnBeach();v23AwaitSpawn=false;v23Defeat.style.display='none';v23Defeat.style.opacity='0';save();v11Save();lockMouse();};v11Button(v23Defeat,'Возродиться на пляже',()=>spawn(null));for(const [i,b] of v11Buildings.filter(b=>b.kind==='sleepingBag').entries())v11Button(v23Defeat,'Спальный мешок '+(i+1),()=>spawn(b));v23Defeat.style.display='block';requestAnimationFrame(()=>v23Defeat.style.opacity='1');};
+// Simple synthesized game audio, no external files or autoplay before player gesture.
+let v23Audio=null,v23Engine=null;function v23Sound(freq=160,dur=.1,type='triangle',volume=.045){if(!v23Audio||v23Audio.state!=='running')return;const o=v23Audio.createOscillator(),g=v23Audio.createGain(),t=v23Audio.currentTime;o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(35,freq*.6),t+dur);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(v23Audio.destination);o.start();o.stop(t+dur);}
+document.addEventListener('pointerdown',()=>{try{v23Audio??=new (window.AudioContext||window.webkitAudioContext)();v23Audio.resume();}catch{}},{passive:true});const v23Attack=attack;attack=function(){const t=lastAttack;v23Attack();if(lastAttack!==t)v23Sound(120,.15,'triangle');};const v23Loot=interactLoot;interactLoot=function(){v23Loot();v23Sound(430,.08,'sine');};
+const v23Frame=frame;let v23NextStep=0;frame=function(t){const was=v18Driving;v23Frame(t);if(v23AwaitSpawn)return;if(was&&!v18Driving&&v17State.car){const c=v17State.car;camera.position.set(c.x+Math.cos(c.yaw)*2.2,ground(c.x+Math.cos(c.yaw)*2.2,c.z-Math.sin(c.yaw)*2.2)+EYE,c.z-Math.sin(c.yaw)*2.2);vy=0;save();}if(playing&&!paused()&&t>v23NextStep&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')||Math.abs(joyY)+Math.abs(joyX)>.15)){v23NextStep=t+(v18Driving?180:350);v23Sound(v18Driving?65:95,.13,v18Driving?'sawtooth':'triangle',.025);}};
+// Exit beside the car rather than inside its body.
+const v23Interact=v11InteractWithObject;v11InteractWithObject=function(){const driving=v18Driving;v23Interact();if(driving&&!v18Driving&&v17State.car){const c=v17State.car;const x=c.x+Math.cos(c.yaw)*2.2,z=c.z-Math.sin(c.yaw)*2.2;camera.position.set(x,ground(x,z)+EYE,z);vy=0;save();}};v11Interact.onclick=v11InteractWithObject;
+
+
+const v23BuildingVisual=v11BuildingVisual;v11BuildingVisual=function(b){v23BuildingVisual(b);if(b.model&&['smallChest','largeChest','refinery'].includes(b.kind)){const [w,h,d]=b.kind==='refinery'?[1.65,2.15,1.65]:b.kind==='largeChest'?[1.85,.75,.8]:[1.05,.75,.8];solids.push({group:b.model,x:0,y:h/2,z:0,w,h,d});}};
+const v23Collision=collision;collision=function(p,oldX,oldZ){v23Collision(p,oldX,oldZ);if(v18Driving){const feet=ground(p.x,p.z);for(const offset of [-1.35,0,1.35]){const x=p.x+Math.sin(yaw)*offset,z=p.z+Math.cos(yaw)*offset;if(v23SolidAt(x,z,feet,.85)||coast(x,z)<6){p.x=oldX;p.z=oldZ;break;}}}else if(v17State.car){const c=v17State.car,dx=p.x-c.x,dz=p.z-c.z;const x=dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw),z=dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw);if(Math.abs(x)<1.13&&Math.abs(z)<2.1&&p.y-EYE<ground(c.x,c.z)+1.95){p.x=oldX;p.z=oldZ;}}};
+// Show equipped layers on the inventory mannequin; outer plates are distinct from leather or cloth.
+const v23Char=renderCharacter;renderCharacter=function(){createCharacter();const g=charScene.children.find(o=>o.isGroup);if(g){const key=v15Equipment.join('|');if(g.userData.v23WearKey!==key){g.userData.v23WearKey=key;if(g.userData.v23WearGroup){g.remove(g.userData.v23WearGroup);g.userData.v23WearGroup.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}const w=new THREE.Group();g.add(w);g.userData.v23WearGroup=w;for(let i=0;i<8;i++){const id=v15Equipment[i];if(!id)continue;const m=id.startsWith('metal')?v19Metal:id.startsWith('wood')?v17Brown:id.startsWith('leather')?v18Mats[0]:v17Tan;if(i===0||i===5){v17Oval(w,0,1.80,0,i===5?.115:.105,.077,i===5?.113:.105,m);}if(i===1||i===6){v17Oval(w,0,1.32,0,i===6?.25:.237,.26,i===6?.15:.135,m);if(i===1)for(const k of [-1,1])v17Oval(w,k*.26,1.28,.015,.078,.20,.082,m);}if(i===2)for(const k of [-1,1])v17Oval(w,k*.325,.895,.035,.039,.073,.03,m);if(i===3||i===7){for(const k of [-1,1]){v17Oval(w,k*.102,.70,.015,i===7?.10:.096,.24,i===7?.109:.10,m);v17Oval(w,k*.128,.30,.01,.066,.23,.075,m);}}if(i===4)for(const k of [-1,1])v17Oval(w,k*.135,.075,.055,.065,.065,.12,m);}}}v23Char();};
+// Update character after an equipment move while the inventory remains open.
+const v23Inventory=renderInventory;renderInventory=function(){v23Inventory();if(inventoryOpen&&!craftOpen)renderCharacter();};
+const v23DamageSound=damagePlayer;damagePlayer=function(n){v23DamageSound(n);if(n>0&&playing)v23Sound(75,.19,'triangle',.05);};
+const v23PickupSound=addItem;addItem=function(id,n){const ok=v23PickupSound(id,n);if(ok&&playing)v23Sound(350,.06,'sine',.02);return ok;};
+
+// V24 — mixed equipment, original arcade energy tools and simulated sentries.
+const v24ArmorNames=['Голова','Туловище','Руки','Ноги','Обувь','Защита головы','Защита туловища','Защита ног'];
+for(const [id,name,i,armor] of v23Wear)V11_RESEARCH[id]=i>=5?200:75;
+for(const [id,name,cloth,wood,armor] of v15Wear)RECIPES[id].description='Защита от атак: '+armor+'%'+(wood?'':' · Голод и радиация: 20% (будущие механики)');
+function v24Protection(){let attack=0,planned=0;for(const [i,id] of v15Equipment.entries()){const w=v23WearIndex.get(id);if(!w||w.slot!==i)continue;attack+=w.armor;if(i<5)planned+=20;}return {attack:Math.min(100,attack),planned:Math.min(100,planned)};}
+function v24MoveOut(i,type,index){if(!Number.isInteger(i)||i<0||i>=8||!['inventory','hotbar'].includes(type))return;const arr=getItems(type),id=v15Equipment[i];if(!id||!Number.isInteger(index)||index<0||index>=arr.length)return;const target=arr[index];if(target&&(target.amount!==1||v23WearIndex.get(target.id)?.slot!==i))return;arr[index]={id,amount:1};v15Equipment[i]=target?.id||null;clearSelection();v15SaveWear();save();renderInventory();updateHeld();}
+const v24Slot=makeSlot;makeSlot=function(parent,type,index){v24Slot(parent,type,index);const el=parent.lastElementChild;if(!el||!['inventory','hotbar'].includes(type))return;const old=el.ondrop;el.ondrop=e=>{if(!inventoryOpen||craftOpen)return;try{const d=JSON.parse(e.dataTransfer.getData('text/plain'));if(d.type==='wear'){e.preventDefault();v24MoveOut(d.index,type,index);return;}}catch{}old?.(e);};};
+const v24Inventory=renderInventory;const v24Stats=document.createElement('div');v24Stats.id='v24Stats';v15WearPanel.after(v24Stats);
+const v24CSS=document.createElement('style');v24CSS.textContent='#v24Stats{font:12px/1.5 Arial;color:#e5ead9;background:#30372e;padding:8px;border-radius:4px;margin-top:6px}#v15Wear button{position:relative}#v15Wear button small{display:block;color:#cceca1;font-size:10px}#craftRecipes{grid-auto-rows:105px;max-height:330px}#craftRecipes .recipe img{width:62px;height:62px}#v24EnergyHUD{position:fixed;bottom:112px;right:18px;z-index:35;background:#202b32df;color:#c7faff;padding:8px 12px;border-radius:5px;display:none;font:14px Arial;pointer-events:none}#v24Touch{position:fixed;right:12px;bottom:185px;z-index:36;display:none;gap:5px}#v24Touch button{background:#263d44dc;color:white;padding:12px;border:1px solid #a5bec1;border-radius:6px}';document.head.append(v24CSS);
+renderInventory=function(){v24Inventory();for(let i=0;i<8;i++){const b=v15WearPanel.children[i+1],id=v15Equipment[i];if(!b)continue;b.title=v24ArmorNames[i]+(id?' · '+NAMES[id]+' · '+v23WearIndex.get(id).armor+'%':'');if(!id)b.textContent=v24ArmorNames[i];else{b.draggable=true;b.ondragstart=e=>{e.dataTransfer.setData('text/plain',JSON.stringify({type:'wear',index:i}));e.dataTransfer.effectAllowed='move';};const small=document.createElement('small');small.textContent='+'+v23WearIndex.get(id).armor+'%';b.append(small);}}const s=v24Protection();v24Stats.textContent='Защита от атак: '+s.attack+'% · Голод: '+s.planned+'% · Радиация: '+s.planned+'% (пока не действуют)';};
+// Explicitly invented game equipment; no real-world weapon geometry or recipes.
+const v24Tools={pulse:{name:'Импульс',damage:9,delay:650,energy:8,research:100,costs:{scrap:35,techModule:1}},wave:{name:'Волна',damage:20,delay:1100,energy:2,research:100,costs:{scrap:60,techModule:2}},echo:{name:'Эхо',damage:5,delay:250,energy:20,research:200,costs:{scrap:95,rareModule:1}}};
+NAMES.energyCell='Энергетическая ячейка';RECIPES.energyCell={name:NAMES.energyCell,description:'Вымышленный игровой заряд для импульсных устройств',costs:{scrap:3},time:2000,output:5};V11_RESEARCH.energyCell=50;v23ResearchClothes.add('energyCell');
+for(const [id,w] of Object.entries(v24Tools)){NAMES[id]=w.name;RECIPES[id]={name:w.name,description:'Аркадный энергетический инструмент · игровой эффект '+w.damage+' HP',costs:w.costs,time:5000,output:1};V11_RESEARCH[id]=w.research;v23ResearchClothes.add(id);}
+const v24Stack=stackLimit;stackLimit=id=>v24Tools[id]?1:v24Stack(id);
+const v24WB=v23Workbench;v11RenderWorkbench=function(category){if(!['clothes','weapons','ammunition'].includes(category)){v24WB(category);return;}v24WB(category);const body=$('v11Body');for(const p of body.querySelectorAll('p'))p.remove();const ids=category==='clothes'?v23Wear.map(a=>a[0]):category==='weapons'?Object.keys(v24Tools):['energyCell'];for(const id of ids){const cost=V11_RESEARCH[id],known=v11Unlocked.has(id),card=v11ItemCard(body,id,known?'Изучено':cost+' скрапа',NAMES[id]);v11Button(card,known?'Крафт':'Изучить — '+cost+' скрапа',()=>{if(known){v11Close();openInventory();switchCraft(true);craftSelected=id;craftAmount=1;renderCraft();return;}if(id==='echo'&&(!v11Unlocked.has('pulse')||!v11Unlocked.has('wave'))){v11Message('Сначала изучи Импульс и Волну');return;}if(!removeItem('scrap',cost)){v11Message('Недостаточно скрапа');return;}v11Unlocked.add(id);v11Save();save();renderInventory();v11RenderWorkbench(category);});}};
+// Prevent an unresearched recipe from staying selected after a world wipe.
+const v24Craft=renderCraft;renderCraft=function(){const list=$('craftRecipes'),scroll=list.scrollTop;if(v23ResearchClothes.has(craftSelected)&&!v11Unlocked.has(craftSelected))craftSelected=Object.keys(RECIPES).find(id=>!v23ResearchClothes.has(id));v24Craft();list.scrollTop=scroll;};
+const v24Blue=new THREE.MeshStandardMaterial({color:0x45d8e9,emissive:0x14889c,emissiveIntensity:.75,roughness:.42});const v24Shell=solidMaterial(0x34495a),v24Orange=solidMaterial(0xb67732),v24Yellow=solidMaterial(0xd2b541),v24Visor=solidMaterial(0x243c4a);
+const v24Model=itemModel;itemModel=function(id){if(id==='energyCell'){const g=new THREE.Group();v17Oval(g,0,0,0,.16,.26,.16,v24Blue);for(const y of [-.18,.18])v17Cylinder(g,0,y,0,.17,.07,v24Shell);return g;}if(!v24Tools[id])return v24Model(id);const g=new THREE.Group();v17Oval(g,0,0,0,.23,.23,.26,v24Shell);v17Oval(g,0,0,-.16,.14,.14,.17,v24Blue);for(const k of [-1,1]){v17Oval(g,k*.19,0,0,.065,.16,.22,id==='wave'?v24Orange:v24Blue);}v17Oval(g,0,-.22,.06,.11,.18,.12,v24Shell);return g;};
+// Robot sentries are stylized game actors, activated only near the player.
+const v24Bots=[];let v24BotIdentity=null,v24BotTime=0,v24SaveAt=0;const v24BotRoot=new THREE.Group();scene.add(v24BotRoot);
+function v24BotModel(){const g=new THREE.Group();v17Oval(g,0,1.25,0,.28,.38,.19,v24Yellow);v17Oval(g,0,1.75,0,.20,.23,.19,v24Yellow);v17Oval(g,0,1.76,.15,.155,.095,.055,v24Visor);v17Oval(g,0,1.76,.19,.09,.035,.025,v24Blue);for(const k of [-1,1]){v17Oval(g,k*.29,1.26,0,.09,.26,.09,v24Yellow);v17Oval(g,k*.14,.62,0,.105,.36,.12,v24Yellow);v17Oval(g,k*.14,.20,.04,.12,.10,.19,v24Shell);}v17Oval(g,0,1.15,.24,.13,.13,.11,v24Blue);return g;}
+function v24Free(x,z){return coast(x,z)>30&&ground(x,z)>v16WaterLevel(x,z)+.1&&!v23SolidAt(x,z,ground(x,z),.45)&&!nearby(x,z).some(r=>Math.hypot(x-r.x,z-r.z)<.5+Math.min(r.scale,2));}
+function v24SpawnNear(x,z,r,random){for(let i=0;i<90;i++){const a=random()*Math.PI*2,d=random()*r,px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(v24Free(px,pz))return {x:px,z:pz};}return null;}
+function v24BotSave(){if(!ready)return;try{localStorage.setItem('v24bots',JSON.stringify({identity:v24BotIdentity,dead:v24Bots.filter(b=>b.until).map(b=>[b.id,b.until])}));}catch{}}
+function v24BuildBots(){v24BotRoot.clear();v24Bots.length=0;v24BotIdentity=String(version)+':'+String(seed);const random=rng((Number(seed)+24011)>>>0);let dead={};try{const s=JSON.parse(localStorage.getItem('v24bots'));if(s?.identity===v24BotIdentity)dead=Object.fromEntries(s.dead);}catch{}function add(id,x,z,r){const p=v24SpawnNear(x,z,r,random);if(!p)return;v24Bots.push({id,x:p.x,z:p.z,hx:p.x,hz:p.z,r,hp:100,until:dead[id]||0,angle:random()*6.28,model:null,next:0,burst:0});}for(const [i,s] of v12Sites.entries())for(let n=0;n<5;n++)add('site'+i+'-'+n,s.x,s.z,i===2?26:48);const path=roadPoints[0]||[];for(let n=0;n<100&&path.length;n++){const p=path[Math.floor(n*path.length/100)];add('road'+n,p.x,p.z,25);}}
+function v24Hide(b){if(b.model){v24BotRoot.remove(b.model);b.model.traverse(o=>{if(o.isMesh)o.geometry.dispose();});b.model=null;}}
+function v24BotDefeat(b){b.hp=0;b.until=Date.now()+25*60000;v24Hide(b);const items=[{id:'energyCell',amount:4+Math.floor(Math.random()*4)},{id:'scrap',amount:4+Math.floor(Math.random()*3)}];for(const id of v13Common)if(Math.random()<.05)items.push({id,amount:1});createWorldLoot(items,'bag',b.x,ground(b.x,b.z),b.z,Date.now()+BAG_LIFETIME);v24BotSave();save();}
+function v24Tick(){if(!ready)return;const id=String(version)+':'+String(seed);if(v24BotIdentity!==id)v24BuildBots();const now=performance.now(),wall=Date.now(),dt=Math.min(.12,Math.max(0,(now-v24BotTime)/1000));v24BotTime=now;for(const b of v24Bots){if(b.until){if(wall<b.until)continue;b.until=0;b.hp=100;b.x=b.hx;b.z=b.hz;b.next=now+2000;b.burst=0;}const p=camera.position,d=Math.hypot(p.x-b.x,p.z-b.z);if(d>160||!playing){v24Hide(b);continue;}if(!b.model){b.model=v24BotModel();v24BotRoot.add(b.model);}let ang=b.angle;if(d<18&&d>5)ang=Math.atan2(p.x-b.x,p.z-b.z);else if(Math.hypot(b.x-b.hx,b.z-b.hz)>b.r*.85)ang=Math.atan2(b.hx-b.x,b.hz-b.z);else ang+=Math.sin(now*.0004+b.hx)*dt*.35;const speed=d<18?2.1:1.35;if(d>5){for(const off of [0,.65,-.65,1.3,-1.3,2.1]){const a=ang+off,x=b.x+Math.sin(a)*speed*dt,z=b.z+Math.cos(a)*speed*dt;if(Math.hypot(x-b.hx,z-b.hz)>b.r+2||!v24Free(x,z))continue;b.x=x;b.z=z;b.angle=a;break;}}b.model.position.set(b.x,ground(b.x,b.z),b.z);b.model.rotation.y=d<12?Math.atan2(p.x-b.x,p.z-b.z):b.angle;if(d<10&&!v23AwaitSpawn&&now>b.next&&!v23Blocked(new THREE.Vector3(b.x,b.model.position.y+1.3,b.z),p)){b.burst++;b.next=now+(b.burst>=5?3000:850);if(b.burst>=5)b.burst=0;v23Cause='Игровой охранник';v23Distance=d;v23Sound(330,.13,'sine',.025);damagePlayer(5);}}if(wall>v24SaveAt){v24SaveAt=wall+10000;v24BotSave();}}
+setInterval(v24Tick,100);window.addEventListener('pagehide',v24BotSave);
+// Arcade charge/zoom effects; a device uses inventory cells, no duplicate free charge on swapping.
+let v24Focus=false,v24LastUse=0,v24RechargingUntil=0,v24ChargeId=null,v24Remaining=0,v24EffectUntil=0;
+const v24HUD=document.createElement('div');v24HUD.id='v24EnergyHUD';document.body.append(v24HUD);const v24Touch=document.createElement('div');v24Touch.id='v24Touch';document.body.append(v24Touch);
+function v24Recharge(){const id=hotbar[selected]?.id,w=v24Tools[id];if(!w||paused()||!playing||v18Driving||v24RechargingUntil>performance.now())return;v24ChargeId=id;v24RechargingUntil=performance.now()+1200;v24Focus=false;v23Sound(280,.18,'sine');v23Sound(520,.35,'triangle',.025);}
+for(const [label,fn] of [['Заряд',v24Recharge],['Фокус',()=>{v24Focus=!v24Focus;v23Sound(640,.07,'sine',.02);} ]]){const b=document.createElement('button');b.textContent=label;b.onclick=fn;v24Touch.append(b);}
+document.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&v24Tools[hotbar[selected]?.id]){e.preventDefault();v24Recharge();}},true);
+document.addEventListener('mousedown',e=>{if(e.button===2&&playing&&!paused()&&v24Tools[hotbar[selected]?.id]){v24Focus=true;v23Sound(640,.07,'sine',.02);}});document.addEventListener('mouseup',e=>{if(e.button===2)v24Focus=false;});window.addEventListener('blur',()=>v24Focus=false);
+const v24Attack=attack;attack=function(){const id=hotbar[selected]?.id,w=v24Tools[id];if(!w){v24Attack();return;}if(!playing||paused()||v18Driving)return;const now=performance.now();if(v24RechargingUntil>now||now-v24LastUse<w.delay)return;if(v24ChargeId!==id||v24Remaining<=0){v24Recharge();return;}if(countItem('energyCell')<1){notice('Нужна энергетическая ячейка');v24LastUse=now;return;}if(!removeItem('energyCell',1))return;v24Remaining--;v24LastUse=now;v24EffectUntil=now+140;v23Sound(id==='wave'?190:480,.13,'sine',.055);const direction=camera.getWorldDirection(new THREE.Vector3()),ray=new THREE.Ray(camera.position,direction);let chosen=null,best=32;for(const b of v24Bots){if(b.until||!b.model)continue;const q=b.model.position.clone().add(new THREE.Vector3(0,1.15,0)),distance=q.distanceTo(camera.position);if(distance>=best||ray.distanceSqToPoint(q)>.8||q.clone().sub(camera.position).dot(direction)<0)continue;if(v23Blocked(camera.position,q))continue;chosen=b;best=distance;}if(chosen){chosen.hp-=w.damage;if(chosen.hp<=0)v24BotDefeat(chosen);}else{const a=targetAnimal(32);if(a&&!v23Blocked(camera.position,new THREE.Vector3(a.x,a.y+1,a.z)))damageAnimal(a,id==='pulse'?(a.type==='bear'?8:a.type==='wolf'?9:10):w.damage);}save();};
+function v24BeforeRender(t){const id=hotbar[selected]?.id,w=v24Tools[id],active=playing&&!paused()&&!v18Driving&&!!w;if(v24ChargeId!==null&&v24ChargeId!==id){v24Remaining=0;v24RechargingUntil=0;v24ChargeId=null;v24Focus=false;}if(v24RechargingUntil&&t>=v24RechargingUntil){v24RechargingUntil=0;v24Remaining=v24Tools[v24ChargeId]?.energy||0;v23Sound(760,.08,'sine',.025);}if(!active)v24Focus=false;const f=active&&v24Focus?57:75;if(Math.abs(camera.fov-f)>.05){camera.fov+=(f-camera.fov)*.22;camera.updateProjectionMatrix();}v24HUD.style.display=active?'block':'none';v24Touch.style.display=active&&matchMedia('(pointer:coarse)').matches?'flex':'none';if(active){v24HUD.textContent=NAMES[id]+' · '+(v24RechargingUntil?'Зарядка…':Math.min(v24Remaining,countItem('energyCell'))+' / '+w.energy)+' · Ячейки: '+countItem('energyCell');held.position.x=v24Focus?.02:.37;held.position.y=v24Focus?-.23:-.35;if(v24RechargingUntil){held.rotation.z=Math.sin((v24RechargingUntil-t)/1200*Math.PI)*.8;held.position.y-=.16;}else if(t<v24EffectUntil){held.position.z+=.055*Math.sin((v24EffectUntil-t)/140*Math.PI);}}else held.position.x=.37;v24Blue.emissiveIntensity=t<v24EffectUntil?2.7:.75;}
+// Distinct short, synthesized UI and game feedback sounds.
+const v24CraftSound=queueCraft;queueCraft=function(){const before=craftQueue.length;v24CraftSound();if(craftQueue.length>before)v23Sound(570,.12,'triangle',.035);};
+const v24BuildSound=v11Place; // patched below if present
+v11Place=function(kind){const before=v11Buildings.length;v24BuildSound(kind);if(v11Buildings.length>before)v23Sound(110,.19,'triangle',.06);};
+const v24MenuSound=v11Open;v11Open=function(title){v24MenuSound(title);v23Sound(390,.075,'sine',.025);};
+const v24Done=updateCraftQueue;updateCraftQueue=function(){const before=craftQueue.length;v24Done();if(craftQueue.length<before)v23Sound(690,.18,'triangle',.03);};
+let v24WasSwim=false;const v24Frame=frame;frame=function(t){v24Frame(t);const swim=playing&&!paused()&&v16Swimming(camera.position);if(swim!==v24WasSwim){v24WasSwim=swim;v23Sound(135,.24,'sine',.035);}};
+
+
+document.title='Island Survival V24';v11MenuText[0].textContent='Survival Alpha V24';
 
 buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();
 
