@@ -3,6 +3,8 @@
 
 
 
+
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -1818,7 +1820,7 @@ function structureFloor(x,z,feet){
   if(Math.hypot(
    x-s.group.position.x,
    z-s.group.position.z
-  )>65)continue;
+  )>Math.hypot(s.x,s.z)+Math.hypot(s.w,s.d)/2+2)continue;
 
   const p=localPoint(s,x,z);
   const top=s.group.position.y+s.y+s.h/2;
@@ -1843,7 +1845,7 @@ function structureCollision(p,oldX,oldZ){
   if(Math.hypot(
    p.x-s.group.position.x,
    p.z-s.group.position.z
-  )>65)continue;
+  )>Math.hypot(s.x,s.z)+Math.hypot(s.w,s.d)/2+2)continue;
 
   const q=localPoint(s,p.x,p.z);
   const bottom=s.group.position.y+s.y-s.h/2;
@@ -4096,16 +4098,10 @@ function attack(){
 /* КОЛЛИЗИИ */
 
 function rockTop(r,x,z){
-
- const dx=(x-r.x)/(r.scale*.95);
- const dz=(z-r.z)/(r.scale*.83);
-
- const d=dx*dx+dz*dz;
-
+ const dx=x-r.x,dz=z-r.z,c=Math.cos(r.rotation||0),n=Math.sin(r.rotation||0);
+ const u=(dx*c-dz*n)/(r.scale*1.04),v=(dx*n+dz*c)/(r.scale*.92),d=u*u+v*v;
  if(d>=1)return -Infinity;
-
- return r.y+r.scale*.42+
-  r.scale*.76*Math.sqrt(1-d);
+ return r.y+r.scale*.42+r.scale*.79*Math.sqrt(1-d);
 }
 
 function support(x,z,feet){
@@ -4132,41 +4128,14 @@ function support(x,z,feet){
 }
 
 function collision(p,oldX,oldZ){
-
  for(const r of nearby(p.x,p.z)){
-
-  const dx=p.x-r.x;
-  const dz=p.z-r.z;
-  const d=Math.hypot(dx,dz);
-
-  const radius=isTree(r)
-   ?.34*r.scale+.32
-   :r.scale*.91+.25;
-
-  if(d>=radius)continue;
-
-  if(!isTree(r)){
-
-   const top=rockTop(r,p.x,p.z);
-
-   if(
-    p.y-EYE>=top-.25&&
-    p.y-EYE>=r.y+r.scale*.45
-   )continue;
-  }
-
-  if(d>.0001){
-
-   p.x=r.x+dx/d*radius;
-   p.z=r.z+dz/d*radius;
-
-  }else{
-
-   p.x=oldX;
-   p.z=oldZ;
-  }
+  const dx=p.x-r.x,dz=p.z-r.z,d=Math.hypot(dx,dz),c=Math.cos(r.rotation||0),n=Math.sin(r.rotation||0);
+  const rx=(isTree(r)?.34:1.04)*r.scale+.28,rz=(isTree(r)?.34:.92)*r.scale+.28;
+  const u=dx*c-dz*n,v=dx*n+dz*c,k=Math.hypot(u/rx,v/rz);
+  if(k>=1)continue;
+  if(!isTree(r)&&p.y-EYE>=rockTop(r,p.x,p.z)-.16&&p.y-EYE>=r.y+r.scale*.42)continue;
+  if(d>.0001&&k>.0001){p.x=r.x+dx/k;p.z=r.z+dz/k;}else{p.x=oldX;p.z=oldZ;}
  }
-
  structureCollision(p,oldX,oldZ);
 }
 
@@ -13538,7 +13507,7 @@ const v17SiteOld=siteAt;siteAt=function(x,z){return v17SiteOld(x,z)||v17Sites.so
 const v17Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v17Road();for(const [i,s] of v17Sites.entries()){const g=new THREE.Group();g.position.set(s.x,i===0?rawHeight(s.x,s.z):ground(s.x,s.z),s.z);landmarks.add(g);if(i===0){v21QuarryModel(g,s);}else{v18Dump(g,s);}}};
 const v17Containers=v11BuildContainers;v11BuildContainers=function(){v17Containers();const s=v17Sites[1];for(const [dx,dz] of v20Crates){const x=s.x+dx,z=s.z+dz;v14Fill(v11CreateContainer('crate',x,v20Surface(x,z)+.12,z));}};
 let v17State={fuel:0,active:false,next:0,ore:{},diesel:[0,0]},v17Identity=null;function v17Save(){if(ready&&v17Identity===v11Identity&&v11Identity===String(version)+':'+String(seed))localStorage.setItem('v17production',JSON.stringify({identity:v11Identity,state:v17State}));}
-function v17Load(){if(!ready||v11Identity!==String(version)+':'+String(seed)||v17Identity===v11Identity)return;v17Identity=v11Identity;v17State={fuel:0,active:false,next:0,ore:{},diesel:[0,0]};try{const a=JSON.parse(localStorage.getItem('v17production'));if(a?.identity===v11Identity)v17State=a.state;}catch{}}
+function v17Load(){if(!ready||v11Identity!==String(version)+':'+String(seed)||v17Identity===v11Identity)return;v17Identity=v11Identity;v17State={fuel:0,active:false,next:0,ore:{},diesel:[0,0]};try{const a=JSON.parse(localStorage.getItem('v17production'));if(a?.identity===v11Identity)v17State=a.state;}catch{}if(!Array.isArray(v17State.diesel))v17State.diesel=[0,0];}
 function v17Panel(title,render){v11Open(title);render();}function v17Line(t){const p=document.createElement('p');p.textContent=t;$('v11Body').append(p);}function v17Btn(t,f){v11Button($('v11Body'),t,()=>{f();v17Save();v11Save();save();renderInventory();});}
 function v17Quarry(){const body=$('v11Body');body.replaceChildren();v17Line('Дизель: '+v17State.fuel+' · '+(v17State.active?'Работает':'Остановлен'));if(!v17State.active){v17Btn('Загрузить дизель',()=>{if(removeItem('diesel',1))v17State.fuel++;v17Quarry();});v17Btn('Забрать дизель',()=>{if(v17State.fuel&&addItem('diesel',1))v17State.fuel--;v17Quarry();});v17Btn('Запустить',()=>{if(v17State.fuel){v17State.active=true;v17State.next=Date.now()+60000;}v17Quarry();});}v17Line('Добыча — 6 слотов');for(const id of ['rock','metal','sulfur','hqm'])v17Btn(NAMES[id]+' ×'+(v17State.ore[id]||0),()=>{const n=v17State.ore[id]||0;if(n&&addItem(id,n))v17State.ore[id]=0;v17Quarry();});v17Line('—   —');}
 function v17Refinery(b){$('v11Body').replaceChildren();v17Line('Дизель: '+(b.diesel||0)+' · Дрова: '+(b.fuelWood||0)+' · Топливо: '+(b.product||0));for(const [id,k] of [['diesel','diesel'],['wood','fuelWood']])v17Btn('Загрузить '+NAMES[id],()=>{if(removeItem(id,1))b[k]=(b[k]||0)+1;v17Refinery(b);});v17Btn('Включить / выключить',()=>{b.lit=!b.lit;b.nextSmelt=Date.now()+10000;v17Refinery(b);});v17Btn('Забрать топливо',()=>{if(b.product&&addItem('fuel',b.product))b.product=0;v17Refinery(b);});}
@@ -13768,7 +13737,7 @@ function v23Fence(site,r,angle,gateWidth){const g=new THREE.Group();g.position.s
 function v23FencePanel(g,x,z,angle,l,mat,wire){const c=Math.cos(angle),n=Math.sin(angle);for(const d of [-l/2,l/2])box(g,x+n*d,.95,z+c*d,.13,1.9,.13,mat,false);const panel=new THREE.Group();panel.userData.v23Fence=true;panel.position.set(x,0,z);panel.rotation.y=angle;g.add(panel);for(const h of [.35,1.05,1.72])box(panel,0,h,0,.085,.075,l,wire,false);for(let i=0;i<6;i++)box(panel,0,.95,-l/2+.25+i*.5,.045,1.6,.045,wire,false);const pos=new THREE.Vector3(x,0,z);g.localToWorld(pos); // panel collision uses its actual orientation
  const proxy={position:pos,rotation:{y:g.rotation.y+angle}};solids.push({group:proxy,x:0,y:.9,z:0,w:.13,h:1.8,d:l});}
 // Add world-space bounds for actual solid props. Avoid flooring, road meshes, terrain, signs and the tower shell (columns below it are solid).
-function v23PropColliders(root){root.updateMatrixWorld(true);const seen=new Map();for(const q of solids){if(!seen.has(q.group))seen.set(q.group,[]);seen.get(q.group).push(q);}root.traverse(o=>{if(!o.isMesh||o.parent?.userData.v23Fence||o.userData.v23NoBox||o.name.startsWith('V22 asphalt')||v20Surfaces.includes(o)||o===v21QuarrySurface||o.geometry.type==='PlaneGeometry'||o.isInstancedMesh)return;if(o.parent&&seen.has(o.parent)&&o.geometry.type==='BoxGeometry'&&seen.get(o.parent).some(q=>Math.abs(o.position.x-q.x)<.01&&Math.abs(o.position.y-q.y)<.01&&Math.abs(o.position.z-q.z)<.01))return;const bb=new THREE.Box3().setFromObject(o);if(bb.isEmpty())return;const size=bb.getSize(new THREE.Vector3()),center=bb.getCenter(new THREE.Vector3());if(!Number.isFinite(size.x+size.y+size.z)||size.y<.35||size.x>65||size.z>65||Math.max(size.x,size.z)<.25)return;const proxy={position:center,rotation:{y:0}};solids.push({group:proxy,x:0,y:0,z:0,w:size.x,h:size.y,d:size.z,v23Static:true});});}
+function v23PropColliders(root){v25PropColliders(root);}
 const v23Build=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v23Build();const a=v12Sites[1];const ad=v21Entrance(a);v23Fence(a,57,Math.atan2(ad.x,ad.z),15);const j=v17Sites[1],dir=v21Entrance(j);v23Fence(j,60,Math.atan2(dir.x,dir.z),15);landmarks.traverse(o=>{if(o.isMesh&&o.material&&!o.name.startsWith('V22 asphalt')){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m===glass)continue;m.transparent=false;m.opacity=1;m.depthWrite=true;m.depthTest=true;m.needsUpdate=true;}}});v23PropColliders(landmarks);};
 // Short access spur to the new AES gate; keep main road clear of buildings.
 const v23RoadLayout=v20RoadLayout;v20RoadLayout=function(){v23RoadLayout();const a=v12Sites[1],q=v21NearestRoad(a),d=new THREE.Vector3(q.x-a.x,0,q.z-a.z).normalize(),end=new THREE.Vector3(a.x+d.x*60,0,a.z+d.z*60);if(q.distanceTo(end)>3){const n=Math.ceil(q.distanceTo(end)/4);const list=Array.from({length:n+1},(_,i)=>q.clone().lerp(end,i/n));roadPoints.push(list);for(const p of list){const k=Math.floor(p.x/64)+':'+Math.floor(p.z/64);if(!roadGrid.has(k))roadGrid.set(k,[]);roadGrid.get(k).push(p);}}};
@@ -13842,7 +13811,7 @@ function v24BotSave(){if(!ready)return;try{localStorage.setItem('v24bots',JSON.s
 function v24BuildBots(){v24BotRoot.clear();v24Bots.length=0;v24BotIdentity=String(version)+':'+String(seed);const random=rng((Number(seed)+24011)>>>0);let dead={};try{const s=JSON.parse(localStorage.getItem('v24bots'));if(s?.identity===v24BotIdentity)dead=Object.fromEntries(s.dead);}catch{}function add(id,x,z,r){const p=v24SpawnNear(x,z,r,random);if(!p)return;v24Bots.push({id,x:p.x,z:p.z,hx:p.x,hz:p.z,r,hp:100,until:dead[id]||0,angle:random()*6.28,model:null,next:0,burst:0});}for(const [i,s] of v12Sites.entries())for(let n=0;n<5;n++)add('site'+i+'-'+n,s.x,s.z,i===2?26:48);const path=roadPoints[0]||[];for(let n=0;n<100&&path.length;n++){const p=path[Math.floor(n*path.length/100)];add('road'+n,p.x,p.z,25);}}
 function v24Hide(b){if(b.model){v24BotRoot.remove(b.model);b.model.traverse(o=>{if(o.isMesh)o.geometry.dispose();});b.model=null;}}
 function v24BotDefeat(b){b.hp=0;b.until=Date.now()+25*60000;v24Hide(b);const items=[{id:'energyCell',amount:4+Math.floor(Math.random()*4)},{id:'scrap',amount:4+Math.floor(Math.random()*3)}];for(const id of v13Common)if(Math.random()<.05)items.push({id,amount:1});createWorldLoot(items,'bag',b.x,ground(b.x,b.z),b.z,Date.now()+BAG_LIFETIME);v24BotSave();save();}
-function v24Tick(){if(!ready)return;const id=String(version)+':'+String(seed);if(v24BotIdentity!==id)v24BuildBots();const now=performance.now(),wall=Date.now(),dt=Math.min(.12,Math.max(0,(now-v24BotTime)/1000));v24BotTime=now;for(const b of v24Bots){if(b.until){if(wall<b.until)continue;b.until=0;b.hp=100;b.x=b.hx;b.z=b.hz;b.next=now+2000;b.burst=0;}const p=camera.position,d=Math.hypot(p.x-b.x,p.z-b.z);if(d>160||!playing){v24Hide(b);continue;}if(!b.model){b.model=v24BotModel();v24BotRoot.add(b.model);}let ang=b.angle;if(d<18&&d>5)ang=Math.atan2(p.x-b.x,p.z-b.z);else if(Math.hypot(b.x-b.hx,b.z-b.hz)>b.r*.85)ang=Math.atan2(b.hx-b.x,b.hz-b.z);else ang+=Math.sin(now*.0004+b.hx)*dt*.35;const speed=d<18?2.1:1.35;if(d>5){for(const off of [0,.65,-.65,1.3,-1.3,2.1]){const a=ang+off,x=b.x+Math.sin(a)*speed*dt,z=b.z+Math.cos(a)*speed*dt;if(Math.hypot(x-b.hx,z-b.hz)>b.r+2||!v24Free(x,z))continue;b.x=x;b.z=z;b.angle=a;break;}}b.model.position.set(b.x,ground(b.x,b.z),b.z);b.model.rotation.y=d<12?Math.atan2(p.x-b.x,p.z-b.z):b.angle;if(d<10&&!v23AwaitSpawn&&now>b.next&&!v23Blocked(new THREE.Vector3(b.x,b.model.position.y+1.3,b.z),p)){b.burst++;b.next=now+(b.burst>=5?3000:850);if(b.burst>=5)b.burst=0;v23Cause='Игровой охранник';v23Distance=d;v23Sound(330,.13,'sine',.025);damagePlayer(5);}}if(wall>v24SaveAt){v24SaveAt=wall+10000;v24BotSave();}}
+function v24Tick(){if(!ready)return;const id=String(version)+':'+String(seed);if(v24BotIdentity!==id)v24BuildBots();const now=performance.now(),wall=Date.now(),dt=Math.min(.12,Math.max(0,(now-v24BotTime)/1000));v24BotTime=now;for(const b of v24Bots){if(b.until){if(wall<b.until)continue;b.until=0;b.hp=100;b.x=b.hx;b.z=b.hz;b.next=now+2000;b.burst=0;}const p=camera.position,d=Math.hypot(p.x-b.x,p.z-b.z);if(d>160||!playing){v24Hide(b);continue;}if(!b.model){b.model=v24BotModel();v24BotRoot.add(b.model);}let ang=b.angle;if(d<36&&d>5)ang=Math.atan2(p.x-b.x,p.z-b.z);else if(Math.hypot(b.x-b.hx,b.z-b.hz)>b.r*.85)ang=Math.atan2(b.hx-b.x,b.hz-b.z);else ang+=Math.sin(now*.0004+b.hx)*dt*.35;const speed=d<36?2.1:1.35;if(d>5){for(const off of [0,.65,-.65,1.3,-1.3,2.1]){const a=ang+off,x=b.x+Math.sin(a)*speed*dt,z=b.z+Math.cos(a)*speed*dt;if(Math.hypot(x-b.hx,z-b.hz)>b.r+2||!v24Free(x,z))continue;b.x=x;b.z=z;b.angle=a;break;}}b.model.position.set(b.x,ground(b.x,b.z),b.z);b.model.rotation.y=d<24?Math.atan2(p.x-b.x,p.z-b.z):b.angle;if(d<20&&!v23AwaitSpawn&&now>b.next&&!v23Blocked(new THREE.Vector3(b.x,b.model.position.y+1.3,b.z),p)){b.burst++;b.next=now+(b.burst>=5?3000:850);if(b.burst>=5)b.burst=0;v23Cause='Игровой охранник';v23Distance=d;v25RobotSound();damagePlayer(5);}}if(wall>v24SaveAt){v24SaveAt=wall+10000;v24BotSave();}}
 setInterval(v24Tick,100);window.addEventListener('pagehide',v24BotSave);
 // Arcade charge/zoom effects; a device uses inventory cells, no duplicate free charge on swapping.
 let v24Focus=false,v24LastUse=0,v24RechargingUntil=0,v24ChargeId=null,v24Remaining=0,v24EffectUntil=0;
@@ -13851,7 +13820,7 @@ function v24Recharge(){const id=hotbar[selected]?.id,w=v24Tools[id];if(!w||pause
 for(const [label,fn] of [['Заряд',v24Recharge],['Фокус',()=>{v24Focus=!v24Focus;v23Sound(640,.07,'sine',.02);} ]]){const b=document.createElement('button');b.textContent=label;b.onclick=fn;v24Touch.append(b);}
 document.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&v24Tools[hotbar[selected]?.id]){e.preventDefault();v24Recharge();}},true);
 document.addEventListener('mousedown',e=>{if(e.button===2&&playing&&!paused()&&v24Tools[hotbar[selected]?.id]){v24Focus=true;v23Sound(640,.07,'sine',.02);}});document.addEventListener('mouseup',e=>{if(e.button===2)v24Focus=false;});window.addEventListener('blur',()=>v24Focus=false);
-const v24Attack=attack;attack=function(){const id=hotbar[selected]?.id,w=v24Tools[id];if(!w){v24Attack();return;}if(!playing||paused()||v18Driving)return;const now=performance.now();if(v24RechargingUntil>now||now-v24LastUse<w.delay)return;if(v24ChargeId!==id||v24Remaining<=0){v24Recharge();return;}if(countItem('energyCell')<1){notice('Нужна энергетическая ячейка');v24LastUse=now;return;}if(!removeItem('energyCell',1))return;v24Remaining--;v24LastUse=now;v24EffectUntil=now+140;v23Sound(id==='wave'?190:480,.13,'sine',.055);const direction=camera.getWorldDirection(new THREE.Vector3()),ray=new THREE.Ray(camera.position,direction);let chosen=null,best=32;for(const b of v24Bots){if(b.until||!b.model)continue;const q=b.model.position.clone().add(new THREE.Vector3(0,1.15,0)),distance=q.distanceTo(camera.position);if(distance>=best||ray.distanceSqToPoint(q)>.8||q.clone().sub(camera.position).dot(direction)<0)continue;if(v23Blocked(camera.position,q))continue;chosen=b;best=distance;}if(chosen){chosen.hp-=w.damage;if(chosen.hp<=0)v24BotDefeat(chosen);}else{const a=targetAnimal(32);if(a&&!v23Blocked(camera.position,new THREE.Vector3(a.x,a.y+1,a.z)))damageAnimal(a,id==='pulse'?(a.type==='bear'?8:a.type==='wolf'?9:10):w.damage);}save();};
+const v24Attack=attack;attack=function(){const id=hotbar[selected]?.id,w=v24Tools[id];if(!w){v24Attack();return;}if(!playing||paused()||v18Driving)return;const now=performance.now();if(v24RechargingUntil>now||now-v24LastUse<w.delay)return;if(v24ChargeId!==id||v24Remaining<=0){v24Recharge();return;}if(countItem('energyCell')<1){notice('Нужна энергетическая ячейка');v24LastUse=now;return;}if(!removeItem('energyCell',1))return;v24Remaining--;v24LastUse=now;v24EffectUntil=now+140;v23Sound(id==='wave'?190:480,.13,'sine',.055);const direction=camera.getWorldDirection(new THREE.Vector3()),ray=new THREE.Ray(camera.position,direction);let chosen=null,best=32;for(const b of v24Bots){if(b.until||!b.model)continue;const q=b.model.position.clone().add(new THREE.Vector3(0,1.15,0)),distance=q.distanceTo(camera.position);if(distance>=best||ray.distanceSqToPoint(q)>.8||q.clone().sub(camera.position).dot(direction)<0)continue;if(v23Blocked(camera.position,q))continue;chosen=b;best=distance;}if(chosen){v23Sound(820,.09,'triangle',.055);chosen.hp-=w.damage;if(chosen.hp<=0)v24BotDefeat(chosen);}else{const a=targetAnimal(32);if(a&&!v23Blocked(camera.position,new THREE.Vector3(a.x,a.y+1,a.z)))damageAnimal(a,id==='pulse'?(a.type==='bear'?8:a.type==='wolf'?9:10):w.damage);}save();};
 function v24BeforeRender(t){const id=hotbar[selected]?.id,w=v24Tools[id],active=playing&&!paused()&&!v18Driving&&!!w;if(v24ChargeId!==null&&v24ChargeId!==id){v24Remaining=0;v24RechargingUntil=0;v24ChargeId=null;v24Focus=false;}if(v24RechargingUntil&&t>=v24RechargingUntil){v24RechargingUntil=0;v24Remaining=v24Tools[v24ChargeId]?.energy||0;v23Sound(760,.08,'sine',.025);}if(!active)v24Focus=false;const f=active&&v24Focus?57:75;if(Math.abs(camera.fov-f)>.05){camera.fov+=(f-camera.fov)*.22;camera.updateProjectionMatrix();}v24HUD.style.display=active?'block':'none';v24Touch.style.display=active&&matchMedia('(pointer:coarse)').matches?'flex':'none';if(active){v24HUD.textContent=NAMES[id]+' · '+(v24RechargingUntil?'Зарядка…':Math.min(v24Remaining,countItem('energyCell'))+' / '+w.energy)+' · Ячейки: '+countItem('energyCell');held.position.x=v24Focus?.02:.37;held.position.y=v24Focus?-.23:-.35;if(v24RechargingUntil){held.rotation.z=Math.sin((v24RechargingUntil-t)/1200*Math.PI)*.8;held.position.y-=.16;}else if(t<v24EffectUntil){held.position.z+=.055*Math.sin((v24EffectUntil-t)/140*Math.PI);}}else held.position.x=.37;v24Blue.emissiveIntensity=t<v24EffectUntil?2.7:.75;}
 // Distinct short, synthesized UI and game feedback sounds.
 const v24CraftSound=queueCraft;queueCraft=function(){const before=craftQueue.length;v24CraftSound();if(craftQueue.length>before)v23Sound(570,.12,'triangle',.035);};
@@ -13862,7 +13831,33 @@ const v24Done=updateCraftQueue;updateCraftQueue=function(){const before=craftQue
 let v24WasSwim=false;const v24Frame=frame;frame=function(t){v24Frame(t);const swim=playing&&!paused()&&v16Swimming(camera.position);if(swim!==v24WasSwim){v24WasSwim=swim;v23Sound(135,.24,'sine',.035);}};
 
 
-document.title='Island Survival V24';v11MenuText[0].textContent='Survival Alpha V24';
+// V25 — live pickup colliders, geometry-aligned bounds and game audio.
+const v25PickupGrid=new Map(),v25Cell=16;
+function v25Key(x,z){return Math.floor(x/v25Cell)+':'+Math.floor(z/v25Cell);}
+function v25IndexPickups(){v25PickupGrid.clear();for(const c of v11Containers){const key=v25Key(c.x,c.z);if(!v25PickupGrid.has(key))v25PickupGrid.set(key,[]);v25PickupGrid.get(key).push(c);}}
+const v25BuildContainers=v11BuildContainers;v11BuildContainers=function(){v25BuildContainers();v25IndexPickups();};
+function v25LiveDiesel(i){return Date.now()>=(v17State.diesel?.[i]||0);}
+function v25PickupBounds(x,z){const out=[];const cx=Math.floor(x/v25Cell),cz=Math.floor(z/v25Cell);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const c of v25PickupGrid.get((cx+i)+':'+(cz+j))||[]){if(!c.alive)continue;out.push({x:c.x,z:c.z,y:c.y,w:c.kind==='crate'?.98:.83,d:c.kind==='crate'?.98:.83,h:c.kind==='crate'?.96:1.24,a:c.rotation||0,round:c.kind!=='crate'});}for(let i=0;i<v18Barrels.length;i++){const b=v18Barrels[i];if(v25LiveDiesel(i)&&Math.abs(b.x-x)<4&&Math.abs(b.z-z)<4)out.push({x:b.x,z:b.z,y:b.y,w:.94,d:.94,h:1.24,a:0,round:true});}return out;}
+function v25Inside(b,x,z,r){const dx=x-b.x,dz=z-b.z;if(b.round)return dx*dx+dz*dz<(b.w/2+r)**2;const co=Math.cos(b.a),si=Math.sin(b.a);return Math.abs(dx*co-dz*si)<b.w/2+r&&Math.abs(dx*si+dz*co)<b.d/2+r;}
+function v25HitPickup(x,z,feet,r=.28,head=1.75){return v25PickupBounds(x,z).some(b=>feet<b.y+b.h-.05&&feet+head>b.y&&v25Inside(b,x,z,r));}
+const v25StructureCollision=structureCollision;structureCollision=function(p,oldX,oldZ){v25StructureCollision(p,oldX,oldZ);if(v25HitPickup(p.x,p.z,p.y-EYE)){p.x=oldX;p.z=oldZ;}};
+const v25StructureFloor=structureFloor;structureFloor=function(x,z,feet){let f=v25StructureFloor(x,z,feet);for(const b of v25PickupBounds(x,z)){const top=b.y+b.h;if(top<=feet+STEP_HEIGHT&&v25Inside(b,x,z,.015))f=Math.max(f,top);}return f;};
+const v25SolidAt=v23SolidAt;v23SolidAt=function(x,z,feet,r=.38){return v25SolidAt(x,z,feet,r)||v25HitPickup(x,z,feet,r,1.65);};
+// New diesel points append to the existing two saved indices. No reset of existing timers.
+function v25AddDiesel(x,z){const y=ground(x,z)+.10,g=itemModel('diesel');g.scale.setScalar(2);g.position.set(x,y,z);v21Opaque(g);landmarks.add(g);g.updateMatrixWorld(true);const i=v18Barrels.length;g.visible=v25LiveDiesel(i);v18Barrels.push({model:g,x,y,z});}
+const v25Landmarks=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v25Landmarks();const a=v12Sites[0];for(const [dx,dz] of [[-31,-19],[-13,-19],[13,-19],[31,-19]])v25AddDiesel(a.x+dx,a.z+dz);const b=v12Sites[1],recycler=v14Recyclers.reduce((best,r)=>!best||Math.hypot(r.x-b.x,r.z-b.z)<Math.hypot(best.x-b.x,best.z-b.z)?r:best,null);if(recycler){let p=null;for(const [dx,dz] of [[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]]){const x=recycler.x+dx,z=recycler.z+dz;if(!v25SolidAt(x,z,ground(x,z)+.1,.52)){p={x,z};break;}}if(p)v25AddDiesel(p.x,p.z);else v25AddDiesel(recycler.x+2.5,recycler.z);}};
+// Explicit bounds use the local dimensions and world orientation rather than oversized world-aligned boxes.
+function v25PropColliders(root){root.updateMatrixWorld(true);const seen=new Map();for(const q of solids){if(!seen.has(q.group))seen.set(q.group,[]);seen.get(q.group).push(q);}const diesel=new Set(v18Barrels.map(b=>b.model));root.traverse(o=>{if(!o.isMesh||o.parent?.userData.v23Fence||o.userData.v23NoBox||o.name.startsWith('V22 asphalt')||v20Surfaces.includes(o)||o===v21QuarrySurface||o.geometry.type==='PlaneGeometry'||o.isInstancedMesh)return;for(let p=o;p;p=p.parent)if(diesel.has(p))return;if(o.parent&&seen.has(o.parent)&&o.geometry.type==='BoxGeometry'&&seen.get(o.parent).some(q=>Math.abs(o.position.x-q.x)<.01&&Math.abs(o.position.y-q.y)<.01&&Math.abs(o.position.z-q.z)<.01))return;o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox;if(!bb||bb.isEmpty())return;const pos=new THREE.Vector3(),rot=new THREE.Quaternion(),scale=new THREE.Vector3();o.matrixWorld.decompose(pos,rot,scale);const up=new THREE.Vector3(0,1,0).applyQuaternion(rot);let center,size,yaw=0;if(up.y>.995){center=bb.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld);size=bb.getSize(new THREE.Vector3()).multiply(new THREE.Vector3(Math.abs(scale.x),Math.abs(scale.y),Math.abs(scale.z)));const forward=new THREE.Vector3(0,0,1).applyQuaternion(rot);yaw=Math.atan2(forward.x,forward.z);}else{const world=bb.clone().applyMatrix4(o.matrixWorld);center=world.getCenter(new THREE.Vector3());size=world.getSize(new THREE.Vector3());}if(!Number.isFinite(size.x+size.y+size.z)||size.y<.12||size.x>65||size.z>65||Math.max(size.x,size.z)<.18)return;solids.push({group:{position:center,rotation:{y:yaw}},x:0,y:0,z:0,w:size.x,h:size.y,d:size.z,v23Static:true});});}
+// Moderately louder synthesized game feedback, limited to avoid clipping.
+const v25Sound=v23Sound;v23Sound=function(freq=160,dur=.1,type='triangle',volume=.045){v25Sound(freq,dur,type,Math.min(.12,volume*1.65));};
+function v25RobotSound(){v23Sound(240,.11,'triangle',.065);v23Sound(720,.065,'sine',.04);}
+// Stylized sentries carry matching fictional light emitters.
+const v25BotModel=v24BotModel;v24BotModel=function(){const g=v25BotModel(),e=itemModel('echo');e.scale.setScalar(.65);e.position.set(.31,1.19,.30);g.add(e);return g;};
+
+// The existing bow can interact with the fictional robot actor as a single arcade target.
+const v25Bow=useBow;useBow=function(){if(!playing||paused()||v18Driving||hotbar[selected]?.id!=='bow')return;const now=performance.now();if(now-v10LastShot<V10.bowCooldown||countItem('arrow')<1){v25Bow();return;}const ray=new THREE.Ray(camera.position,camera.getWorldDirection(new THREE.Vector3()));let target=null,best=V10.bowRange;for(const b of v24Bots){if(b.until||!b.model)continue;const center=b.model.position.clone().add(new THREE.Vector3(0,1,0));const hit=ray.intersectSphere(new THREE.Sphere(center,.65),new THREE.Vector3());if(!hit)continue;const d=hit.distanceTo(camera.position);if(d>=best||v23Blocked(camera.position,hit))continue;best=d;target=b;}if(!target){v25Bow();return;}const animal=targetAnimal(best);if(animal){v25Bow();return;}if(!removeItem('arrow',1))return;v10LastShot=now;swingStart=now;target.hp-=4;v23Sound(820,.09,'triangle',.055);if(target.hp<=0)v24BotDefeat(target);renderInventory();save();};
+
+document.title='Island Survival V25';v11MenuText[0].textContent='Survival Alpha V25';
 
 buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();
 
