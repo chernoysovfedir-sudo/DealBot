@@ -1,6 +1,7 @@
 
 
 
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -4698,6 +4699,66 @@ document.addEventListener(
 
 /* СЕРВЕР */
 
+
+/* V29.1 — stable browser save; server restarts are not wipes. */
+const v30MetaKey='island_survival_save_meta_v30';
+const v30BackupKey='island_survival_save_backup_v30';
+const v30BeforeWipeKey='island_survival_before_wipe_v30';
+const v30Keys=[SAVE_KEY,'island_survival_v10_wildlife','island_survival_v11','v15wear','v17production','v24bots'];
+let v30ForcedWorld=null;
+let v30Warned=false;
+function v30Read(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
+function v30Identity(w){return w&&typeof w.version==='string'&&w.version.length>0&&Number.isInteger(w.seed)?String(w.version)+':'+String(w.seed):null;}
+function v30Core(s){return !!(v30Identity(s)&&Array.isArray(s.inventory)&&Array.isArray(s.hotbar));}
+function v30Same(a,b){return !!v30Identity(a)&&v30Identity(a)===v30Identity(b);}
+function v30WipeAt(w){return Number.isSafeInteger(w?.wipe_at)&&w.wipe_at>0?w.wipe_at:0;}
+function v30ChooseWorld(remote,local,meta,force=false){
+ const seen=v30WipeAt(meta),incoming=v30WipeAt(remote);
+ if(force||incoming>seen||!v30Identity(local))return {version:remote.version,seed:remote.seed,wipe_at:Math.max(seen,incoming)};
+ return {version:local.version,seed:local.seed,wipe_at:Math.max(seen,incoming)};
+}
+function v30Write(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value));return true;}
+ catch(error){console.warn('Сохранение: '+key,error);if(!v30Warned){v30Warned=true;try{notice('Не удалось записать сохранение: проверьте свободное место браузера');}catch{}}return false;}
+}
+function v30KeyMatches(key,value,world){
+ if(!value||!v30Identity(world))return false;
+ if(key===SAVE_KEY)return v30Core(value)&&v30Same(value,world);
+ if(key==='island_survival_v10_wildlife')return v30Same(value,world);
+ return value.identity===v30Identity(world);
+}
+function v30Recover(){
+ const meta=v30Read(v30MetaKey),backup=v30Read(v30BackupKey);
+ let core=v30Read(SAVE_KEY);
+ if(!v30Core(core)&&v30Core(backup?.data?.[SAVE_KEY])&&(!v30Identity(meta)||v30Same(meta,backup.data[SAVE_KEY]))){
+  core=backup.data[SAVE_KEY];
+  v30Write(SAVE_KEY,core);
+ }
+ if(v30Core(core)&&v30Same(core,backup?.world)){
+  for(const key of v30Keys.slice(1)){
+   const old=v30Read(key),stored=backup.data?.[key];
+   if(!old&&v30KeyMatches(key,stored,core))v30Write(key,stored);
+  }
+ }
+ return v30Core(core)?core:null;
+}
+function v30Snapshot(key=v30BackupKey){
+ const core=v30Read(SAVE_KEY);
+ if(!v30Core(core))return;
+ const data={};for(const name of v30Keys){const value=v30Read(name);if(v30KeyMatches(name,value,core))data[name]=value;}
+ v30Write(key,{savedAt:Date.now(),world:{version:core.version,seed:core.seed},data});
+}
+function v30Flush(){
+ if(!ready)return;
+ const identity=v30Identity({version,seed});
+ save();
+ if(v10WorldVersion===identity)saveWildlife();
+ if(v11Identity===identity)v11Save();
+ if(v15Identity===identity)v15SaveWear();
+ if(v17Identity===identity)v17Save();
+ if(v24BotIdentity===identity)v24BotSave();
+}
+
 let syncPromise=null;
 
 function sync(){
@@ -4706,64 +4767,47 @@ function sync(){
 
  syncPromise=(async()=>{
 
-  const response=await fetch(
-   '/api/world',
-   {cache:'no-store'}
-  );
-
-  if(!response.ok){
-
-   throw Error(
-    'Сервер недоступен: '+response.status
-   );
+  let remote=v30ForcedWorld;
+  const forced=Boolean(remote);
+  if(!remote){
+   const response=await fetch('/api/world',{cache:'no-store'});
+   if(!response.ok)throw Error('Сервер недоступен: '+response.status);
+   remote=await response.json();
   }
-
-  const world=await response.json();
-
-  if(
-   world.version===undefined||
-   world.seed===undefined
-  ){
-
-   throw Error('Неверный ответ сервера');
-  }
-
-  if(
-   !ready||
-   version!==world.version||
-   seed!==world.seed
-  ){
-
-   const previous=ready;
-
+  if(!v30Identity(remote))throw Error('Неверный ответ сервера');
+  const meta=v30Read(v30MetaKey);
+  const saved=ready?null:v30Recover();
+  const local=ready?{version,seed}:saved;
+  const world=v30ChooseWorld(remote,local,meta,forced);
+  const changed=!!v30Identity(local)&&!v30Same(local,world);
+  if(!ready||version!==world.version||seed!==world.seed){
+   if(changed){if(ready)v30Flush();v30Snapshot(v30BeforeWipeKey);}
    ready=false;
-
    version=world.version;
    seed=world.seed;
-
    clearWorldLoot();
-
    buildTerrain();
    buildRoadAndLandmarks();
    buildResources();
-
-   if(previous||!load()){
-
+   if(!changed&&v30Core(saved)&&v30Same(saved,world)){
+    // A failed load must not overwrite a valid existing save with a starter inventory.
+    if(!load())throw Error('Сохранение не загружено. Данные не удалены.');
+   }else{
     resetProgress();
    }
-
    ready=true;
-
+   v30Write(v30MetaKey,world);
    renderInventory();
    updateHeld();
    updateHealth();
-
    if(craftOpen)renderCraft();
-
    respawnResources();
    updateCraftQueue();
    save();
+  }else if(!meta||!v30Same(meta,world)||v30WipeAt(meta)!==world.wipe_at){
+   v30Write(v30MetaKey,world);
   }
+  if(forced)v30ForcedWorld=null;
 
   $('loadingStatus').textContent='Сервер готов';
 
@@ -4816,6 +4860,8 @@ $('wipe').onclick=async()=>{
    await syncPromise.catch(()=>{});
   }
 
+  if(!v30Identity(result))throw Error('Неверный ответ сервера после вайпа');
+  v30ForcedWorld=result;
   await sync();
 
   $('status').textContent='Вайп выполнен';
@@ -4926,7 +4972,7 @@ $('connect').onclick=async()=>{
 
 function menu(){
 
- save();
+ v30Flush();
 
  playing=false;
 
@@ -7990,7 +8036,7 @@ setInterval(
 
 function saveWildlife(){
 
- if(!ready||v10WorldVersion===null)return;
+ if(!ready||v10WorldVersion!==String(version)+':'+String(seed))return;
 
  try{
 
@@ -12764,7 +12810,7 @@ document.addEventListener(
 
 function v11Save(){
 
- if(!ready||v11Identity===null)return;
+ if(!ready||v11Identity!==String(version)+':'+String(seed))return;
 
  try{
 
@@ -13447,7 +13493,7 @@ for(const [id,name,costs] of [['smallChest','Маленький сундук',{w
 const v15Metal=Object.keys(NAMES).find(k=>NAMES[k].toLowerCase().includes('плавленый металл')&&!NAMES[k].toLowerCase().includes('неплавленый'));if(v15Metal){RECIPES.largeChest.costs={wood:125,[v15Metal]:30};}
 const v15Style=document.createElement('style');v15Style.textContent='#craftRecipes{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:78px;max-height:250px;overflow-y:auto;min-height:0}.recipe{min-height:0;padding:3px;font-size:11px}.recipe img{width:43px;height:43px}#armor{display:none}#characterPanel{grid-template-columns:1fr}#v15Wear{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}#v15Wear button{font-size:10px;padding:3px;min-height:40px;overflow:hidden}';document.head.append(v15Style);
 const v15WearPanel=document.createElement('div');v15WearPanel.id='v15Wear';$('characterPanel').parentElement.append(v15WearPanel);
-function v15SaveWear(){if(ready)localStorage.setItem('v15wear',JSON.stringify({identity:v11Identity,items:v15Equipment}));}
+function v15SaveWear(){if(ready&&v15Identity===String(version)+':'+String(seed))localStorage.setItem('v15wear',JSON.stringify({identity:v11Identity,items:v15Equipment}));}
 function v15LoadWear(){if(v15Identity===v11Identity)return;v15Identity=v11Identity;v15Equipment.fill(null);try{const a=JSON.parse(localStorage.getItem('v15wear'));if(a?.identity===v11Identity)for(let i=0;i<8;i++)v15Equipment[i]=a.items[i]===v15Wear[i][0]?a.items[i]:null;}catch{}}
 const v15Render=renderInventory;renderInventory=function(){v15Render();v15WearPanel.replaceChildren();const empty=document.createElement('button');empty.textContent='Рюкзак';empty.disabled=true;v15WearPanel.append(empty);v15Wear.forEach(([id,name],i)=>{const b=document.createElement('button');b.textContent=v15Equipment[i]?name:'＋ '+name;b.onclick=()=>{if(v15Equipment[i]){if(!addItem(id,1))return;v15Equipment[i]=null;}else{if(!removeItem(id,1))return;v15Equipment[i]=id;}v15SaveWear();save();renderInventory();};v15WearPanel.append(b);});};
 const v15Damage=damagePlayer;damagePlayer=function(amount){const armor=v15Wear.reduce((n,a,i)=>n+(v15Equipment[i]?a[4]:0),0);v15Damage(amount*(1-armor/100));};
@@ -13806,7 +13852,7 @@ const v24Bots=[];let v24BotIdentity=null,v24BotTime=0,v24SaveAt=0;const v24BotRo
 function v24BotModel(){const g=new THREE.Group();v17Oval(g,0,1.25,0,.28,.38,.19,v24Yellow);v17Oval(g,0,1.75,0,.20,.23,.19,v24Yellow);v17Oval(g,0,1.76,.15,.155,.095,.055,v24Visor);v17Oval(g,0,1.76,.19,.09,.035,.025,v24Blue);for(const k of [-1,1]){v17Oval(g,k*.29,1.26,0,.09,.26,.09,v24Yellow);v17Oval(g,k*.14,.62,0,.105,.36,.12,v24Yellow);v17Oval(g,k*.14,.20,.04,.12,.10,.19,v24Shell);}v17Oval(g,0,1.15,.24,.13,.13,.11,v24Blue);return g;}
 function v24Free(x,z){return coast(x,z)>30&&ground(x,z)>v16WaterLevel(x,z)+.1&&!v23SolidAt(x,z,ground(x,z),.45)&&!nearby(x,z).some(r=>Math.hypot(x-r.x,z-r.z)<.5+Math.min(r.scale,2));}
 function v24SpawnNear(x,z,r,random){for(let i=0;i<90;i++){const a=random()*Math.PI*2,d=random()*r,px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(v24Free(px,pz))return {x:px,z:pz};}return null;}
-function v24BotSave(){if(!ready)return;try{localStorage.setItem('v24bots',JSON.stringify({identity:v24BotIdentity,dead:v24Bots.filter(b=>b.until).map(b=>[b.id,b.until])}));}catch{}}
+function v24BotSave(){if(!ready||v24BotIdentity!==String(version)+':'+String(seed))return;try{localStorage.setItem('v24bots',JSON.stringify({identity:v24BotIdentity,dead:v24Bots.filter(b=>b.until).map(b=>[b.id,b.until])}));}catch{}}
 function v24BuildBots(){v24BotRoot.clear();v24Bots.length=0;v24BotIdentity=String(version)+':'+String(seed);const random=rng((Number(seed)+24011)>>>0);let dead={};try{const s=JSON.parse(localStorage.getItem('v24bots'));if(s?.identity===v24BotIdentity)dead=Object.fromEntries(s.dead);}catch{}function add(id,x,z,r){const p=v24SpawnNear(x,z,r,random);if(!p)return;v24Bots.push({id,x:p.x,z:p.z,hx:p.x,hz:p.z,r,hp:100,until:dead[id]||0,angle:random()*6.28,model:null,next:0,burst:0});}for(const [i,s] of v12Sites.entries())for(let n=0;n<5;n++)add('site'+i+'-'+n,s.x,s.z,i===2?26:48);const path=roadPoints[0]||[];for(let n=0;n<100&&path.length;n++){const p=path[Math.floor(n*path.length/100)];add('road'+n,p.x,p.z,25);}}
 function v24Hide(b){if(b.model){v24BotRoot.remove(b.model);b.model.traverse(o=>{if(o.isMesh)o.geometry.dispose();});b.model=null;}}
 function v24BotDefeat(b){b.hp=0;b.until=Date.now()+25*60000;v24Hide(b);const items=[{id:'energyCell',amount:4+Math.floor(Math.random()*4)},{id:'shellAmmo',amount:1+Math.floor(Math.random()*2)},{id:'scrap',amount:4+Math.floor(Math.random()*3)}];for(const id of v13Common)if(Math.random()<.05)items.push({id,amount:1});createWorldLoot(items,'bag',b.x,ground(b.x,b.z),b.z,Date.now()+BAG_LIFETIME);v24BotSave();save();}
@@ -14006,6 +14052,24 @@ document.title='Island Survival V29';v11MenuText[0].textContent='Survival Alpha 
 
 buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();
 
+// Regular autosave, local recovery copy, and immediate flush on tab exit.
+setInterval(()=>{if(ready){v30Flush();v30Snapshot();}},60000);
+window.addEventListener('pagehide',()=>{v30Flush();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)v30Flush();});
+// Optional offline backup export (does not change any game state).
+const v30Export=document.createElement('button');
+v30Export.className='wide';v30Export.textContent='Скачать резервную копию прогресса';
+v30Export.onclick=()=>{
+ if(ready)v30Flush();
+ const data={};for(const key of [...v30Keys,v30MetaKey]){const value=v30Read(key);if(value!==null)data[key]=value;}
+ if(!v30Core(data[SAVE_KEY])){$('status').textContent='Сохранение ещё не создано';return;}
+ const url=URL.createObjectURL(new Blob([JSON.stringify({savedAt:Date.now(),data},null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='island-survival-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('status').textContent='Резервная копия подготовлена';
+};
+$('status').before(v30Export);
+document.title='Island Survival V29.1';v11MenuText[0].textContent='Survival Alpha V29.1';
+
  }
 
  boot().catch(reportError);
@@ -14013,3 +14077,6 @@ buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(
 </script>
 </body>
 </html>
+
+
+
