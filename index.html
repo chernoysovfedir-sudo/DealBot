@@ -1,7 +1,6 @@
 
 
 
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -13301,7 +13300,7 @@ const v12SiteAt=siteAt;siteAt=function(x,z){return v12SiteAt(x,z)||v12Sites.some
 const v12Protected=v11Protected;v11Protected=function(x,z){return v12Protected(x,z)||v12SiteAt(x,z)||v12RailPoints.some(p=>Math.hypot(x-p.x,z-p.z)<12);};
 const v12Asphalt=solidMaterial(0x66696a),v12Stripe=solidMaterial(0xe8e5d9),v12RailMat=solidMaterial(0x777c80),v12Ballast=solidMaterial(0x827b70);
 function v12Strip(points,offset,width,raise,mat){const pos=[],idx=[];for(let i=0;i<points.length;i++){const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;for(const side of [-1,1]){const o=offset+side*width/2,x=p.x-dz/l*o,z=p.z+dx/l*o;pos.push(x,ground(x,z)+raise,z);}if(i){const j=i*2;idx.push(j-2,j-1,j,j-1,j+1,j);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();mat.side=THREE.DoubleSide;landmarks.add(new THREE.Mesh(g,mat));}
-function v12Infrastructure(){for(const list of roadPoints){v12Strip(list,0,16,.12,v12Asphalt);for(const o of [-7.4,7.4])v12Strip(list,o,.18,.15,v12Stripe);v12Strip(list,0,.22,.16,v12Stripe);}/* rail replaced in V13 */
+function v12Infrastructure(){/* Roads use the terrain texture only: no overlapping road meshes. *//* rail replaced in V13 */
 for(const [i,a] of v12Sites.entries()){if(i===2)continue;const g=new THREE.Group();g.position.set(a.x,ground(a.x,a.z)+.1,a.z);landmarks.add(g);box(g,0,-.35,0,110,.7,100,concrete);function shed(x,z,w,d,h){box(g,x,h/2,z-d/2,w,h,.5,rust);for(const k of [-1,1])box(g,x+k*w/2,h/2,z,.5,h,d,wall);box(g,x,h,z,w+1,.5,d+1,ceiling);box(g,x,h-.6,z+d/2,w,1.2,.5,rust);
 for(let k=-Math.floor(w/2)+2;k<w/2;k+=3)box(g,x+k,h/2,z-d/2+.32,.16,h,.13,frameMat,false);
 for(const side of [-1,1])for(let k=-d/2+2;k<d/2;k+=4)box(g,x+side*(w/2-.35),h/2,z+k,.18,h,.15,frameMat,false);
@@ -13527,8 +13526,8 @@ const v17Placement=v11PlacementError;v11PlacementError=function(k,p){if(k==='ref
 const v17Attack=attack;attack=function(){if(hotbar[selected]?.id==='bandage'&&playing&&!paused()&&health<100){if(performance.now()-lastAttack<650)return;lastAttack=performance.now();removeItem('bandage',1);health=Math.min(100,health+5);updateHealth();renderInventory();updateHeld();save();return;}v17Attack();};
 const v17Sites=[{name:'Карьер',x:-.25*SIZE,z:-.35*SIZE},{name:'Свалка',x:-.25*SIZE,z:.25*SIZE}];
 const v17SiteOld=siteAt;siteAt=function(x,z){return v17SiteOld(x,z)||v17Sites.some(s=>Math.hypot(x-s.x,z-s.z)<95);};const v17Height=height;height=function(x,z){let h=v17Height(x,z);for(const s of v17Sites){const d=Math.hypot(x-s.x,z-s.z);if(d<115)h=THREE.MathUtils.lerp(rawHeight(s.x,s.z),h,smooth(80,115,d));}return h;};
-const v17Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v17Road();for(const [i,s] of v17Sites.entries()){const g=new THREE.Group();g.position.set(s.x,ground(s.x,s.z),s.z);landmarks.add(g);box(g,0,-.2,0,116,.4,100,concrete);sign(g,s.name,0,3,43,14,2);if(i===0){for(const x of [-7,7])box(g,x,4,0,1,8,1,v17Iron);box(g,0,8,0,16,1,2,v17Iron);box(g,0,4,0,8,2,5,v17Brown);box(g,0,1,5,5,2,3,v17Iron);}else{v18Dump(g,s);}}};
-const v17Containers=v11BuildContainers;v11BuildContainers=function(){v17Containers();const s=v17Sites[1];for(let i=0;i<6;i++){const a=i*2.4,x=s.x+Math.cos(a)*36,z=s.z+Math.sin(a)*36;v14Fill(v11CreateContainer('crate',x,ground(x,z)+.1,z));}};
+const v17Road=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v17Road();for(const [i,s] of v17Sites.entries()){const g=new THREE.Group();g.position.set(s.x,ground(s.x,s.z),s.z);landmarks.add(g);if(i===0)box(g,0,.15,0,116,.4,100,concrete);if(i===0)sign(g,s.name,0,3,43,14,2);if(i===0){for(const x of [-7,7])box(g,x,4,0,1,8,1,v17Iron);box(g,0,8,0,16,1,2,v17Iron);box(g,0,4,0,8,2,5,v17Brown);box(g,0,1,5,5,2,3,v17Iron);}else{v18Dump(g,s);}}};
+const v17Containers=v11BuildContainers;v11BuildContainers=function(){v17Containers();const s=v17Sites[1];for(const [dx,dz] of v20Crates){const x=s.x+dx,z=s.z+dz;v14Fill(v11CreateContainer('crate',x,v20Surface(x,z)+.12,z));}};
 let v17State={fuel:0,active:false,next:0,ore:{},diesel:[0,0]},v17Identity=null;function v17Save(){if(ready)localStorage.setItem('v17production',JSON.stringify({identity:v11Identity,state:v17State}));}
 function v17Load(){if(!ready||v17Identity===v11Identity)return;v17Identity=v11Identity;v17State={fuel:0,active:false,next:0,ore:{},diesel:[0,0]};try{const a=JSON.parse(localStorage.getItem('v17production'));if(a?.identity===v11Identity)v17State=a.state;}catch{}}
 function v17Panel(title,render){v11Open(title);render();}function v17Line(t){const p=document.createElement('p');p.textContent=t;$('v11Body').append(p);}function v17Btn(t,f){v11Button($('v11Body'),t,()=>{f();v17Save();v11Save();save();renderInventory();});}
@@ -13552,20 +13551,27 @@ const v18Rubber=solidMaterial(0x252728),v18Paint=solidMaterial(0x55776a),v18Stee
 let v18Barrels=[],v18NPC=null,v18Car=null,v18Driving=false,v18FuelClock=0;
 function v18Dump(g,s){
  v18Barrels=[];
- // Irregular scrap hills, with a continuous walkable central ramp.
- const rnd=rng(87621);const rust=v19Rust, dirt=v19Dirt;
- for(const [cx,cz,rx,rz,h] of [[0,-8,19,17,8],[-31,-10,13,19,6],[32,-18,14,18,7],[-31,24,10,9,3]]){
- const geo=new THREE.PlaneGeometry(rx*2,rz*2,24,24);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
- for(let j=0;j<p.count;j++){const x=p.getX(j),z=p.getZ(j),r=Math.hypot(x/rx,z/rz);p.setY(j,Math.abs(cx+x)<3&&cz+z>-4?0:h*Math.max(0,1-r)**.65*(.92+.08*Math.sin(x*1.7+z*.9)));}geo.computeVertexNormals();const m=new THREE.Mesh(geo,dirt);m.position.set(cx,0,cz);g.add(m);
- for(let i=0;i<55;i++){const a=rnd()*6.283,r=Math.sqrt(rnd())*.9,x=cx+Math.cos(a)*r*rx,z=cz+Math.sin(a)*r*rz;if(Math.abs(x)<6&&z>-13)continue;const y=h*Math.max(0,1-r)**.65;const o=box(g,x,y+.2,z,.8+rnd()*2,.2+rnd()*.6,1+rnd()*2,rust,false);o.rotation.set(rnd()*.7,rnd()*6.28,rnd()*.7);}
+ const rnd=rng(87621),rust=v19Rust,dirt=v19Dirt;
+ v20Surfaces=[];v20Yard=g;
+ // Continuous irregular mounds with a broad flat summit under the deck.
+ for(const [cx,cz,rx,rz,h] of v20Hills){
+  const geo=new THREE.PlaneGeometry(rx*2,rz*2,48,48);geo.rotateX(-Math.PI/2);const p=geo.attributes.position;
+  for(let j=0;j<p.count;j++){const x=p.getX(j),z=p.getZ(j);p.setY(j,v20HillHeight(x,z,rx,rz,h));}geo.computeVertexNormals();const m=new THREE.Mesh(geo,dirt);m.position.set(cx,.08,cz);g.add(m);v20Surfaces.push(m);
  }
- for(let i=0;i<32;i++)box(g,0,i*.24+.12,24-i*.85,5,.24,1.1,v19Dirt);
- const top=7.68;box(g,0,top-.08,0,10,.16,9,v18Steel);const y=g.position.y+top;
- for(let i=0;i<2;i++){const o=itemModel('diesel');o.scale.setScalar(2);o.position.set(-3+i*1.8,top,-1);g.add(o);v18Barrels.push({model:o,x:s.x-3+i*1.8,y,z:s.z-1});}
- for(let i=0;i<24;i++){const x=(i%2?1:-1)*(12+rnd()*30),z=-35+rnd()*65;const car=v18CarModel();car.position.set(x,.15,z);car.rotation.y=rnd()*6.28;car.traverse(o=>{if(o.isMesh&&o.material===v18Paint)o.material=rust;});g.add(car);}
- // Excavator with tracks, cab and articulated-looking boom.
- box(g,22,.6,13,4,1.2,5,v18Rubber,false);box(g,22,1.6,13,3.5,1.4,3.5,v19Yellow,false);box(g,21,2.9,13,1.4,1.5,1.7,v18Steel,false);const boom=box(g,24,4.3,13,.65,5.5,.8,v19Yellow,false);boom.rotation.z=-.65;const arm=box(g,26.6,4.1,13,.5,4,.6,v19Yellow,false);arm.rotation.z=.55;box(g,25.6,2.1,13,1.5,.8,1.5,rust,false);
- const r=new THREE.Group();r.position.set(s.x+2.8,y,s.z-1);landmarks.add(r);box(r,0,.6,0,1.8,1.2,1.1,v14MachineMat);box(r,0,1.4,-.25,1.8,.5,.55,v14MachineMat);box(r,0,1.15,.18,1.45,.12,.65,v14Dark);for(const x of [-.78,.78])box(r,x,1.45,.1,.2,.65,.8,v14MachineMat);for(let i=0;i<7;i++)box(r,-.65+i*.21,.6,.57,.12,.3,.04,v14Yellow,false);sign(r,'RECYCLER',0,.25,.58,1.5,.25);r.updateMatrixWorld(true);v14Recyclers.push({kind:'recycler',x:r.position.x,y,z:r.position.z,model:r});
+ g.updateMatrixWorld(true);
+ const top=10.32;box(g,0,top-.12,-8,10,.24,10,v20Deck,false);const deck=g.children.at(-1);v20Surfaces.push(deck);
+ // Ramp rises from the yard to the actual summit, with steel stringers and supports.
+ const start=new THREE.Vector3(0,.20,36),end=new THREE.Vector3(0,top,-3),delta=end.clone().sub(start),mid=start.clone().add(end).multiplyScalar(.5);
+ const ramp=box(g,mid.x,mid.y-.12,mid.z,5,.24,delta.length(),v20Deck,false);ramp.rotation.x=Math.atan2(delta.y,-delta.z);v20Surfaces.push(ramp);
+ for(const x of [-2.35,2.35]){const beam=box(g,x,mid.y-.42,mid.z,.22,.48,delta.length(),v19Rust,false);beam.rotation.x=ramp.rotation.x;for(let i=1;i<8;i++){const f=i/8,z=36-39*f,yy=.2+(top-.2)*f;box(g,x,yy/2,z,.24,yy,.24,v19Rust,false);box(g,x,yy+.48,z,.10,.95,.10,v19Rust,false);}const rail=box(g,x,mid.y+.95,mid.z,.12,.12,delta.length(),v19Rust,false);rail.rotation.x=ramp.rotation.x;}
+ g.updateMatrixWorld(true);
+ const y=g.position.y+top;
+ for(let i=0;i<2;i++){const o=itemModel('diesel');o.scale.setScalar(2);o.position.set(-3+i*1.8,top,-8);g.add(o);v18Barrels.push({model:o,x:s.x-3+i*1.8,y,z:s.z-8});}
+ // Surface-sampled scrap, leaving the ramp, crate pads and summit clear.
+ for(const [cx,cz,rx,rz,h] of v20Hills)for(let i=0;i<70;i++){const a=rnd()*6.283,r=Math.sqrt(rnd())*.88,x=cx+Math.cos(a)*r*rx,z=cz+Math.sin(a)*r*rz;if((Math.abs(x)<6&&z>-14)||v20Crates.some(p=>Math.hypot(x-p[0],z-p[1])<3))continue;const yy=v20Surface(s.x+x,s.z+z)-g.position.y;const o=box(g,x,yy+.18,z,.7+rnd()*2,.18+rnd()*.5,.7+rnd()*2,rust,false);o.rotation.set(rnd()*.45,rnd()*6.28,rnd()*.45);if(i%7===0){const tire=new THREE.Mesh(new THREE.TorusGeometry(.48,.16,10,24),v18Rubber);tire.rotation.x=Math.PI/2;tire.position.set(x,yy+.2,z);g.add(tire);}}
+ for(let i=0;i<24;i++){const x=(i%2?1:-1)*(15+rnd()*38),z=-36+rnd()*69;if(v20Crates.some(p=>Math.hypot(x-p[0],z-p[1])<4))continue;const car=v18CarModel();car.position.set(x,v20Surface(s.x+x,s.z+z)-g.position.y+.05,z);car.rotation.y=rnd()*6.28;car.traverse(o=>{if(o.isMesh&&o.material===v18Paint)o.material=rust;});g.add(car);}
+ v20Excavator(g,24,22);
+ const r=new THREE.Group();r.position.set(s.x+2.8,y,s.z-8);landmarks.add(r);box(r,0,.6,0,1.8,1.2,1.1,v14MachineMat);box(r,0,1.4,-.25,1.8,.5,.55,v14MachineMat);box(r,0,1.15,.18,1.45,.12,.65,v14Dark);for(const x of [-.78,.78])box(r,x,1.45,.1,.2,.65,.8,v14MachineMat);for(let i=0;i<7;i++)box(r,-.65+i*.21,.6,.57,.12,.3,.04,v14Yellow,false);sign(r,'RECYCLER',0,.25,.58,1.5,.25);r.updateMatrixWorld(true);v14Recyclers.push({kind:'recycler',x:r.position.x,y,z:r.position.z,model:r});
  // Gate, fence and trader shelter.
  for(const side of [-1,1])for(let i=0;i<9;i++){const x=side*(7+i*4);box(g,x,1.4,40,.18,2.8,.18,v18Steel);if(i<8)for(const h of [.65,1.5,2.4])box(g,x+side*2,h,40,4,.09,.09,v18Steel,false);}
  for(const x of [-5,5])box(g,x,2.8,40,.45,5.6,.45,v18Steel);box(g,0,5.4,40,10.5,.5,.6,v18Steel);sign(g,'СВАЛКА',0,4.7,40.4,8,1);
@@ -13588,6 +13594,24 @@ function v19Target(){if(v18Driving)return 'Выйти из машины';if(v18B
 const v19Loot=interactLoot;interactLoot=function(){if(playing&&!paused()&&v19Target()){v11InteractWithObject();return;}v19Loot();};
 const v19Frame=frame;frame=function(t){v19Frame(t);if(playing&&!paused()){const label=v19Target();if(label){show('v11Interact',true);v11Interact.textContent='E — '+label;}}};
 document.title='Island Survival V19';v11MenuText[0].textContent='Survival Alpha V19';
+
+
+// V20: one physical surface for the yard, ramp, deck and loot.
+const v20Hills=[[0,-8,22,20,10],[-34,-12,17,22,7],[34,-19,17,20,8],[-33,23,13,12,4]];
+const v20Crates=[[-12,-13],[12,-15],[-34,-12],[34,-19],[-33,23],[0,-11]];
+let v20Surfaces=[],v20Yard=null;
+const v20Deck=new THREE.MeshStandardMaterial({map:weathered('#68615a',['#918375','#463e36','#8b573c']),roughness:.86,side:THREE.DoubleSide});
+function v20HillHeight(x,z,rx,rz,h){const r=Math.hypot(x/rx,z/rz);if(r<=.38)return h;const t=clamp((r-.38)/.62,0,1);return h*(1-t)**1.25*(1+.07*Math.sin(x*.7+z*.9)*Math.sin(Math.PI*t));}
+const v20Ray=new THREE.Raycaster();
+function v20Surface(x,z){let y=ground(x,z);if(!v20Yard||Math.hypot(x-v20Yard.position.x,z-v20Yard.position.z)>85)return y;v20Ray.set(new THREE.Vector3(x,v20Yard.position.y+40,z),new THREE.Vector3(0,-1,0));const hits=v20Ray.intersectObjects(v20Surfaces,false);if(hits.length)y=Math.max(y,hits[0].point.y);return y;}
+const v20Support=support;support=function(x,z,feet){return Math.max(v20Support(x,z,feet),v20Surface(x,z)+EYE);};
+function v20Excavator(parent,x,z){const g=new THREE.Group();g.position.set(x,v20Surface(parent.position.x+x,parent.position.z+z)-parent.position.y,z);parent.add(g);const dark=v18Rubber,steel=v18Steel,yellow=v19Yellow;function b(x,y,z,w,h,d,m){return box(g,x,y,z,w,h,d,m,false);}function link(a,bp,w,d,m){const p=new THREE.Vector3(...a),q=new THREE.Vector3(...bp),v=q.clone().sub(p);const o=b(...p.clone().add(q).multiplyScalar(.5).toArray(),w,v.length(),d,m);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;}for(const k of [-1,1]){b(k*1.35,.65,0,.9,.8,4.6,dark);for(let i=0;i<9;i++){const z=-1.9+i*.48;b(k*1.35,1.08,z,1.02,.12,.37,steel);const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.92,16),steel);w.rotation.z=Math.PI/2;w.position.set(k*1.35,.58,z);g.add(w);}}b(0,1.35,0,3,.45,3.5,steel);b(.45,2.1,-.65,2.3,1.1,2.6,yellow);b(-.95,2.55,.55,1.2,1.85,1.55,yellow);const win=solidMaterial(0x30464c);b(-.95,2.85,1.34,1.04,1.05,.06,win);b(-1.57,2.85,.55,.06,1.05,1.25,win);b(-.95,3.55,.55,1.35,.15,1.7,yellow);for(let i=0;i<7;i++)b(1.62,2.1,-1.55+i*.25,.05,.6,.09,dark);link([.5,2.3,1],[.5,6.4,3.2],.65,.72,yellow);link([.5,6.4,3.2],[.5,2.5,6.1],.48,.55,yellow);link([.9,2.5,.7],[.9,4.9,2.7],.23,.23,steel);link([.9,4.9,2.7],[.9,6.1,3.1],.13,.13,steel);b(.5,1.95,6.2,1.65,.85,1.4,v19Rust);for(let i=0;i<5;i++)b(-.14+i*.32,1.52,6.95,.18,.25,.48,steel);}
+const v20OldHeight=height;height=function(x,z){const s=v17Sites[1],d=Math.hypot(x-s.x,z-s.z),h=v20OldHeight(x,z);return d<135?THREE.MathUtils.lerp(rawHeight(s.x,s.z),h,smooth(85,135,d)):h;};
+const v20BaseRoads=roadPoints.slice();
+function v20RoadLayout(){roadPoints.splice(0,roadPoints.length,...v20BaseRoads);for(const [s,dx,dz] of [[v17Sites[0],0,43],[v13Sphere,0,24],[v17Sites[1],0,43]]){const end=new THREE.Vector3(s.x+dx,0,s.z+dz);const candidates=v20BaseRoads.flat();const q=candidates.reduce((a,b)=>b.distanceToSquared(end)<a.distanceToSquared(end)?b:a);const mid=q.clone().lerp(end,.55);const curve=new THREE.CatmullRomCurve3([q.clone(),mid,end]);roadPoints.push(curve.getSpacedPoints(Math.max(2,Math.ceil(curve.getLength()/4))));}roadGrid.clear();for(const list of roadPoints)for(const p of list){const k=Math.floor(p.x/64)+':'+Math.floor(p.z/64);if(!roadGrid.has(k))roadGrid.set(k,[]);roadGrid.get(k).push(p);}improveRoad();}
+const v20Terrain=buildTerrain;buildTerrain=function(){v171Layout();v20RoadLayout();v20Terrain();};
+const v20Build=buildRoadAndLandmarks;buildRoadAndLandmarks=function(){v20Yard=null;v20Surfaces=[];v20Build();if(v20Yard){v20Yard.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material])){m.transparent=false;m.opacity=1;m.depthWrite=true;m.side=THREE.DoubleSide;m.needsUpdate=true;}}});v20Yard.updateMatrixWorld(true);}};
+document.title='Island Survival V20';v11MenuText[0].textContent='Survival Alpha V20';
 
 buildTerrain();buildRoadAndLandmarks();try{createIcons();}catch(e){console.warn(e);}renderInventory();renderCraft();
 
